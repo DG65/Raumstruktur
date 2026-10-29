@@ -3,10 +3,14 @@
     {
       "type": "ExpansionPanel",
       "name": "NewsPanel",
-      "caption": "🆕 Neu in Version 0.5.0",
+      "caption": "🆕 Neu in Version 0.6.0",
       "expanded": true,
       "visible": true,
       "items": [
+        {
+          "type": "Label",
+          "caption": "🪟 Neu: Formular-Aufbau selbst wählen. Im eingeklappten Bereich „🪟 Formular: Aufbau“ (unten, vor dem Forum-Hinweis) legst du je Bereich fest, ob er beim Öffnen aufgeklappt, zugeklappt oder ausgeblendet ist und an welcher Position er steht. Wirkt nach „Übernehmen“ beim nächsten Öffnen; ausgeblendete Bereiche behalten ihre Werte."
+        },
         {
           "type": "Label",
           "caption": "Umbenannt: aus „Katasteramt“ wird „Raumstruktur“. Der Vertrag heißt jetzt RAUM_GetStructure (Rückgabeformat unverändert, vormals STRUKT_GetStructure). Die Bereiche heißen „Struktur anlegen“ und „Namensprüfung“. Bitte Skripte, die STRUKT_ aufrufen, auf RAUM_ umstellen."
@@ -131,6 +135,7 @@
     },
     {
       "type": "ExpansionPanel",
+      "name": "PanelEingelesen",
       "caption": "🔍 Eingelesene Struktur (zur Kontrolle)",
       "expanded": false,
       "items": [
@@ -155,6 +160,7 @@
     },
     {
       "type": "ExpansionPanel",
+      "name": "PanelAnlegen",
       "caption": "🏗️ Struktur anlegen",
       "expanded": false,
       "items": [
@@ -262,6 +268,7 @@
     },
     {
       "type": "ExpansionPanel",
+      "name": "PanelNamenspruefung",
       "caption": "🏛️ Namensprüfung",
       "expanded": false,
       "items": [

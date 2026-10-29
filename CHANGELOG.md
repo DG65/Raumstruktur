@@ -3,6 +3,23 @@
 Alle nennenswerten Änderungen an diesem Modul werden hier dokumentiert.
 Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.0.0/).
 
+## [0.6.0] - 2026-10-29
+
+### Added
+- **„🪟 Formular: Aufbau“** (Verbund-Konvention SUITE.md 3a): Je einklappbarem Fachpanel
+  („Eingelesene Struktur“, „Struktur anlegen“, „Namensprüfung“) wählt der Nutzer, ob es beim Öffnen
+  aufgeklappt, zugeklappt oder ausgeblendet ist, und an welcher Position (1–99) es steht. Kein
+  Haken = Standard (zugeklappt); bei Widerspruch gilt ausgeblendet vor zugeklappt vor aufgeklappt.
+  „Ausgeblendet“ heißt `visible:false` — Felder und gespeicherte Werte bleiben erhalten. Neue
+  Property `FormLayout`, Knopf „↩️ Auf Standard zurücksetzen“ ruft `RAUM_ResetFormLayout()`
+  (speichert nichts selbst, Klartext-Rückmeldung). Das Panel steht eingeklappt nach den
+  Fachpanels und vor dem Forum-Hinweis; Neu, Dokumentation, die Felder Wurzelkategorie/Etagen/
+  Einlesen und der Forum-Hinweis bleiben fest. `GetConfigurationForm()` setzt dafür die drei
+  Fachpanels (jetzt mit Namen `PanelEingelesen`/`PanelAnlegen`/`PanelNamenspruefung` in
+  `form.json`) nach dem gespeicherten Aufbau zusammen. Prüfstand:
+  `php .tools/pruefstand-formular-aufbau.php` (49 Prüfungen, per Mutation gegengeprüft).
+- Keine Änderung am Vertrag `RAUM_GetStructure()`.
+
 ## [0.5.0] - 2026-10-13
 
 ### Changed

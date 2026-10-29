@@ -42,6 +42,10 @@ class Raumstruktur extends IPSModule
         $this->RegisterPropertyString('GenLevels', '[]'); // [{Label:string}]
         $this->RegisterPropertyString('GenRooms', '[]');  // [{Label:string, LevelLabel:string}]
 
+        // Formular: Aufbau (SUITE.md 3a) — je einklappbarem Fachpanel
+        // Aufklapp-Zustand und Position, siehe formLayout()/LayoutPanel().
+        $this->RegisterPropertyString('FormLayout', '[]');
+
         $this->RegisterAttributeInteger('LastRefreshTs', 0);
 
         // Persistente Key-Zuordnung categoryID -> key (EIN gemeinsamer
@@ -544,8 +548,154 @@ class Raumstruktur extends IPSModule
         $this->injectStatusLine($form);
         $this->injectPreview($form);
         $this->injectNamenspruefungValues($form);
+        $this->applyFormLayout($form);
 
         return json_encode($form);
+    }
+
+    // -----------------------------------------------------------------
+    // Formular: Aufbau (SUITE.md 3a) — Reihenfolge und Aufklapp-Zustand der
+    // einklappbaren Fachpanels wählbar. Die frei stehenden Felder
+    // (Wurzelkategorie, Etagen, Einlesen, Statuszeile) sind keine
+    // einklappbaren Panels und bleiben fest oben; Neu/Doku bleiben oben,
+    // der Forum-Hinweis unten. Schlüssel sind stabil (nicht die Caption),
+    // der Name verweist auf das Element in form.json.
+    // -----------------------------------------------------------------
+
+    private const FACH_PANELS = [
+        'eingelesen'     => 'PanelEingelesen',
+        'anlegen'        => 'PanelAnlegen',
+        'namenspruefung' => 'PanelNamenspruefung',
+    ];
+
+    private function applyFormLayout(array &$form): void
+    {
+        $free = [];
+        $rest = [];
+        $slot = null;
+        foreach ($form['elements'] as $el) {
+            $key = array_search($el['name'] ?? '', self::FACH_PANELS, true);
+            if ($key === false) {
+                $rest[] = $el;
+                continue;
+            }
+            $free[$key] = $el;
+            $slot ??= count($rest);
+        }
+        if (!$free) {
+            return;
+        }
+        $ordered = [];
+        foreach (array_keys(self::FACH_PANELS) as $key) {
+            if (isset($free[$key])) {
+                $ordered[$key] = $free[$key];
+            }
+        }
+        $layout = $this->formLayout(array_keys($ordered));
+        $middle = [];
+        foreach ($layout as $key => $l) {
+            $panel = $ordered[$key];
+            if ($l['open'] === 'open') {
+                $panel['expanded'] = true;
+            } elseif ($l['open'] === 'closed') {
+                $panel['expanded'] = false;
+            } elseif ($l['open'] === 'hidden') {
+                // Nicht weglassen: Felder und gespeicherte Werte bleiben beim „Übernehmen“ erhalten.
+                $panel['visible'] = false;
+            }
+            $middle[] = $panel;
+        }
+        $middle[] = $this->LayoutPanel($layout, $ordered);
+        array_splice($rest, $slot, 0, $middle);
+        $form['elements'] = $rest;
+    }
+
+    /**
+     * @param string[] $keys Schlüssel der Fachpanels in Standardreihenfolge
+     * @return array key => ['open' => 'std'|'open'|'closed'|'hidden', 'pos' => int, 'idx' => int], in anzuwendender Reihenfolge
+     */
+    private function formLayout(array $keys): array
+    {
+        $saved = json_decode((string) $this->ReadPropertyString('FormLayout'), true);
+        $by = [];
+        foreach (is_array($saved) ? $saved : [] as $row) {
+            if (is_array($row) && isset($row['Key'])) {
+                $by[(string) $row['Key']] = $row;
+            }
+        }
+        $out = [];
+        foreach ($keys as $i => $k) {
+            $r = $by[$k] ?? [];
+            // Widerspruch: ausgeblendet vor zugeklappt vor aufgeklappt, kein Haken = Standard
+            $open = !empty($r['Hidden']) ? 'hidden' : (!empty($r['Closed']) ? 'closed' : (!empty($r['Opened']) ? 'open' : 'std'));
+            $out[$k] = [
+                'open' => $open,
+                'pos'  => isset($r['Pos']) ? max(1, min(99, (int) $r['Pos'])) : $i + 1,
+                'idx'  => $i,
+            ];
+        }
+        uasort($out, fn($a, $b) => [$a['pos'], $a['idx']] <=> [$b['pos'], $b['idx']]);
+        return $out;
+    }
+
+    private function LayoutPanel(array $layout, array $free): array
+    {
+        $rows   = [];
+        $hidden = [];
+        foreach ($layout as $key => $l) {
+            $name = trim((string) preg_replace('/\s*\(.*$/u', '', (string) ($free[$key]['caption'] ?? $key)));
+            $rows[] = ['Key' => $key, 'Panel' => $name, 'Opened' => $l['open'] === 'open', 'Closed' => $l['open'] === 'closed',
+                'Hidden' => $l['open'] === 'hidden', 'Pos' => $l['pos']];
+            if ($l['open'] === 'hidden') {
+                $hidden[] = trim((string) preg_replace('/^[^\p{L}\p{N}]+/u', '', $name));
+            }
+        }
+        $hiddenLine = $hidden
+            ? [['type' => 'Label', 'caption' => '🙈 Ausgeblendet: ' . implode(', ', $hidden) . ' — zum Wiederzeigen den Haken bei „Ausgeblendet“ entfernen. Ausgeblendete Bereiche arbeiten weiter, nur die Anzeige fehlt.']]
+            : [];
+        return [
+            'type' => 'ExpansionPanel', 'name' => 'PanelAufbau', 'expanded' => false,
+            'caption' => '🪟 Formular: Aufbau' . ($hidden ? ' (' . count($hidden) . ' ausgeblendet)' : ''),
+            'items' => array_merge($hiddenLine, [
+                ['type' => 'Label', 'caption' => 'Hier legst du fest, welche Bereiche beim Öffnen des Formulars aufgeklappt sind und in welcher Reihenfolge sie stehen. Symcon merkt sich das Auf- und Zuklappen nicht selbst, deshalb gilt die Einstellung hier jedes Mal beim Öffnen. Sie wirkt nach „Übernehmen“ beim nächsten Öffnen des Formulars.'],
+                ['type' => 'Label', 'caption' => 'Kein Haken heißt „Standard“: wie das Modul es vorsieht (hier: zugeklappt). Die Position ist eine Zahl; bei gleicher Zahl bleibt die Standardreihenfolge. „Ausgeblendet“ nimmt einen Bereich aus der Anzeige, ohne dass er etwas verliert: seine Einstellungen bleiben erhalten und wirken weiter. Zum Wiederzeigen den Haken bei „Ausgeblendet“ entfernen oder „Auf Standard zurücksetzen“ klicken. Sind mehrere Haken gesetzt, gilt „Ausgeblendet“ vor „Zugeklappt“ vor „Aufgeklappt“. Die Bereiche oben (Neu, Dokumentation, Wurzelkategorie, Etagen und Einlesen) und der Forum-Hinweis unten bleiben, wo sie sind, und lassen sich nicht ausblenden.'],
+                [
+                    'type' => 'List', 'name' => 'FormLayout', 'caption' => 'Bereiche', 'rowCount' => count($rows), 'add' => false, 'delete' => false,
+                    'loadValuesFromConfiguration' => false,
+                    'values' => $rows,
+                    'columns' => [
+                        ['caption' => 'Bereich', 'name' => 'Panel', 'width' => 'auto', 'add' => ''],
+                        ['caption' => 'Schlüssel', 'name' => 'Key', 'width' => '0px', 'visible' => false, 'add' => '', 'save' => true],
+                        ['caption' => 'Aufgeklappt', 'name' => 'Opened', 'width' => '110px', 'add' => false, 'edit' => ['type' => 'CheckBox']],
+                        ['caption' => 'Zugeklappt', 'name' => 'Closed', 'width' => '110px', 'add' => false, 'edit' => ['type' => 'CheckBox']],
+                        ['caption' => '🙈 Ausgeblendet', 'name' => 'Hidden', 'width' => '130px', 'add' => false, 'edit' => ['type' => 'CheckBox']],
+                        ['caption' => 'Position', 'name' => 'Pos', 'width' => '100px', 'add' => 1, 'edit' => ['type' => 'NumberSpinner', 'minimum' => 1, 'maximum' => 99]],
+                    ],
+                ],
+                ['type' => 'Button', 'caption' => '↩️ Auf Standard zurücksetzen', 'onClick' => 'echo RAUM_ResetFormLayout($id);'],
+            ]),
+        ];
+    }
+
+    /** Setzt Aufklapp-Zustand und Reihenfolge im offenen Formular auf den Standard (gilt nach „Übernehmen“). */
+    public function ResetFormLayout(): string
+    {
+        $base = json_decode(file_get_contents(__DIR__ . '/form.json'), true);
+        $caps = [];
+        foreach ($base['elements'] as $el) {
+            $key = array_search($el['name'] ?? '', self::FACH_PANELS, true);
+            if ($key !== false) {
+                $caps[$key] = trim((string) preg_replace('/\s*\(.*$/u', '', (string) ($el['caption'] ?? $key)));
+            }
+        }
+        $rows = [];
+        $i = 0;
+        foreach (array_keys(self::FACH_PANELS) as $key) {
+            $i++;
+            $rows[] = ['Key' => $key, 'Panel' => $caps[$key] ?? $key, 'Opened' => false, 'Closed' => false, 'Hidden' => false, 'Pos' => $i];
+        }
+        $this->UpdateFormField('FormLayout', 'values', json_encode($rows, JSON_UNESCAPED_UNICODE));
+        return 'ℹ️ Auf Standard gesetzt. Zum Speichern unten „Übernehmen“ klicken.';
     }
 
     private function injectNewsVisibility(array &$form): void

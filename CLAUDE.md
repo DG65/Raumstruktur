@@ -72,6 +72,15 @@ php .tools/check-standalone.php    # 0 = sauber, 1 = ungesicherter Fremdaufruf
 
 Herkunft und Funktionsweise wie in den übrigen Hub-Repos — Prüflogik gleich halten.
 
+## Formular: Aufbau und Prüfstand
+
+Seit 0.6.0 setzt `GetConfigurationForm()` die drei einklappbaren Fachpanels (`PanelEingelesen`,
+`PanelAnlegen`, `PanelNamenspruefung`, Schlüssel `eingelesen`/`anlegen`/`namenspruefung`) nach der
+Property `FormLayout` zusammen (SUITE.md 3a). Neue einklappbare Fachpanels: in `form.json` mit `name`
+anlegen UND in `FACH_PANELS` (module.php) eintragen, sonst fehlen sie im Aufbau-Panel.
+Prüfstand: `php .tools/pruefstand-formular-aufbau.php` (0 = alles bestanden; `RAUM_MODULE_DIR` für
+Mutationstests).
+
 ## Verbund-Manifest SUITE.md — Bezugsquelle (geändert 31.08.2026)
 
 SUITE.md liegt seit 31.08.2026 NICHT mehr in einem GitHub-Repo (die
