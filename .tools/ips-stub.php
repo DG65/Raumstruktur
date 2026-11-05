@@ -1,0 +1,87 @@
+<?php
+/**
+ * ips-stub.php — gemeinsamer Simulations-Baustein der Prüfstände (OHNE laufendes Symcon).
+ *
+ * Simuliert IPSModule (Properties, Attribute, UpdateFormField, Translate) und die wenigen IPS-Funktionen,
+ * die die Raumstruktur braucht, samt einem kleinen Objektbaum aus Kategorien.
+ *
+ * Sprache: $GLOBALS['RAUM_LANG'] = 'de' (Locale de: locale.json liefert die deutschen Texte) oder 'en'
+ * (Quelltext bleibt stehen, wie in Symcon bei Locale en).
+ * Modulordner: Umgebungsvariable RAUM_MODULE_DIR (für Mutationstests), sonst ../Raumstruktur.
+ */
+
+date_default_timezone_set('Europe/Berlin');
+
+$MODDIR = getenv('RAUM_MODULE_DIR') ?: dirname(__DIR__) . '/Raumstruktur';
+$GLOBALS['RAUM_LANG'] = 'de';
+$GLOBALS['TRANSLATE_CALLS'] = 0;
+$GLOBALS['LOCALE_DE'] = json_decode((string) file_get_contents($MODDIR . '/locale.json'), true)['translations']['de'] ?? [];
+
+const OBJECTTYPE_CATEGORY = 0;
+const OBJECTTYPE_INSTANCE = 1;
+
+$GLOBALS['OBJ'] = [];          // id => ['type','name','parent','ident','pos']
+$GLOBALS['NEXT_ID'] = 90000;
+
+function mkcat(int $id, string $name, int $parent = 0, string $ident = '', int $pos = 0): void
+{
+    $GLOBALS['OBJ'][$id] = ['type' => OBJECTTYPE_CATEGORY, 'name' => $name, 'parent' => $parent, 'ident' => $ident, 'pos' => $pos];
+}
+
+class IPSModule
+{
+    public $props = [];
+    public $attrs = [];
+    public $fieldUpdates = [];
+    public $InstanceID = 12345;
+
+    public function __construct(int $id = 12345) { $this->InstanceID = $id; }
+    public function Create() {}
+    public function ApplyChanges() {}
+    public function RegisterPropertyString($n, $v) { $this->props[$n] = $this->props[$n] ?? $v; }
+    public function RegisterPropertyInteger($n, $v) { $this->props[$n] = $this->props[$n] ?? $v; }
+    public function RegisterPropertyBoolean($n, $v) { $this->props[$n] = $this->props[$n] ?? $v; }
+    public function ReadPropertyString($n) { return $this->props[$n] ?? ''; }
+    public function ReadPropertyInteger($n) { return $this->props[$n] ?? 0; }
+    public function ReadPropertyBoolean($n) { return $this->props[$n] ?? false; }
+    public function RegisterAttributeString($n, $v) { $this->attrs[$n] = $this->attrs[$n] ?? $v; }
+    public function RegisterAttributeInteger($n, $v) { $this->attrs[$n] = $this->attrs[$n] ?? $v; }
+    public function RegisterAttributeBoolean($n, $v) { $this->attrs[$n] = $this->attrs[$n] ?? $v; }
+    public function ReadAttributeString($n) { return $this->attrs[$n] ?? ''; }
+    public function ReadAttributeInteger($n) { return $this->attrs[$n] ?? 0; }
+    public function ReadAttributeBoolean($n) { return $this->attrs[$n] ?? false; }
+    public function WriteAttributeString($n, $v) { $this->attrs[$n] = $v; }
+    public function WriteAttributeInteger($n, $v) { $this->attrs[$n] = $v; }
+    public function WriteAttributeBoolean($n, $v) { $this->attrs[$n] = $v; }
+    public function SetStatus($s) {}
+    public function UpdateFormField($name, $param, $value) { $this->fieldUpdates[] = [$name, $param, $value]; }
+    public function Translate($text)
+    {
+        $GLOBALS['TRANSLATE_CALLS']++;
+        return $GLOBALS['RAUM_LANG'] === 'de' ? ($GLOBALS['LOCALE_DE'][$text] ?? $text) : $text;
+    }
+}
+
+function IPS_GetLibrary($g) { return ['Version' => '0.7.0', 'Build' => 30]; }
+function IPS_ObjectExists($id) { return isset($GLOBALS['OBJ'][(int) $id]); }
+function IPS_GetObject($id)
+{
+    $o = $GLOBALS['OBJ'][(int) $id] ?? ['type' => -1, 'ident' => '', 'pos' => 0, 'name' => '', 'parent' => 0];
+    return ['ObjectType' => $o['type'], 'ObjectIdent' => $o['ident'], 'ObjectPosition' => $o['pos'], 'ObjectName' => $o['name'], 'ParentID' => $o['parent']];
+}
+function IPS_GetName($id) { return $GLOBALS['OBJ'][(int) $id]['name'] ?? ''; }
+function IPS_SetName($id, $n) { $GLOBALS['OBJ'][(int) $id]['name'] = $n; return true; }
+function IPS_GetParent($id) { return $GLOBALS['OBJ'][(int) $id]['parent'] ?? 0; }
+function IPS_GetChildrenIDs($p)
+{
+    $o = [];
+    foreach ($GLOBALS['OBJ'] as $id => $x) { if ($x['parent'] === (int) $p) { $o[] = $id; } }
+    return $o;
+}
+function IPS_CreateCategory() { $id = ++$GLOBALS['NEXT_ID']; mkcat($id, ''); return $id; }
+function IPS_SetParent($id, $p) { $GLOBALS['OBJ'][(int) $id]['parent'] = (int) $p; return true; }
+function IPS_SetIdent($id, $i) { $GLOBALS['OBJ'][(int) $id]['ident'] = $i; return true; }
+function IPS_SetPosition($id, $p) { $GLOBALS['OBJ'][(int) $id]['pos'] = (int) $p; return true; }
+function IPS_GetLink($id) { return ['TargetID' => 0]; }
+function IPS_GetInstanceListByModuleID($g) { return []; }
+function IPS_GetObjectIDByIdent($i, $p) { return false; }

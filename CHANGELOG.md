@@ -3,6 +3,33 @@
 Alle nennenswerten Änderungen an diesem Modul werden hier dokumentiert.
 Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.0.0/).
 
+## [0.7.0] - 2026-11-05
+
+### Added
+- **Zweisprachig (Deutsch/Englisch)** nach SUITE.md Punkt 9 (Dietmar 05.11.2026): Alle sichtbaren Texte
+  (Formular, Meldungen, Listenwerte, Befund-Gründe, Statuszeilen) folgen der in Symcon eingestellten
+  Sprache. Quelltexte im Code und in `form.json` sind Englisch, die deutsche Fassung steht unverändert
+  in `locale.json` (129 Einträge; Deutsch bleibt die Referenz). Neu: `README.en.md`.
+  **Kennungen bleiben unverändert**: Eigenschaften (`RootCategoryID`, `Levels`, `GenLevels`, `GenRooms`,
+  `FormLayout`), Attribute, Funktionen (`RAUM_*`), Listenfeldnamen, Element-Namen und alle Schlüssel
+  des Vertrags `RAUM_GetStructure()`; bestehende Instanzen verlieren nichts. Der Vertrag selbst
+  übersetzt nichts.
+- Raumtyp-Erkennung (`roomType`) kennt zusätzlich **englische Raumnamen** (kitchen, bathroom, bedroom,
+  office, basement, …); die Werte von `roomType` bleiben dieselben Kennungen (`kueche`, `bad`, …).
+  Rein additiv: bisher als `null` gelieferte englische Namen bekommen jetzt einen Typ.
+- Prüfstand `php .tools/pruefstand-zweisprachig.php` (83 Prüfungen: jeder Text in `locale.json`, kein
+  Deutsch im Code, Platzhalter gleich, beide Sprachen rendern ohne Mischtext, alle Meldungen je Sprache
+  gegen einen simulierten Objektbaum, Sprache ändert nie die Logik, Laufzeit); gemeinsamer Baustein
+  `.tools/ips-stub.php`. Beide Prüfstände per Mutation gegengeprüft.
+
+### Changed
+- Die Anzeige des Status in „Struktur anlegen“ („neu“/„vorhanden“) hängt nicht mehr am angezeigten Text;
+  intern gilt `new`/`existing`, übersetzt wird nur die Anzeige. Das Doku-Panel wird über seinen Namen
+  (`DocPanel`) gefunden statt über das Wort „Dokumentation“ in der Überschrift.
+- Texte der Namensprüfung sprachlich geglättet: „die meisten beginnen mit einem Großbuchstaben/
+  Kleinbuchstaben“ statt „beginnen gross/klein geschrieben“; Einzahl „1 Auffälligkeit“.
+- README: „IP-Symcon“ durch „Symcon“ ersetzt, Geschwistermodule und Funktionsübersicht aktualisiert.
+
 ## [0.6.0] - 2026-10-29
 
 ### Added

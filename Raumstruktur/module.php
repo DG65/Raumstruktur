@@ -178,17 +178,18 @@ class Raumstruktur extends IPSModule
 
         $roomCount = count($structure['rooms']);
         if ($this->ReadPropertyInteger('RootCategoryID') <= 0) {
-            return 'ℹ️ Noch keine Wurzelkategorie ausgewählt.';
+            return $this->t('ℹ️ No root category selected yet.');
         }
         if ($roomCount === 0) {
-            return 'ℹ️ Keine Räume gefunden — Wurzelkategorie und Etagen-Auswahl prüfen.';
+            return $this->t('ℹ️ No rooms found — check the root category and the floor selection.');
         }
 
         $deviceCount = array_sum(array_map(fn($r) => count($r['deviceInstanceIDs']), $structure['rooms']));
         $levelCount  = count($structure['levels']);
-        $levelTxt    = $levelCount > 0 ? "$levelCount Etage(n), " : '';
 
-        return "✅ {$levelTxt}{$roomCount} Raum/Räume, {$deviceCount} Geräte-Instanz(en) eingelesen.";
+        return $levelCount > 0
+            ? $this->t('✅ %d floor(s), %d room(s), %d device instance(s) read.', $levelCount, $roomCount, $deviceCount)
+            : $this->t('✅ %d room(s), %d device instance(s) read.', $roomCount, $deviceCount);
     }
 
     // Formular-Hinweise ausblenden (Muster: EMS' AckNews()/DismissForumHint(),
@@ -238,13 +239,13 @@ class Raumstruktur extends IPSModule
     {
         $prefix = trim($prefix);
         if ($prefix === '') {
-            return '⛔ Bitte zuerst ein Präfix eintragen (z. B. "Etage").';
+            return $this->t('⛔ Please enter a prefix first (e.g. "Floor").');
         }
         if ($start > $end) {
-            return '⛔ „von" muss kleiner oder gleich „bis" sein.';
+            return $this->t('⛔ “from” must be less than or equal to “to”.');
         }
         if ($end - $start > 500) {
-            return '⛔ Maximal 500 Zeilen auf einmal — Bereich eingrenzen.';
+            return $this->t('⛔ At most 500 rows at once — narrow the range.');
         }
 
         $list = $this->normalizeFormList($rows);
@@ -253,7 +254,7 @@ class Raumstruktur extends IPSModule
         }
         $this->UpdateFormField('GenLevels', 'values', json_encode($list));
 
-        return '✅ ' . ($end - $start + 1) . ' Etagen-Zeile(n) eingefügt.';
+        return $this->t('✅ %d floor row(s) inserted.', $end - $start + 1);
     }
 
     public function AddRoomRows(mixed $rows, string $prefix, int $start, int $end, string $levelLabel, string $numberPos = 'hinten'): string
@@ -266,23 +267,23 @@ class Raumstruktur extends IPSModule
         // siehe composeEtageRaumLabel()) — bei allen anderen Modi bleibt das
         // Präfix wie bisher Pflicht.
         if ($prefix === '' && $numberPos !== 'etage_raum') {
-            return '⛔ Bitte zuerst ein Präfix eintragen (z. B. "Büro").';
+            return $this->t('⛔ Please enter a prefix first (e.g. "Office").');
         }
         if ($start > $end) {
-            return '⛔ „von" muss kleiner oder gleich „bis" sein.';
+            return $this->t('⛔ “from” must be less than or equal to “to”.');
         }
         if ($end - $start > 500) {
-            return '⛔ Maximal 500 Zeilen auf einmal — Bereich eingrenzen.';
+            return $this->t('⛔ At most 500 rows at once — narrow the range.');
         }
 
         $floorNumber = null;
         if ($numberPos === 'etage_raum') {
             if ($levelLabel === '') {
-                return '⛔ Für „Geschoss.Raum“ muss oben eine Etage angegeben werden.';
+                return $this->t('⛔ “Floor.Room” needs a floor entered above.');
             }
             $floorNumber = $this->extractNumber($levelLabel);
             if ($floorNumber === null) {
-                return '⛔ Aus der Etage „' . $levelLabel . '“ konnte keine Nummer abgeleitet werden (z. B. „Etage 1“ oder „1. Obergeschoss“).';
+                return $this->t('⛔ No number could be derived from the floor “%s” (e.g. “Floor 1” or “1. Upper floor”).', $levelLabel);
             }
         }
 
@@ -296,7 +297,7 @@ class Raumstruktur extends IPSModule
         }
         $this->UpdateFormField('GenRooms', 'values', json_encode($list));
 
-        return '✅ ' . ($end - $start + 1) . ' Raum-Zeile(n) eingefügt.';
+        return $this->t('✅ %d room row(s) inserted.', $end - $start + 1);
     }
 
     // "vorne": "101 Büro" (Nummer zuerst, ohne Punkt) — "vorne_punkt": "1.
@@ -343,19 +344,19 @@ class Raumstruktur extends IPSModule
         }
 
         $entries = array_merge($result['levelEntries'], $result['roomEntries']);
-        $this->UpdateFormField('GenPreview', 'values', json_encode($entries));
+        $this->UpdateFormField('GenPreview', 'values', json_encode($this->previewEntries($entries)));
 
         if (!$entries) {
-            return 'ℹ️ Nichts einzufügen — zuerst Etagen/Räume eintragen oder die Massen-Hilfe nutzen.';
+            return $this->t('ℹ️ Nothing to insert — first enter floors/rooms or use the bulk helper.');
         }
 
-        return $this->skeletonSummary($result, 'Würde anlegen');
+        return $this->skeletonSummary($result, $this->t('Would create'));
     }
 
     public function BuildSkeleton(bool $confirmed, mixed $levelRows, mixed $roomRows): string
     {
         if (!$confirmed) {
-            return '⛔ Bitte zuerst das Kästchen „Ich habe die Vorschau geprüft" bestätigen.';
+            return $this->t('⛔ Please tick the box “I have checked the preview” first.');
         }
 
         $result = $this->planSkeleton($this->normalizeFormList($levelRows), $this->normalizeFormList($roomRows), false);
@@ -364,7 +365,7 @@ class Raumstruktur extends IPSModule
         }
 
         $entries = array_merge($result['levelEntries'], $result['roomEntries']);
-        $this->UpdateFormField('GenPreview', 'values', json_encode($entries));
+        $this->UpdateFormField('GenPreview', 'values', json_encode($this->previewEntries($entries)));
 
         // Komfort-Verzahnung mit v0.1: neu angelegte Etagen-Kategorien direkt
         // in der bestehenden Levels-Tabelle vorhäkeln — NUR in der offenen
@@ -376,8 +377,8 @@ class Raumstruktur extends IPSModule
         }
 
         $summary = $entries
-            ? $this->skeletonSummary($result, 'Angelegt')
-            : 'ℹ️ Nichts angelegt — keine Etagen/Räume eingetragen.';
+            ? $this->skeletonSummary($result, $this->t('Created'))
+            : $this->t('ℹ️ Nothing created — no floors/rooms entered.');
         $this->UpdateFormField('GenStatusLine', 'caption', $summary);
 
         return $summary;
@@ -386,19 +387,29 @@ class Raumstruktur extends IPSModule
     private function skeletonSummary(array $result, string $verb): string
     {
         $lc = count($result['levelEntries']);
-        $ln = count(array_filter($result['levelEntries'], fn($e) => $e['Status'] === 'neu'));
+        $ln = count(array_filter($result['levelEntries'], fn($e) => $e['Status'] === 'new'));
         $rc = count($result['roomEntries']);
-        $rn = count(array_filter($result['roomEntries'], fn($e) => $e['Status'] === 'neu'));
+        $rn = count(array_filter($result['roomEntries'], fn($e) => $e['Status'] === 'new'));
 
         $parts = [];
         if ($lc > 0) {
-            $parts[] = "$lc Etage(n) ($ln neu)";
+            $parts[] = $this->t('%d floor(s) (%d new)', $lc, $ln);
         }
         if ($rc > 0) {
-            $parts[] = "$rc Raum/Räume ($rn neu)";
+            $parts[] = $this->t('%d room(s) (%d new)', $rc, $rn);
         }
 
-        return '✅ ' . $verb . ': ' . implode(', ', $parts) . '.';
+        return $this->t('✅ %s: %s.', $verb, implode(', ', $parts));
+    }
+
+    // Interner Status ('new'/'existing') wird nur für die Anzeige übersetzt;
+    // die Logik hängt nie am angezeigten Text.
+    private function previewEntries(array $entries): array
+    {
+        foreach ($entries as &$e) {
+            $e['Status'] = ($e['Status'] ?? '') === 'new' ? $this->t('new') : $this->t('already exists');
+        }
+        return $entries;
     }
 
     private function planSkeleton(array $levelRows, array $roomRows, bool $dryRun): array
@@ -406,7 +417,7 @@ class Raumstruktur extends IPSModule
         $root = $this->ReadPropertyInteger('RootCategoryID');
         if ($root <= 0 || !IPS_ObjectExists($root)) {
             return [
-                'error'        => 'Keine Wurzelkategorie konfiguriert — zuerst oben im Formular festlegen.',
+                'error'        => $this->t('No root category configured — set it first at the top of the form.'),
                 'levelEntries' => [],
                 'roomEntries'  => [],
                 'levelIDs'     => [],
@@ -425,7 +436,7 @@ class Raumstruktur extends IPSModule
             $ident      = 'strukt_' . $this->slugify($label, 'etage');
             $existingID = $this->findChildByIdent($root, $ident);
             $catID      = $dryRun ? $existingID : $this->ensureCategory($root, $ident, $label, $pos);
-            $status     = $existingID !== null ? 'vorhanden' : 'neu';
+            $status     = $existingID !== null ? 'existing' : 'new';
 
             $levelEntries[] = ['Pfad' => $label, 'Status' => $status, 'CategoryID' => $catID];
             $levelIDByLabel[mb_strtolower($label)] = $catID;
@@ -450,7 +461,7 @@ class Raumstruktur extends IPSModule
                 // Zugehörige Etage existiert (noch) nicht (z. B. Vorschau vor
                 // der ersten echten Anlage) — Raum kann noch nicht real
                 // geprüft werden, gilt als "neu".
-                $roomEntries[] = ['Pfad' => $pathPrefix . $label, 'Status' => 'neu', 'CategoryID' => null];
+                $roomEntries[] = ['Pfad' => $pathPrefix . $label, 'Status' => 'new', 'CategoryID' => null];
                 continue;
             }
 
@@ -463,7 +474,7 @@ class Raumstruktur extends IPSModule
                 $catID   = $this->ensureCategory($parentID, $ident, $label, $roomPos);
                 $posByParent[$parentID] = $roomPos + 1;
             }
-            $status = $existingID !== null ? 'vorhanden' : 'neu';
+            $status = $existingID !== null ? 'existing' : 'new';
 
             $roomEntries[] = ['Pfad' => $pathPrefix . $label, 'Status' => $status, 'CategoryID' => $catID];
         }
@@ -537,9 +548,43 @@ class Raumstruktur extends IPSModule
     // Statuszeile, Vorschau-Liste), Basisgerüst aus form.json.
     // -----------------------------------------------------------------
 
+    // Übersetzung: Quelltexte stehen englisch im Code und in form.json, die
+    // deutsche Fassung in locale.json (Verbund-Konvention SUITE.md 9). Mit
+    // Argumenten wie sprintf (%s/%d, ein Prozentzeichen als %%).
+    private function t(string $text, ...$args): string
+    {
+        try {
+            $text = (string) $this->Translate($text);
+        } catch (\Throwable $e) {
+            // Instanz gerade nicht erreichbar: Quelltext zeigen
+        }
+        if ($args === []) {
+            return $text;
+        }
+        $out = @vsprintf($text, array_map(fn($a) => is_scalar($a) || $a === null ? (string) $a : (string) json_encode($a), $args));
+        return $out === false ? $text : $out;
+    }
+
+    // Übersetzt alle Anzeigetexte (caption, confirm, label) eines aus form.json
+    // gelesenen Formulars. Kommandos (onClick) und Namen bleiben unberührt.
+    private function translateForm($node)
+    {
+        if (!is_array($node)) {
+            return $node;
+        }
+        foreach ($node as $key => $value) {
+            if (is_string($key) && in_array($key, ['caption', 'confirm', 'label'], true) && is_string($value)) {
+                $node[$key] = ($value === '' || str_starts_with($value, 'http')) ? $value : $this->t($value);
+            } elseif (is_array($value)) {
+                $node[$key] = $this->translateForm($value);
+            }
+        }
+        return $node;
+    }
+
     public function GetConfigurationForm()
     {
-        $form = json_decode(file_get_contents(__DIR__ . '/form.json'), true);
+        $form = $this->translateForm(json_decode(file_get_contents(__DIR__ . '/form.json'), true));
 
         $this->injectVersionIntoDocPanel($form);
         $this->injectNewsVisibility($form);
@@ -651,28 +696,28 @@ class Raumstruktur extends IPSModule
             }
         }
         $hiddenLine = $hidden
-            ? [['type' => 'Label', 'caption' => '🙈 Ausgeblendet: ' . implode(', ', $hidden) . ' — zum Wiederzeigen den Haken bei „Ausgeblendet“ entfernen. Ausgeblendete Bereiche arbeiten weiter, nur die Anzeige fehlt.']]
+            ? [['type' => 'Label', 'caption' => $this->t('🙈 Hidden: %s — to show again, remove the tick under “Hidden”. Hidden sections keep working, only the display is missing.', implode(', ', $hidden))]]
             : [];
         return [
             'type' => 'ExpansionPanel', 'name' => 'PanelAufbau', 'expanded' => false,
-            'caption' => '🪟 Formular: Aufbau' . ($hidden ? ' (' . count($hidden) . ' ausgeblendet)' : ''),
+            'caption' => $this->t('🪟 Form: layout%s', $hidden ? $this->t(' (%d hidden)', count($hidden)) : ''),
             'items' => array_merge($hiddenLine, [
-                ['type' => 'Label', 'caption' => 'Hier legst du fest, welche Bereiche beim Öffnen des Formulars aufgeklappt sind und in welcher Reihenfolge sie stehen. Symcon merkt sich das Auf- und Zuklappen nicht selbst, deshalb gilt die Einstellung hier jedes Mal beim Öffnen. Sie wirkt nach „Übernehmen“ beim nächsten Öffnen des Formulars.'],
-                ['type' => 'Label', 'caption' => 'Kein Haken heißt „Standard“: wie das Modul es vorsieht (hier: zugeklappt). Die Position ist eine Zahl; bei gleicher Zahl bleibt die Standardreihenfolge. „Ausgeblendet“ nimmt einen Bereich aus der Anzeige, ohne dass er etwas verliert: seine Einstellungen bleiben erhalten und wirken weiter. Zum Wiederzeigen den Haken bei „Ausgeblendet“ entfernen oder „Auf Standard zurücksetzen“ klicken. Sind mehrere Haken gesetzt, gilt „Ausgeblendet“ vor „Zugeklappt“ vor „Aufgeklappt“. Die Bereiche oben (Neu, Dokumentation, Wurzelkategorie, Etagen und Einlesen) und der Forum-Hinweis unten bleiben, wo sie sind, und lassen sich nicht ausblenden.'],
+                ['type' => 'Label', 'caption' => $this->t('Here you decide which sections are expanded when the form opens and in which order they appear. Symcon does not remember expanding and collapsing by itself, so this setting applies every time the form opens. It takes effect after “Apply” the next time the form is opened.')],
+                ['type' => 'Label', 'caption' => $this->t('No tick means “Default”: as the module intends it (here: collapsed). The position is a number; with equal numbers the default order is kept. “Hidden” removes a section from the display without losing anything: its settings are kept and keep working. To show it again, remove the tick under “Hidden” or click “Reset to default”. If several ticks are set, “Hidden” beats “Collapsed” beats “Expanded”. The sections at the top (news, documentation, root category, floors and reading) and the forum notice at the bottom stay where they are and cannot be hidden.')],
                 [
-                    'type' => 'List', 'name' => 'FormLayout', 'caption' => 'Bereiche', 'rowCount' => count($rows), 'add' => false, 'delete' => false,
+                    'type' => 'List', 'name' => 'FormLayout', 'caption' => $this->t('Sections'), 'rowCount' => count($rows), 'add' => false, 'delete' => false,
                     'loadValuesFromConfiguration' => false,
                     'values' => $rows,
                     'columns' => [
-                        ['caption' => 'Bereich', 'name' => 'Panel', 'width' => 'auto', 'add' => ''],
-                        ['caption' => 'Schlüssel', 'name' => 'Key', 'width' => '0px', 'visible' => false, 'add' => '', 'save' => true],
-                        ['caption' => 'Aufgeklappt', 'name' => 'Opened', 'width' => '110px', 'add' => false, 'edit' => ['type' => 'CheckBox']],
-                        ['caption' => 'Zugeklappt', 'name' => 'Closed', 'width' => '110px', 'add' => false, 'edit' => ['type' => 'CheckBox']],
-                        ['caption' => '🙈 Ausgeblendet', 'name' => 'Hidden', 'width' => '130px', 'add' => false, 'edit' => ['type' => 'CheckBox']],
-                        ['caption' => 'Position', 'name' => 'Pos', 'width' => '100px', 'add' => 1, 'edit' => ['type' => 'NumberSpinner', 'minimum' => 1, 'maximum' => 99]],
+                        ['caption' => $this->t('Section'), 'name' => 'Panel', 'width' => 'auto', 'add' => ''],
+                        ['caption' => $this->t('Key'), 'name' => 'Key', 'width' => '0px', 'visible' => false, 'add' => '', 'save' => true],
+                        ['caption' => $this->t('Expanded'), 'name' => 'Opened', 'width' => '110px', 'add' => false, 'edit' => ['type' => 'CheckBox']],
+                        ['caption' => $this->t('Collapsed'), 'name' => 'Closed', 'width' => '110px', 'add' => false, 'edit' => ['type' => 'CheckBox']],
+                        ['caption' => $this->t('🙈 Hidden'), 'name' => 'Hidden', 'width' => '130px', 'add' => false, 'edit' => ['type' => 'CheckBox']],
+                        ['caption' => $this->t('Position'), 'name' => 'Pos', 'width' => '100px', 'add' => 1, 'edit' => ['type' => 'NumberSpinner', 'minimum' => 1, 'maximum' => 99]],
                     ],
                 ],
-                ['type' => 'Button', 'caption' => '↩️ Auf Standard zurücksetzen', 'onClick' => 'echo RAUM_ResetFormLayout($id);'],
+                ['type' => 'Button', 'caption' => $this->t('↩️ Reset to default'), 'onClick' => 'echo RAUM_ResetFormLayout($id);'],
             ]),
         ];
     }
@@ -685,7 +730,7 @@ class Raumstruktur extends IPSModule
         foreach ($base['elements'] as $el) {
             $key = array_search($el['name'] ?? '', self::FACH_PANELS, true);
             if ($key !== false) {
-                $caps[$key] = trim((string) preg_replace('/\s*\(.*$/u', '', (string) ($el['caption'] ?? $key)));
+                $caps[$key] = trim((string) preg_replace('/\s*\(.*$/u', '', $this->t((string) ($el['caption'] ?? $key))));
             }
         }
         $rows = [];
@@ -695,7 +740,7 @@ class Raumstruktur extends IPSModule
             $rows[] = ['Key' => $key, 'Panel' => $caps[$key] ?? $key, 'Opened' => false, 'Closed' => false, 'Hidden' => false, 'Pos' => $i];
         }
         $this->UpdateFormField('FormLayout', 'values', json_encode($rows, JSON_UNESCAPED_UNICODE));
-        return 'ℹ️ Auf Standard gesetzt. Zum Speichern unten „Übernehmen“ klicken.';
+        return $this->t('ℹ️ Reset to default. Click "Apply" below to save.');
     }
 
     private function injectNewsVisibility(array &$form): void
@@ -726,10 +771,10 @@ class Raumstruktur extends IPSModule
     {
         $lib    = @IPS_GetLibrary('{5E0A988D-0222-B254-88BE-61112640BBD5}');
         $verTxt = (is_array($lib) && isset($lib['Version']))
-            ? 'ℹ️ Raumstruktur Version ' . $lib['Version'] . ' (Build ' . ($lib['Build'] ?? '?') . ')'
+            ? $this->t('ℹ️ Raumstruktur version %s (build %s)', $lib['Version'], $lib['Build'] ?? '?')
             : 'ℹ️ Raumstruktur';
         foreach ($form['elements'] as &$el) {
-            if (($el['type'] ?? '') === 'ExpansionPanel' && str_contains($el['caption'] ?? '', 'Dokumentation')) {
+            if (($el['name'] ?? '') === 'DocPanel') {
                 array_unshift($el['items'], ['type' => 'Label', 'caption' => $verTxt]);
                 break;
             }
@@ -839,19 +884,21 @@ class Raumstruktur extends IPSModule
     {
         $ts = $this->ReadAttributeInteger('LastRefreshTs');
         if ($this->ReadPropertyInteger('RootCategoryID') <= 0) {
-            return 'ℹ️ Noch keine Wurzelkategorie ausgewählt.';
+            return $this->t('ℹ️ No root category selected yet.');
         }
         if ($ts === 0) {
-            return 'ℹ️ Noch nicht eingelesen — Button „Struktur jetzt einlesen“ nutzen.';
+            return $this->t('ℹ️ Not read yet — use the “Read structure now” button.');
         }
 
         $roomCount   = count($structure['rooms']);
         $levelCount  = count($structure['levels']);
         $deviceCount = array_sum(array_map(fn($r) => count($r['deviceInstanceIDs']), $structure['rooms']));
         $icon        = $roomCount > 0 ? '✅' : '⚠️';
-        $levelTxt    = $levelCount > 0 ? "$levelCount Etage(n), " : '';
+        $time        = date('H:i:s', $ts);
 
-        return "$icon {$levelTxt}{$roomCount} Raum/Räume, {$deviceCount} Geräte gefunden (zuletzt " . date('H:i:s', $ts) . ' Uhr).';
+        return $levelCount > 0
+            ? $this->t('%s %d floor(s), %d room(s), %d device(s) found (last %s).', $icon, $levelCount, $roomCount, $deviceCount, $time)
+            : $this->t('%s %d room(s), %d device(s) found (last %s).', $icon, $roomCount, $deviceCount, $time);
     }
 
     private function previewRows(array $structure): array
@@ -1109,41 +1156,42 @@ class Raumstruktur extends IPSModule
     private function inferRoomType(string $label): ?string
     {
         // Deckt bewusst sowohl privaten als auch gewerblichen Sprachgebrauch ab
+        // und seit 0.7.0 deutsche UND englische Raumnamen (zweisprachiges Modul)
         // (Grundregel "keine eigene Anlage als Norm" — nicht nur Wohnhaus-
         // Vokabular). Weiterhin rein heuristisch/optional, siehe Docblock.
         static $synonyms = [
-            'kueche'           => ['kueche'],
-            'bad'              => ['bad', 'badezimmer', 'dusche'],
-            'wc'               => ['wc', 'toilette', 'sanitaer'],
-            'wohnzimmer'       => ['wohnzimmer', 'wohnen'],
-            'schlafzimmer'     => ['schlafzimmer', 'schlafen'],
-            'kinderzimmer'     => ['kinderzimmer'],
-            'buero'            => ['buero', 'office', 'arbeitszimmer'],
-            'besprechungsraum' => ['besprechungsraum', 'konferenzraum', 'meetingraum', 'seminarraum', 'schulungsraum'],
-            'empfang'          => ['empfang', 'rezeption', 'lobby', 'eingang'],
-            'esszimmer'        => ['esszimmer', 'essen', 'kantine', 'pausenraum', 'personalraum'],
-            'flur'             => ['flur', 'diele', 'windfang', 'gang', 'korridor'],
-            'keller'           => ['keller'],
-            'dachboden'        => ['dachboden', 'spitzboden'],
-            'hwr'              => ['hwr', 'hauswirtschaftsraum', 'hauswirtschaft'],
-            'vorrat'           => ['vorrat', 'vorratsraum', 'speisekammer'],
-            'lager'            => ['lager', 'lagerraum', 'lagerhalle', 'archiv'],
-            'garage'           => ['garage', 'tiefgarage', 'parkhaus'],
+            'kueche'           => ['kueche', 'kitchen'],
+            'bad'              => ['bad', 'badezimmer', 'dusche', 'bath', 'bathroom', 'shower'],
+            'wc'               => ['wc', 'toilette', 'sanitaer', 'toilet', 'restroom', 'washroom', 'lavatory'],
+            'wohnzimmer'       => ['wohnzimmer', 'wohnen', 'living', 'livingroom'],
+            'schlafzimmer'     => ['schlafzimmer', 'schlafen', 'bedroom'],
+            'kinderzimmer'     => ['kinderzimmer', 'nursery', 'kidsroom'],
+            'buero'            => ['buero', 'office', 'arbeitszimmer', 'study'],
+            'besprechungsraum' => ['besprechungsraum', 'konferenzraum', 'meetingraum', 'seminarraum', 'schulungsraum', 'meeting', 'conference', 'boardroom'],
+            'empfang'          => ['empfang', 'rezeption', 'lobby', 'eingang', 'reception', 'entrance'],
+            'esszimmer'        => ['esszimmer', 'essen', 'kantine', 'pausenraum', 'personalraum', 'dining', 'diningroom', 'canteen', 'breakroom'],
+            'flur'             => ['flur', 'diele', 'windfang', 'gang', 'korridor', 'hallway', 'corridor', 'passage'],
+            'keller'           => ['keller', 'basement', 'cellar'],
+            'dachboden'        => ['dachboden', 'spitzboden', 'attic', 'loft'],
+            'hwr'              => ['hwr', 'hauswirtschaftsraum', 'hauswirtschaft', 'laundry', 'utility'],
+            'vorrat'           => ['vorrat', 'vorratsraum', 'speisekammer', 'pantry', 'storeroom'],
+            'lager'            => ['lager', 'lagerraum', 'lagerhalle', 'archiv', 'warehouse', 'storage', 'stockroom'],
+            'garage'           => ['garage', 'tiefgarage', 'parkhaus', 'parking'],
             'carport'          => ['carport'],
-            'schuppen'         => ['schuppen', 'geraeteschuppen'],
-            'terrasse'         => ['terrasse'],
-            'balkon'           => ['balkon'],
-            'garten'           => ['garten'],
-            'treppe'           => ['treppe', 'treppenhaus'],
-            'technik'          => ['technik', 'technikraum', 'hausanschlussraum', 'serverraum', 'edv'],
+            'schuppen'         => ['schuppen', 'geraeteschuppen', 'shed'],
+            'terrasse'         => ['terrasse', 'terrace', 'patio'],
+            'balkon'           => ['balkon', 'balcony'],
+            'garten'           => ['garten', 'garden'],
+            'treppe'           => ['treppe', 'treppenhaus', 'stairs', 'staircase', 'stairwell'],
+            'technik'          => ['technik', 'technikraum', 'hausanschlussraum', 'serverraum', 'edv', 'technical', 'plantroom', 'mechanical'],
             'sauna'            => ['sauna'],
-            'pool'             => ['pool', 'schwimmbad'],
-            'gaestezimmer'     => ['gaestezimmer', 'gaeste'],
-            'abstellraum'      => ['abstellraum', 'abstellkammer', 'nebenraum'],
-            'umkleide'         => ['umkleide', 'umkleideraum'],
-            'werkstatt'        => ['werkstatt', 'produktionshalle', 'fertigung'],
-            'versand'          => ['versand', 'wareneingang', 'warenausgang'],
-            'labor'            => ['labor'],
+            'pool'             => ['pool', 'schwimmbad', 'swimmingpool'],
+            'gaestezimmer'     => ['gaestezimmer', 'gaeste', 'guestroom', 'guest'],
+            'abstellraum'      => ['abstellraum', 'abstellkammer', 'nebenraum', 'closet', 'boxroom'],
+            'umkleide'         => ['umkleide', 'umkleideraum', 'changing', 'cloakroom'],
+            'werkstatt'        => ['werkstatt', 'produktionshalle', 'fertigung', 'workshop', 'production'],
+            'versand'          => ['versand', 'wareneingang', 'warenausgang', 'shipping', 'receiving', 'dispatch'],
+            'labor'            => ['labor', 'lab', 'laboratory'],
         ];
 
         $slug   = strtr(mb_strtolower($label), ['ä' => 'ae', 'ö' => 'oe', 'ü' => 'ue', 'ß' => 'ss']);
@@ -1180,7 +1228,7 @@ class Raumstruktur extends IPSModule
     {
         $rows = $this->normalizeFormList($findings);
         if (!$rows) {
-            return '⛔ Keine gültigen Daten übergeben.';
+            return $this->t('⛔ No valid data was passed.');
         }
 
         $applied = 0;
@@ -1203,9 +1251,9 @@ class Raumstruktur extends IPSModule
         $this->UpdateFormField('NamingFindings', 'values', json_encode($this->namingFindingRows($fresh), JSON_UNESCAPED_UNICODE));
 
         if ($applied === 0) {
-            return 'ℹ️ Keine Zeile ausgewählt (oder keine hatte einen Korrekturvorschlag).';
+            return $this->t('ℹ️ No row selected (or none had a suggested correction).');
         }
-        return "✅ $applied Umbenennung(en) übernommen.";
+        return $this->t('✅ %d renaming(s) applied.', $applied);
     }
 
     private function analyzeNamingConventions(): array
@@ -1259,7 +1307,9 @@ class Raumstruktur extends IPSModule
                 'categoryID' => $e['categoryID'],
                 'label'      => $e['label'],
                 'suggestion' => $this->reformatNumberPosition($e['label'], $e['number'], $e['position'], $majority),
-                'reason'     => "Zahlenposition weicht von der Mehrheit ab (die meisten haben die Zahl $majority).",
+                'reason'     => $majority === 'vorne'
+                    ? $this->t('Number position differs from the majority (most have the number at the front).')
+                    : $this->t('Number position differs from the majority (most have the number at the end).'),
             ];
         }
         return $findings;
@@ -1332,7 +1382,9 @@ class Raumstruktur extends IPSModule
                 'categoryID' => $e['categoryID'],
                 'label'      => $e['label'],
                 'suggestion' => $suggestion,
-                'reason'     => "Groß-/Kleinschreibung weicht von der Mehrheit ab (die meisten beginnen $majority geschrieben).",
+                'reason'     => $majority === 'gross'
+                    ? $this->t('Capitalization differs from the majority (most start with an uppercase letter).')
+                    : $this->t('Capitalization differs from the majority (most start with a lowercase letter).'),
             ];
         }
         return $findings;
@@ -1367,7 +1419,7 @@ class Raumstruktur extends IPSModule
                     'categoryID' => $e['categoryID'],
                     'label'      => $e['label'],
                     'suggestion' => null,
-                    'reason'     => 'Name kommt mehrfach vor (' . count($group) . 'x) — bitte manuell prüfen, welches umbenannt werden soll.',
+                    'reason'     => $this->t('Name occurs several times (%dx) — please check manually which one should be renamed.', count($group)),
                 ];
             }
         }
@@ -1388,7 +1440,7 @@ class Raumstruktur extends IPSModule
                 'categoryID' => $e['categoryID'],
                 'label'      => $label,
                 'suggestion' => null,
-                'reason'     => 'Sehr kurzer/kryptischer Name — evtl. schwer wiederzuerkennen, keine automatische Empfehlung möglich.',
+                'reason'     => $this->t('Very short/cryptic name — may be hard to recognize, no automatic suggestion possible.'),
             ];
         }
         return $findings;
@@ -1413,11 +1465,13 @@ class Raumstruktur extends IPSModule
     private function namenspruefungStatusText(array $findings): string
     {
         if (empty($findings)) {
-            return '✅ Keine Auffälligkeiten gefunden.';
+            return $this->t('✅ No findings.');
         }
         $n       = count($findings);
         $fixable = count(array_filter($findings, fn($f) => $f['suggestion'] !== null));
-        return "ℹ️ $n Auffälligkeit" . ($n === 1 ? '' : 'en') . " gefunden, davon $fixable mit Korrekturvorschlag.";
+        return $n === 1
+            ? $this->t('ℹ️ %d finding, %d with a suggested correction.', $n, $fixable)
+            : $this->t('ℹ️ %d findings, %d with a suggested correction.', $n, $fixable);
     }
 
     // Sammelt die Geräte-Instanzen eines Raums: direkte Instanz-Kinder, Links

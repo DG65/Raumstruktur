@@ -11,48 +11,10 @@
  * Rückgabe: 0 = alles bestanden, 1 = mindestens ein Fehlschlag
  *
  * Für Mutationstests zeigt RAUM_MODULE_DIR auf eine (mutierte) Kopie des Modulordners.
+ * Läuft mit der Sprache Deutsch (Locale de); die Zweisprachigkeit prüft pruefstand-zweisprachig.php.
  */
 
-date_default_timezone_set('Europe/Berlin');
-
-$MODDIR = getenv('RAUM_MODULE_DIR') ?: dirname(__DIR__) . '/Raumstruktur';
-
-// ---------------------------------------------------------------------------
-// Simuliertes IPS
-// ---------------------------------------------------------------------------
-class IPSModule
-{
-    public $props = [];
-    public $attrs = [];
-    public $fieldUpdates = [];
-    public $InstanceID = 12345;
-
-    public function __construct(int $id = 12345) { $this->InstanceID = $id; }
-    public function Create() {}
-    public function ApplyChanges() {}
-    public function RegisterPropertyString($n, $v) { $this->props[$n] = $this->props[$n] ?? $v; }
-    public function RegisterPropertyInteger($n, $v) { $this->props[$n] = $this->props[$n] ?? $v; }
-    public function RegisterPropertyBoolean($n, $v) { $this->props[$n] = $this->props[$n] ?? $v; }
-    public function ReadPropertyString($n) { return $this->props[$n] ?? ''; }
-    public function ReadPropertyInteger($n) { return $this->props[$n] ?? 0; }
-    public function ReadPropertyBoolean($n) { return $this->props[$n] ?? false; }
-    public function RegisterAttributeString($n, $v) { $this->attrs[$n] = $this->attrs[$n] ?? $v; }
-    public function RegisterAttributeInteger($n, $v) { $this->attrs[$n] = $this->attrs[$n] ?? $v; }
-    public function RegisterAttributeBoolean($n, $v) { $this->attrs[$n] = $this->attrs[$n] ?? $v; }
-    public function ReadAttributeString($n) { return $this->attrs[$n] ?? ''; }
-    public function ReadAttributeInteger($n) { return $this->attrs[$n] ?? 0; }
-    public function ReadAttributeBoolean($n) { return $this->attrs[$n] ?? false; }
-    public function WriteAttributeString($n, $v) { $this->attrs[$n] = $v; }
-    public function WriteAttributeInteger($n, $v) { $this->attrs[$n] = $v; }
-    public function WriteAttributeBoolean($n, $v) { $this->attrs[$n] = $v; }
-    public function SetStatus($s) {}
-    public function UpdateFormField($name, $param, $value) { $this->fieldUpdates[] = [$name, $param, $value]; }
-}
-function IPS_GetLibrary($g) { return ['Version' => '0.6.0', 'Build' => 29]; }
-function IPS_ObjectExists($id) { return false; }
-function IPS_GetChildrenIDs($id) { return []; }
-function IPS_GetName($id) { return ''; }
-function IPS_GetObject($id) { return ['ObjectIdent' => '', 'ObjectType' => 0, 'ObjectPosition' => 0]; }
+require_once __DIR__ . '/ips-stub.php';
 
 require_once $MODDIR . '/module.php';
 
@@ -179,7 +141,7 @@ $fj = json_decode($raw, true);
 $names = []; foreach ($fj['elements'] as $e) { if (isset($e['name'])) { $names[] = $e['name']; } }
 check('form.json ist gültiges JSON mit den drei Panel-Namen', $fj !== null && !array_diff(['PanelEingelesen', 'PanelAnlegen', 'PanelNamenspruefung'], $names));
 check('Element-Namen auf oberster Ebene sind eindeutig', count($names) === count(array_unique($names)));
-check('Neu-Panel nennt den Formular-Aufbau', strpos($raw, 'Formular-Aufbau selbst wählen') !== false);
+check('Neu-Panel nennt den Formular-Aufbau (deutsch gerendert)', strpos(json_encode($form($new()), JSON_UNESCAPED_UNICODE), 'Formular-Aufbau selbst wählen') !== false);
 $src = file_get_contents($MODDIR . '/module.php');
 check('keine Mojibake-Reste in module.php und form.json', !preg_match('/Ã|â€/u', $src . $raw));
 check('Aufbau-Texte mit echten Umlauten (kein ae/oe/ue-Ersatz in sichtbaren Texten)', strpos(json_encode($aufbau, JSON_UNESCAPED_UNICODE), 'Übernehmen') !== false && strpos(json_encode($aufbau, JSON_UNESCAPED_UNICODE), 'Uebernehmen') === false);

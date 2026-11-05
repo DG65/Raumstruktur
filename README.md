@@ -1,7 +1,7 @@
 # Raumstruktur
 
 ![Symcon](https://img.shields.io/badge/Symcon-PHPModul-blue)
-![Modul Version](https://img.shields.io/badge/Modul_Version-0.6.0-blue)
+![Modul Version](https://img.shields.io/badge/Modul_Version-0.7.0-blue)
 ![Symcon Version](https://img.shields.io/badge/Symcon_Version-9.0%2B-blue)
 ![License](https://img.shields.io/badge/License-PolyForm_Noncommercial_1.0.0-lightgrey)
 ![Check Style](https://github.com/DG65/Raumstruktur/actions/workflows/check-style.yml/badge.svg)
@@ -15,7 +15,7 @@ Modulordner `Raumstruktur`, Funktions-Präfix **`RAUM_`** (vormals `STRUKT_`), R
 samt Eigenschaften bleiben beim Umstieg erhalten. Der Vertrag `RAUM_GetStructure()` hat
 dasselbe Rückgabeformat wie früher `STRUKT_GetStructure()`.
 
-IP-Symcon bietet keinen Konfigurationsrahmen für den Objektbaum — jede Installation
+Symcon bietet keinen Konfigurationsrahmen für den Objektbaum — jede Installation
 strukturiert Räume/Etagen/Geräte anders, und andere Module können Geräte deshalb nicht
 zuverlässig eingruppieren. **Raumstruktur** macht eine bestehende Objektbaum-Struktur
 maschinenlesbar, damit Partnermodule (Raumzähler-Zuordnung, Dashboard-Gruppierung,
@@ -27,12 +27,14 @@ Heuristiken zu bauen.
 - **v0.1 — Auskunft über Bestehendes, read-only.** Der Nutzer zeigt einmal im Formular, wo
   seine Struktur liegt (Wurzelkategorie der Räume, welche Unterkategorien Etagen sind).
   Raumstruktur liefert das als Vertrag. Legt nichts an, baut nichts um — gefahrlos
-  installierbar.
+  installierbar. Erkennt auch zusammengesetzte Geschoss.Raum-Nummern („1.11 Büro“ =
+  Geschoss 1, Raum 11), wie sie bei öffentlichen Gebäuden üblich sind.
 - **v0.2 — Struktur anlegen.** Legt Etagen-/Raum-Kategorien nach der
   Verbund-Konvention an — Panel „🏗️ Struktur anlegen" im Formular. Alle Begriffe frei
   wählbar (Etage/Stockwerk/Geschoss, Raum/Büro/Zimmer), per Präfix+Nummernbereich auch in
   Masse (privat wie gewerblich), Nummer wahlweise vor oder nach dem Namen ("101 Büro" /
-  "Büro 101"). Legt ausschließlich Kategorien an — **keine** Geräte-Instanzen/Links (die
+  "Büro 101"), vor dem Namen auch mit Punkt ("1. Obergeschoss") oder als zusammengesetzte
+  Geschoss.Raum-Nummer aus der zugeordneten Etage ("1.01" bis "1.20"). Legt ausschließlich Kategorien an — **keine** Geräte-Instanzen/Links (die
   verknüpft man wie gewohnt selbst). Idempotent: mehrfaches Anlegen mit denselben Zeilen
   erzeugt keine Duplikate. Baut auf dem v0.1-Vertrag auf (das Erzeugte liest v0.1 automatisch
   korrekt ein, inklusive der daraus ableitbaren Raumnummer, siehe `number`-Feld unten).
@@ -93,7 +95,7 @@ Rückgabe ist ein **JSON-STRING** (kein PHP-Array) — beim Aufrufer
   Best-Effort-Ableitung** einer Geschoss-/Raumnummer aus dem Namen — die Zahl darf vor oder
   nach dem Namen stehen ("101 Küche"/"Küche 101"), mit oder ohne Trenner. **String, nicht
   Zahl** (führende Nullen bleiben erhalten), `null` wenn keine Nummer erkennbar. Funktioniert
-  für jede Kategorie, nicht nur über den Struktur anlegen erzeugte — gedacht z. B. für
+  für jede Kategorie, nicht nur über „Struktur anlegen“ erzeugte — gedacht z. B. für
   Konsumenten, die Geräte-Idents aus der Raumnummer ableiten wollen.
 - `structureChangedAt` ändert sich **nur**, wenn sich `levels`/`rooms` inhaltlich seit dem
   letzten Aufruf tatsächlich geändert haben (interner Hash-Vergleich) — Konsumenten können
@@ -116,6 +118,13 @@ Keine automatische Etagen-Erkennung — auf derselben Ebene wie Etagen können a
 Gewerke-Kategorien liegen (Energie, Heizung, Test, …), das lässt sich nicht zuverlässig
 raten. Der Nutzer bestätigt einmal im Formular, welche Kategorien Etagen sind.
 
+## Formular und Sprache
+
+Die Bereiche „Struktur anlegen“ und „Namensprüfung“ sowie „Eingelesene Struktur“ lassen sich im
+eingeklappten Bereich „🪟 Formular: Aufbau“ aufklappen, zuklappen, ausblenden und umsortieren.
+Das Modul ist zweisprachig (Deutsch/Englisch) und folgt der in Symcon eingestellten Sprache;
+die Kennungen und der Vertrag sind davon unberührt. Englische Beschreibung: [README.en.md](README.en.md).
+
 ## Lizenz
 
 PolyForm Noncommercial 1.0.0, siehe [LICENSE](LICENSE). Spenden willkommen:
@@ -123,9 +132,7 @@ PolyForm Noncommercial 1.0.0, siehe [LICENSE](LICENSE). Spenden willkommen:
 
 ---
 
-Teil des **DG65 Toolkit** — eigenständige, domänenfreie Symcon-Bausteine von DG65, ohne
-Energiebezug. Geschwister-Module (Stand 08.09.2026): **Destille**
-([GleitenderMittelwert](https://github.com/DG65/NRGGleitenderMittelwert)), **Pförtner**
-([Tueroeffner](https://github.com/DG65/Pfoertner)), **Vormund** (MigrationsHub). Kein
-NRG-Stack-Modul, auch wenn erste Konsumenten des `RAUM_GetStructure()`-Vertrags (MeterHub,
-Dashboard, EMS) aus NRG-Stack kommen — das ist Reihenfolge, keine fachliche Zugehörigkeit.
+Teil des **DG65-Toolkit** — eigenständige, domänenfreie Symcon-Bausteine von DG65, ohne
+Energiebezug. Geschwister-Module: Formularschutz, Messwertrechner, Gerätetausch,
+Anwesenheitssimulation, Automat, Batteriewächter. Kein NRG-Stack-Modul; der Vertrag
+`RAUM_GetStructure()` ist für beliebige Module gedacht (erster Konsument: Automat).

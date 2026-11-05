@@ -81,6 +81,16 @@ anlegen UND in `FACH_PANELS` (module.php) eintragen, sonst fehlen sie im Aufbau-
 Prüfstand: `php .tools/pruefstand-formular-aufbau.php` (0 = alles bestanden; `RAUM_MODULE_DIR` für
 Mutationstests).
 
+## Zweisprachigkeit (seit 0.7.0)
+
+Quelltexte im Code und in `form.json` sind Englisch, die deutsche Fassung steht in `locale.json`
+(Deutsch ist die Referenz). Im Code nur über `$this->t('…', args)` (sprintf-Platzhalter `%s`/`%d`),
+Formular über `translateForm()`. Neue Texte: englischer Quelltext in den Code/`form.json` UND Eintrag in
+`locale.json`; Logik nie an angezeigten Text hängen (interner Status `new`/`existing`, Panel-Namen).
+Prüfstand: `php .tools/pruefstand-zweisprachig.php` (prüft u. a. Vollständigkeit der Tabelle, kein
+Deutsch im Code, Platzhalter); `.tools/ips-stub.php` ist der gemeinsame Simulationsbaustein beider
+Prüfstände. Der Vertrag `RAUM_GetStructure()` übersetzt nichts.
+
 ## Verbund-Manifest SUITE.md — Bezugsquelle (geändert 31.08.2026)
 
 SUITE.md liegt seit 31.08.2026 NICHT mehr in einem GitHub-Repo (die

@@ -1,0 +1,131 @@
+# Raumstruktur
+
+![Symcon](https://img.shields.io/badge/Symcon-PHPModul-blue)
+![Module version](https://img.shields.io/badge/Modul_Version-0.7.0-blue)
+![Symcon version](https://img.shields.io/badge/Symcon_Version-9.0%2B-blue)
+![License](https://img.shields.io/badge/License-PolyForm_Noncommercial_1.0.0-lightgrey)
+![Check Style](https://github.com/DG65/Raumstruktur/actions/workflows/check-style.yml/badge.svg)
+[![PayPal](https://img.shields.io/badge/PayPal-Me-blue?logo=paypal)](https://paypal.me/DietmarGureth)
+
+German version: [README.md](README.md)
+
+**DG65-Toolkit Raumstruktur** (German “Raumstruktur” = room structure) — makes the floors and rooms of
+the object tree machine-readable and, if wanted, creates them as a category skeleton. Until
+13 October 2026 the module was called “Katasteramt” (before that “StrukturHub”) and was renamed after its
+function: PHP class and module folder `Raumstruktur`, function prefix **`RAUM_`** (formerly `STRUKT_`), repository
+`DG65/Raumstruktur`. The GUIDs of library and module stayed the same, so existing instances keep their
+properties when switching. The contract `RAUM_GetStructure()` returns the same format as
+`STRUKT_GetStructure()` did.
+
+Symcon offers no configuration framework for the object tree — every installation arranges
+rooms, floors and devices differently, so other modules cannot group devices reliably.
+**Raumstruktur** makes an existing object tree structure machine-readable so that partner modules
+(room meter assignment, dashboard grouping, load management grouping, …) can query it automatically instead
+of building their own heuristics.
+
+## Three functions
+
+- **v0.1 — information about what exists, read-only.** In the form you tell the module once where your
+  structure lives (the root category of the rooms, and which subcategories are floors). Raumstruktur provides
+  that as a contract. It creates nothing and rebuilds nothing — safe to install. It also recognizes composite
+  floor.room numbers (“1.11 Office” = floor 1, room 11) as common in public buildings.
+- **v0.2 — create structure.** Creates floor/room categories following the toolkit convention — panel
+  “🏗️ Create structure” in the form. All terms are freely selectable (floor/storey/level, room/office/suite),
+  in bulk via prefix + number range (private or commercial), with the number before or after the name
+  (“101 Office” / “Office 101”), before the name also with a period (“1. Upper floor”) or as a composite
+  floor.room number taken from the assigned floor (“1.01” to “1.20”). It creates categories only — **no**
+  device instances/links (you link those yourself as usual). Idempotent: creating again with the same rows creates
+  no duplicates. It builds on the v0.1 contract (what it creates is read correctly by v0.1, including the room number
+  that can be derived from it, see the `number` field below).
+- **v0.4 — the name check.** Checks floor/room names for consistency — panel “🏛️ Name check” in the
+  form. Purely **descriptive**: the majority of your own names determines what “the convention” currently
+  is, nothing is prescribed (no own installation as the norm). It checks number position, capitalization,
+  duplicate and very short/cryptic names. It shows suggested corrections but renames **only** the rows you ticked
+  (`IPS_SetName()`) — nothing happens automatically.
+
+## Contract `RAUM_GetStructure($id): string`
+
+The return value is a **JSON STRING** (not a PHP array) — the caller uses
+`json_decode(RAUM_GetStructure($id), true)`.
+
+```json
+{
+  "contractVersion": "1.1",
+  "instanceID": 12345,
+  "structureChangedAt": 1787900000,
+  "levels": [ { "key": "eg", "label": "Erdgeschoss", "categoryID": 23050, "order": 0, "number": null } ],
+  "rooms": [
+    {
+      "key": "kueche",
+      "label": "101 Küche",
+      "level": "eg",
+      "categoryID": 51304,
+      "order": 0,
+      "roomType": "kueche",
+      "number": "101",
+      "deviceInstanceIDs": [30131, 27898, 48294]
+    }
+  ]
+}
+```
+
+The field names and the values `roomType`/`key` are identifiers of the contract and are never translated; the
+labels (`label`) are the names you gave the categories.
+
+- **`key`** (levels AND rooms) is guaranteed: only characters from `[a-z0-9_]` (umlauts transliterated),
+  **unique across levels AND rooms** (one shared namespace) and **stable across renaming** — the key is derived from
+  a category’s name the first time it is captured and then bound permanently to its `categoryID`, never
+  recalculated from the current label on every call. Consumers may create permanent idents/variables from it
+  (e.g. `kueche_sum_power`) without a later rename in the object tree orphaning them.
+- `deviceInstanceIDs` is already **deduplicated and cleaned of dead/unnamed links** — consumers do not have to
+  solve that again. A link whose target is a **variable** (instead of an instance) is resolved to its **parent
+  instance** (e.g. a “light” link directly to a switch variable of an actuator) — only a link/variable with no
+  instance parent at all is ignored. It is calculated live from the current object tree on every call (no caching) —
+  with an unchanged object tree and unchanged floor selection the method deterministically returns the same result.
+- `levels` is empty if no floor level has been confirmed; `rooms[].level` is then `""` (rooms lie directly under
+  the root category).
+- `order` is the order set by the user in the Symcon object tree (console drag & drop) — more robust than array
+  order or alphabetical sorting by `key`/`label`.
+- `roomType` is a **heuristic best-effort derivation** from the room name (e.g. for icon selection; German and
+  English room names are recognized), `null` if not recognized — not a technical value, only a display aid.
+- `number` (levels AND rooms, since `contractVersion` 1.1) is a **heuristic best-effort derivation** of a floor/room
+  number from the name — the number may stand before or after the name (“101 Kitchen”/“Kitchen 101”), with or
+  without a separator, and composite floor.room numbers (“1.11”) count as one number. **String, not number** (leading
+  zeros are kept), `null` if no number is recognizable. Works for every category, not only those created via
+  “Create structure” — intended e.g. for consumers that want to derive device idents from the room number.
+- `structureChangedAt` changes **only** if `levels`/`rooms` have actually changed in content since the last call
+  (internal hash comparison) — consumers can poll/compare this single value instead of diffing the whole JSON.
+  There is **no** push mechanism (no event/message on change).
+- `instanceID` is the ID of this Raumstruktur instance (debugging/logging).
+- Always call it behind `function_exists('RAUM_GetStructure')` — every partner module is optional, without
+  Raumstruktur installed every other module keeps working unchanged.
+
+## Multiple instances
+
+Several Raumstruktur instances are explicitly allowed (e.g. main house + outbuilding with a separate root
+category) — **no singleton assumption**. Consumers iterate over ALL instances of
+`IPS_GetInstanceListByModuleID('{CA700334-0982-F356-0617-6952868137E9}')`, not only the first one found.
+
+## What Raumstruktur does NOT do (v0.1)
+
+No automatic floor detection — on the same level as floors there may also be trade categories (energy,
+heating, test, …), which cannot be guessed reliably. The user confirms once in the form which categories are
+floors.
+
+## Form and language
+
+The sections “Structure read in”, “Create structure” and “Name check” can be expanded, collapsed, hidden and
+reordered in the collapsed section “🪟 Form: layout”. The module is bilingual (German/English) and follows the
+language set in Symcon; identifiers and the contract are unaffected.
+
+## License
+
+PolyForm Noncommercial 1.0.0, see [LICENSE](LICENSE). Donations welcome:
+[paypal.me/DietmarGureth](https://paypal.me/DietmarGureth).
+
+---
+
+Part of the **DG65-Toolkit** — self-contained, domain-free Symcon building blocks by DG65, with no energy
+focus. Sibling modules: Formularschutz (form protection), Messwertrechner (measurement calculator), Gerätetausch
+(device swap), Anwesenheitssimulation (presence simulation), Automat, Batteriewächter (battery monitor). Not an
+NRG-Stack module; the `RAUM_GetStructure()` contract is meant for any module (first consumer: Automat).

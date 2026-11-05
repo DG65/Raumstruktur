@@ -3,119 +3,126 @@
     {
       "type": "ExpansionPanel",
       "name": "NewsPanel",
-      "caption": "🆕 Neu in Version 0.6.0",
+      "caption": "🆕 New in version 0.7.0",
       "expanded": true,
       "visible": true,
       "items": [
         {
           "type": "Label",
-          "caption": "🪟 Neu: Formular-Aufbau selbst wählen. Im eingeklappten Bereich „🪟 Formular: Aufbau“ (unten, vor dem Forum-Hinweis) legst du je Bereich fest, ob er beim Öffnen aufgeklappt, zugeklappt oder ausgeblendet ist und an welcher Position er steht. Wirkt nach „Übernehmen“ beim nächsten Öffnen; ausgeblendete Bereiche behalten ihre Werte."
+          "caption": "🌐 New: Raumstruktur is bilingual (German/English). All form texts and messages follow the language set in Symcon. Functions, identifiers and the RAUM_GetStructure contract are unchanged."
         },
         {
           "type": "Label",
-          "caption": "Umbenannt: aus „Katasteramt“ wird „Raumstruktur“. Der Vertrag heißt jetzt RAUM_GetStructure (Rückgabeformat unverändert, vormals STRUKT_GetStructure). Die Bereiche heißen „Struktur anlegen“ und „Namensprüfung“. Bitte Skripte, die STRUKT_ aufrufen, auf RAUM_ umstellen."
+          "caption": "🪟 New: choose the form layout yourself. In the collapsed section “🪟 Form: layout” (at the bottom, above the forum notice) you set for each section whether it is expanded, collapsed or hidden when the form opens, and at which position it appears. It takes effect after “Apply” the next time the form is opened; hidden sections keep their values."
         },
         {
           "type": "Label",
-          "caption": "Struktur anlegen bei Räumen: neue Nummer-Option „Geschoss.Raum“ — erzeugt aus der zugeordneten Etage automatisch „1.01“ bis „1.20“ (Präfix optional, Ziffernbreite passt sich dem Bereich an)."
+          "caption": "Renamed: “Katasteramt” is now “Raumstruktur”. The contract is now called RAUM_GetStructure (return format unchanged, formerly STRUKT_GetStructure). The sections are now called “Create structure” and “Name check”. Please change scripts that call STRUKT_ to RAUM_."
         },
         {
           "type": "Label",
-          "caption": "Erkennt jetzt auch zusammengesetzte Geschoss.Raum-Nummern („1.11 Büro“ = Geschoss 1, Raum 11) — verbreitet bei öffentlichen Gebäuden/Institutionen. Wirkt sich auf das number-Feld im Vertrag und die Zahlenpositionsprüfung der Namensprüfung aus."
+          "caption": "Create structure for rooms: new number option “Floor.Room” — generates “1.01” to “1.20” automatically from the assigned floor (prefix optional, digit width adapts to the range)."
         },
         {
           "type": "Label",
-          "caption": "Struktur anlegen: neue Option „vorne mit Punkt“ bei „Nummer“ (z. B. „1. Obergeschoss“) zusätzlich zu „hinten“/„vorne“ — gilt für Etagen und Räume gleichermaßen."
+          "caption": "Now also recognizes composite floor.room numbers (“1.11 Office” = floor 1, room 11) — common in public buildings and institutions. Affects the number field in the contract and the number-position check of the name check."
         },
         {
           "type": "Label",
-          "caption": "Fehlerbehebung: Massen-Hilfe von „Struktur anlegen“ („➕ Einfügen“) und Übernehmen-Button der Namensprüfung warfen einen Fatal Error (\"Argument must be of type string, IPSList given\"). Betraf nur den Formular-Button-Aufruf, nicht RAUM_GetStructure()."
+          "caption": "Create structure: new option “at the front with period” for “Number” (e.g. “1. Upper floor”) in addition to “at the end”/“at the front” — applies to floors and rooms alike."
         },
         {
           "type": "Label",
-          "caption": "Seit 0.4.0: die Namensprüfung (Panel „🏛️ Namensprüfung“) — prüft Etagen-/Raumnamen auf Konsistenz (Zahlenposition, Groß-/Kleinschreibung, Duplikate, kryptische Namen) und bietet für die auffälligen Zeilen eine Korrektur an. Rein beschreibend: die Mehrheit deiner eigenen Namen bestimmt die Konvention, nichts wird vorgegeben. Nichts geschieht automatisch — nur angehakte Zeilen werden umbenannt."
+          "caption": "Fix: the bulk helper of “Create structure” (“➕ Insert”) and the “Accept selected” button of the name check threw a fatal error (\"Argument must be of type string, IPSList given\"). Only affected the form button call, not RAUM_GetStructure()."
         },
         {
           "type": "Label",
-          "caption": "Seit 0.2.0: das Anlegen der Struktur (Panel „🏗️ Struktur anlegen“) — legt Etagen-/Raum-Kategorien nach der Verbund-Konvention an, auch in Masse per Präfix+Nummernbereich (privat wie gewerblich)."
+          "caption": "Since 0.4.0: the name check (panel “🏛️ Name check”) — checks floor/room names for consistency (number position, capitalization, duplicates, cryptic names) and offers a correction for the flagged rows. Purely descriptive: the majority of your own names determines the convention, nothing is prescribed. Nothing happens automatically — only ticked rows are renamed."
         },
         {
           "type": "Label",
-          "caption": "Seit 0.1.0: liest die bestehende Objektbaum-Struktur (Etagen/Räume/Geräte-Instanzen) ein und stellt sie anderen anderen Modulen als Vertrag (RAUM_GetStructure) bereit."
+          "caption": "Since 0.2.0: creating the structure (panel “🏗️ Create structure”) — creates floor/room categories following the toolkit convention, also in bulk via prefix + number range (private or commercial)."
+        },
+        {
+          "type": "Label",
+          "caption": "Since 0.1.0: reads the existing object tree structure (floors/rooms/device instances) and provides it to other modules as a contract (RAUM_GetStructure)."
         },
         {
           "type": "Button",
-          "caption": "Verstanden – nicht mehr anzeigen",
+          "caption": "Got it – don't show again",
           "onClick": "RAUM_AckNews($id);"
         }
       ]
     },
     {
       "type": "ExpansionPanel",
-      "caption": "📖 Dokumentation & Hilfe",
+      "name": "DocPanel",
+      "caption": "📖 Documentation & help",
       "expanded": false,
       "items": [
         {
           "type": "Label",
-          "caption": "Raumstruktur macht die bestehende Objektbaum-Struktur einer Symcon-Installation maschinenlesbar. Unten die Wurzelkategorie deiner Räume auswählen (z. B. eine Kategorie „Räume“ oder „Zuhause“) — Beispiel, keine Vorgabe."
+          "caption": "Raumstruktur makes the existing object tree structure of a Symcon installation machine-readable. Below, choose the root category of your rooms (e.g. a category “Rooms” or “Home”) — an example, not a requirement."
         },
         {
           "type": "Label",
-          "caption": "Danach erscheinen die direkten Unterkategorien in der Tabelle „Etagen“. Häkchen bei allen setzen, die wirklich eine Etage sind — andere Kategorien auf derselben Ebene (z. B. „Energie“, „Test“) einfach ungehäkelt lassen, sie werden dann ignoriert. Ohne Häkchen gelten die direkten Unterkategorien der Wurzel selbst als Räume (kein Etagen-Layer nötig)."
+          "caption": "The direct subcategories then appear in the “Floors” table. Tick every one that is really a floor — simply leave other categories on the same level (e.g. “Energy”, “Test”) unticked and they are ignored. With no tick, the direct subcategories of the root itself count as rooms (no floor layer needed)."
         },
         {
           "type": "Label",
-          "caption": "Als Geräte eines Raums zählen sowohl direkt darin liegende Geräte-Instanzen als auch Verknüpfungen (Links) auf Instanzen an anderer Stelle. Doppelte Verknüpfungen auf dasselbe Gerät und tote/namenlose Links (Ziel existiert nicht mehr) werden automatisch bereinigt."
+          "caption": "A room’s devices include both device instances located directly in it and links to instances elsewhere. Duplicate links to the same device and dead or unnamed links (target no longer exists) are cleaned up automatically."
         },
         {
           "type": "Label",
-          "caption": "Vertrag für andere Module: RAUM_GetStructure($id) liefert einen JSON-STRING (kein PHP-Array!) mit contractVersion/levels/rooms. Immer hinter function_exists('RAUM_GetStructure') aufrufen."
+          "caption": "Contract for other modules: RAUM_GetStructure($id) returns a JSON STRING (not a PHP array!) with contractVersion/levels/rooms. Always call it behind function_exists('RAUM_GetStructure')."
         },
         {
           "type": "Label",
-          "caption": "Struktur anlegen (Panel weiter unten): Zeilen in „Etagen“/„Räume“ eintragen (frei benennbar — egal ob Etage/Stockwerk/Geschoss, Raum/Büro/Zimmer), bei Bedarf über Präfix+Nummernbereich viele Zeilen auf einmal einfügen. „Vorschau“ zeigt, was passieren würde, ohne etwas anzulegen. „Jetzt anlegen“ erzeugt die Kategorien wirklich — mehrfaches Anlegen mit denselben Zeilen legt nichts doppelt an. Legt KEINE Geräte-Verknüpfungen an, nur das Kategorie-Gerüst."
+          "caption": "Create structure (panel further down): enter rows in “Floors”/“Rooms” (freely named — floor/storey/level, room/office/suite), and if needed insert many rows at once via prefix + number range. “Preview” shows what would happen without creating anything. “Create now” really creates the categories — creating again with the same rows creates no duplicates. Creates NO device links, only the category skeleton."
         },
         {
           "type": "Label",
-          "caption": "Namensprüfung (Panel weiter unten): „Struktur prüfen“ zeigt Auffälligkeiten bei Namen (Zahlenposition, Groß-/Kleinschreibung, Duplikate, kryptische Namen) — rein beschreibend anhand deiner eigenen Mehrheit, keine feste Vorgabe. Nur Zeilen mit Häkchen bei „Anwenden“ werden durch „Ausgewählte übernehmen“ tatsächlich umbenannt."
+          "caption": "Name check (panel further down): “Check structure” shows flagged names (number position, capitalization, duplicates, cryptic names) — purely descriptive based on your own majority, no fixed rule. Only rows ticked under “Accept” are actually renamed by “Accept selected”."
         }
       ]
     },
     {
       "type": "SelectCategory",
       "name": "RootCategoryID",
-      "caption": "Wurzelkategorie der Räume"
+      "caption": "Root category of the rooms"
     },
     {
       "type": "List",
       "name": "Levels",
-      "caption": "Etagen (Häkchen bei allen Etagen-Kategorien setzen)",
+      "caption": "Floors (tick all floor categories)",
       "rowCount": 8,
       "add": false,
       "delete": false,
       "loadValuesFromConfiguration": false,
       "columns": [
         {
-          "caption": "Etage?",
+          "caption": "Floor?",
           "name": "IsLevel",
           "width": "80px",
           "add": false,
-          "edit": { "type": "CheckBox" }
+          "edit": {
+            "type": "CheckBox"
+          }
         },
         {
-          "caption": "Kategorie",
+          "caption": "Category",
           "name": "Name",
           "width": "260px",
           "add": ""
         },
         {
-          "caption": "Kinder",
+          "caption": "Children",
           "name": "Kinder",
           "width": "90px",
           "add": 0
         },
         {
-          "caption": "Kategorie-ID",
+          "caption": "Category ID",
           "name": "CategoryID",
           "width": "110px",
           "add": 0,
@@ -125,35 +132,65 @@
     },
     {
       "type": "Button",
-      "caption": "🔎 Struktur jetzt einlesen",
+      "caption": "🔎 Read structure now",
       "onClick": "echo RAUM_RefreshStructure($id);"
     },
     {
       "type": "Label",
       "name": "StatusLine",
-      "caption": "ℹ️ Noch nicht eingelesen."
+      "caption": "ℹ️ Not read yet."
     },
     {
       "type": "ExpansionPanel",
       "name": "PanelEingelesen",
-      "caption": "🔍 Eingelesene Struktur (zur Kontrolle)",
+      "caption": "🔍 Structure read in (for checking)",
       "expanded": false,
       "items": [
         {
           "type": "List",
           "name": "StructurePreview",
-          "caption": "Räume",
+          "caption": "Rooms",
           "rowCount": 10,
           "add": false,
           "delete": false,
           "loadValuesFromConfiguration": false,
           "columns": [
-            { "caption": "Raum", "name": "Raum", "width": "200px", "add": "" },
-            { "caption": "Etage", "name": "Etage", "width": "140px", "add": "" },
-            { "caption": "Typ", "name": "Typ", "width": "110px", "add": "" },
-            { "caption": "Nummer", "name": "Nummer", "width": "80px", "add": "" },
-            { "caption": "Reihe", "name": "Reihe", "width": "70px", "add": 0 },
-            { "caption": "Geräte", "name": "Geraete", "width": "70px", "add": 0 }
+            {
+              "caption": "Room",
+              "name": "Raum",
+              "width": "200px",
+              "add": ""
+            },
+            {
+              "caption": "Floor",
+              "name": "Etage",
+              "width": "140px",
+              "add": ""
+            },
+            {
+              "caption": "Type",
+              "name": "Typ",
+              "width": "110px",
+              "add": ""
+            },
+            {
+              "caption": "Number",
+              "name": "Nummer",
+              "width": "80px",
+              "add": ""
+            },
+            {
+              "caption": "Order",
+              "name": "Reihe",
+              "width": "70px",
+              "add": 0
+            },
+            {
+              "caption": "Devices",
+              "name": "Geraete",
+              "width": "70px",
+              "add": 0
+            }
           ]
         }
       ]
@@ -161,141 +198,298 @@
     {
       "type": "ExpansionPanel",
       "name": "PanelAnlegen",
-      "caption": "🏗️ Struktur anlegen",
+      "caption": "🏗️ Create structure",
       "expanded": false,
       "items": [
         {
           "type": "Label",
-          "caption": "Legt für dich Etagen- und Raum-Kategorien nach der Verbund-Konvention an — privat oder gewerblich, alle Begriffe frei wählbar (z. B. „Etage“/„Stockwerk“/„Geschoss“, „Raum“/„Büro“/„Zimmer“). Legt NUR Kategorien an, keine Geräte-Verknüpfungen — die verlinkst du danach wie gewohnt selbst."
+          "caption": "Creates floor and room categories for you following the toolkit convention — private or commercial, all terms freely selectable (e.g. “Floor”/“Storey”/“Level”, “Room”/“Office”/“Suite”). Creates ONLY categories, no device links — you link those afterwards as usual."
         },
         {
           "type": "Label",
-          "caption": "1. Etagen (optional — leer lassen für eine flache Struktur ohne Etagen-Ebene):"
+          "caption": "1. Floors (optional — leave empty for a flat structure without a floor level):"
         },
         {
           "type": "List",
           "name": "GenLevels",
-          "caption": "Etagen",
+          "caption": "Floors",
           "rowCount": 6,
           "add": true,
           "delete": true,
           "columns": [
-            { "caption": "Bezeichnung", "name": "Label", "width": "auto", "add": "", "edit": { "type": "ValidationTextBox" } }
+            {
+              "caption": "Name",
+              "name": "Label",
+              "width": "auto",
+              "add": "",
+              "edit": {
+                "type": "ValidationTextBox"
+              }
+            }
           ]
         },
         {
           "type": "RowLayout",
           "items": [
-            { "type": "ValidationTextBox", "name": "GenLevelPrefix", "caption": "Präfix (z. B. Etage)" },
-            { "type": "NumberSpinner", "name": "GenLevelStart", "caption": "von", "value": 1 },
-            { "type": "NumberSpinner", "name": "GenLevelEnd", "caption": "bis", "value": 1 },
+            {
+              "type": "ValidationTextBox",
+              "name": "GenLevelPrefix",
+              "caption": "Prefix (e.g. Floor)"
+            },
+            {
+              "type": "NumberSpinner",
+              "name": "GenLevelStart",
+              "caption": "from",
+              "value": 1
+            },
+            {
+              "type": "NumberSpinner",
+              "name": "GenLevelEnd",
+              "caption": "to",
+              "value": 1
+            },
             {
               "type": "Select",
               "name": "GenLevelNumberPos",
-              "caption": "Nummer",
+              "caption": "Number",
               "value": "hinten",
               "options": [
-                { "caption": "hinten (Etage 1)", "value": "hinten" },
-                { "caption": "vorne (1 Etage)", "value": "vorne" },
-                { "caption": "vorne mit Punkt (1. Etage)", "value": "vorne_punkt" }
+                {
+                  "caption": "at the end (Floor 1)",
+                  "value": "hinten"
+                },
+                {
+                  "caption": "at the front (1 Floor)",
+                  "value": "vorne"
+                },
+                {
+                  "caption": "at the front with period (1. Floor)",
+                  "value": "vorne_punkt"
+                }
               ]
             },
-            { "type": "Button", "caption": "➕ Einfügen", "onClick": "echo RAUM_AddLevelRows($id, $GenLevels, $GenLevelPrefix, $GenLevelStart, $GenLevelEnd, $GenLevelNumberPos);" }
+            {
+              "type": "Button",
+              "caption": "➕ Insert",
+              "onClick": "echo RAUM_AddLevelRows($id, $GenLevels, $GenLevelPrefix, $GenLevelStart, $GenLevelEnd, $GenLevelNumberPos);"
+            }
           ]
         },
         {
           "type": "Label",
-          "caption": "2. Räume (Bezeichnung + optional zugehörige Etage — Text muss exakt zu einer Zeile oben passen, sonst landet der Raum direkt unter der Wurzelkategorie):"
+          "caption": "2. Rooms (name + optional assigned floor — the text must match a row above exactly, otherwise the room ends up directly under the root category):"
         },
         {
           "type": "List",
           "name": "GenRooms",
-          "caption": "Räume",
+          "caption": "Rooms",
           "rowCount": 10,
           "add": true,
           "delete": true,
           "columns": [
-            { "caption": "Bezeichnung", "name": "Label", "width": "260px", "add": "", "edit": { "type": "ValidationTextBox" } },
-            { "caption": "Etage (leer = keine)", "name": "LevelLabel", "width": "auto", "add": "", "edit": { "type": "ValidationTextBox" } }
+            {
+              "caption": "Name",
+              "name": "Label",
+              "width": "260px",
+              "add": "",
+              "edit": {
+                "type": "ValidationTextBox"
+              }
+            },
+            {
+              "caption": "Floor (empty = none)",
+              "name": "LevelLabel",
+              "width": "auto",
+              "add": "",
+              "edit": {
+                "type": "ValidationTextBox"
+              }
+            }
           ]
         },
         {
           "type": "RowLayout",
           "items": [
-            { "type": "ValidationTextBox", "name": "GenRoomPrefix", "caption": "Präfix (z. B. Büro)" },
-            { "type": "NumberSpinner", "name": "GenRoomStart", "caption": "von", "value": 1 },
-            { "type": "NumberSpinner", "name": "GenRoomEnd", "caption": "bis", "value": 1 },
+            {
+              "type": "ValidationTextBox",
+              "name": "GenRoomPrefix",
+              "caption": "Prefix (e.g. Office)"
+            },
+            {
+              "type": "NumberSpinner",
+              "name": "GenRoomStart",
+              "caption": "from",
+              "value": 1
+            },
+            {
+              "type": "NumberSpinner",
+              "name": "GenRoomEnd",
+              "caption": "to",
+              "value": 1
+            },
             {
               "type": "Select",
               "name": "GenRoomNumberPos",
-              "caption": "Nummer",
+              "caption": "Number",
               "value": "hinten",
               "options": [
-                { "caption": "hinten (Büro 101)", "value": "hinten" },
-                { "caption": "vorne (101 Büro)", "value": "vorne" },
-                { "caption": "vorne mit Punkt (1. Büro)", "value": "vorne_punkt" },
-                { "caption": "Geschoss.Raum (1.01, Präfix optional)", "value": "etage_raum" }
+                {
+                  "caption": "at the end (Office 101)",
+                  "value": "hinten"
+                },
+                {
+                  "caption": "at the front (101 Office)",
+                  "value": "vorne"
+                },
+                {
+                  "caption": "at the front with period (1. Office)",
+                  "value": "vorne_punkt"
+                },
+                {
+                  "caption": "Floor.Room (1.01, prefix optional)",
+                  "value": "etage_raum"
+                }
               ]
             },
-            { "type": "ValidationTextBox", "name": "GenRoomLevel", "caption": "für Etage (leer = keine)" },
-            { "type": "Button", "caption": "➕ Einfügen", "onClick": "echo RAUM_AddRoomRows($id, $GenRooms, $GenRoomPrefix, $GenRoomStart, $GenRoomEnd, $GenRoomLevel, $GenRoomNumberPos);" }
+            {
+              "type": "ValidationTextBox",
+              "name": "GenRoomLevel",
+              "caption": "for floor (empty = none)"
+            },
+            {
+              "type": "Button",
+              "caption": "➕ Insert",
+              "onClick": "echo RAUM_AddRoomRows($id, $GenRooms, $GenRoomPrefix, $GenRoomStart, $GenRoomEnd, $GenRoomLevel, $GenRoomNumberPos);"
+            }
           ]
         },
-        { "type": "Button", "caption": "🔍 Vorschau", "onClick": "echo RAUM_PreviewSkeleton($id, $GenLevels, $GenRooms);" },
+        {
+          "type": "Button",
+          "caption": "🔍 Preview",
+          "onClick": "echo RAUM_PreviewSkeleton($id, $GenLevels, $GenRooms);"
+        },
         {
           "type": "List",
           "name": "GenPreview",
-          "caption": "Vorschau / Ergebnis",
+          "caption": "Preview / result",
           "rowCount": 10,
           "add": false,
           "delete": false,
           "loadValuesFromConfiguration": false,
           "values": [],
           "columns": [
-            { "caption": "Pfad", "name": "Pfad", "width": "300px", "add": "" },
-            { "caption": "Status", "name": "Status", "width": "120px", "add": "" }
+            {
+              "caption": "Path",
+              "name": "Pfad",
+              "width": "300px",
+              "add": ""
+            },
+            {
+              "caption": "Status",
+              "name": "Status",
+              "width": "120px",
+              "add": ""
+            }
           ]
         },
-        { "type": "CheckBox", "name": "GenConfirmed", "caption": "Ich habe die Vorschau geprüft" },
+        {
+          "type": "CheckBox",
+          "name": "GenConfirmed",
+          "caption": "I have checked the preview"
+        },
         {
           "type": "Button",
-          "caption": "🏗️ Jetzt anlegen",
-          "confirm": "Legt die oben gelistete Struktur wirklich in deinem Objektbaum an. Fortfahren?",
+          "caption": "🏗️ Create now",
+          "confirm": "Really creates the structure listed above in your object tree. Continue?",
           "onClick": "echo RAUM_BuildSkeleton($id, $GenConfirmed, $GenLevels, $GenRooms);"
         },
-        { "type": "Label", "name": "GenStatusLine", "caption": "ℹ️ Noch nichts angelegt." }
+        {
+          "type": "Label",
+          "name": "GenStatusLine",
+          "caption": "ℹ️ Nothing created yet."
+        }
       ]
     },
     {
       "type": "ExpansionPanel",
       "name": "PanelNamenspruefung",
-      "caption": "🏛️ Namensprüfung",
+      "caption": "🏛️ Name check",
       "expanded": false,
       "items": [
         {
           "type": "Label",
-          "caption": "Prüft deine Etagen-/Raumnamen auf Konsistenz — rein beschreibend: die MEHRHEIT deiner bestehenden Namen bestimmt, was „die Konvention“ gerade ist, keine feste Vorgabe. Meldet z. B. eine uneinheitliche Zahlenposition oder Groß-/Kleinschreibung, doppelte oder sehr kurze/kryptische Namen. Häkchen setzen und „Ausgewählte übernehmen“ klicken benennt nur die ausgewählten Zeilen tatsächlich um — nichts geschieht automatisch."
+          "caption": "Checks your floor/room names for consistency — purely descriptive: the MAJORITY of your existing names determines what “the convention” currently is, no fixed rule. Reports e.g. inconsistent number position or capitalization, duplicate or very short/cryptic names. Ticking rows and clicking “Accept selected” renames only the selected rows — nothing happens automatically."
         },
-        { "type": "Button", "caption": "🔍 Struktur prüfen", "onClick": "echo RAUM_RunNamingCheck($id);" },
-        { "type": "Label", "name": "NamenspruefungStatus", "caption": "ℹ️ Noch nicht geprüft." },
+        {
+          "type": "Button",
+          "caption": "🔍 Check structure",
+          "onClick": "echo RAUM_RunNamingCheck($id);"
+        },
+        {
+          "type": "Label",
+          "name": "NamenspruefungStatus",
+          "caption": "ℹ️ Not checked yet."
+        },
         {
           "type": "List",
           "name": "NamingFindings",
-          "caption": "Auffälligkeiten",
+          "caption": "Findings",
           "rowCount": 8,
           "add": false,
           "delete": false,
           "loadValuesFromConfiguration": false,
           "columns": [
-            { "caption": "Anwenden", "name": "Anwenden", "width": "90px", "add": false, "edit": { "type": "CheckBox" } },
-            { "caption": "Objekt", "name": "Objekt", "width": "160px", "add": "", "save": true },
-            { "caption": "Aktuell", "name": "Aktuell", "width": "160px", "add": "", "save": true },
-            { "caption": "Vorschlag", "name": "Vorschlag", "width": "160px", "add": "", "save": true },
-            { "caption": "Grund", "name": "Grund", "width": "auto", "add": "", "save": true },
-            { "caption": "Objekt-ID", "name": "ObjectID", "width": "90px", "add": 0, "save": true }
+            {
+              "caption": "Accept",
+              "name": "Anwenden",
+              "width": "90px",
+              "add": false,
+              "edit": {
+                "type": "CheckBox"
+              }
+            },
+            {
+              "caption": "Object",
+              "name": "Objekt",
+              "width": "160px",
+              "add": "",
+              "save": true
+            },
+            {
+              "caption": "Current",
+              "name": "Aktuell",
+              "width": "160px",
+              "add": "",
+              "save": true
+            },
+            {
+              "caption": "Suggestion",
+              "name": "Vorschlag",
+              "width": "160px",
+              "add": "",
+              "save": true
+            },
+            {
+              "caption": "Reason",
+              "name": "Grund",
+              "width": "auto",
+              "add": "",
+              "save": true
+            },
+            {
+              "caption": "Object ID",
+              "name": "ObjectID",
+              "width": "90px",
+              "add": 0,
+              "save": true
+            }
           ]
         },
-        { "type": "Button", "caption": "✅ Ausgewählte übernehmen", "onClick": "echo RAUM_ApplyNamingFixes($id, $NamingFindings);" }
+        {
+          "type": "Button",
+          "caption": "✅ Accept selected",
+          "onClick": "echo RAUM_ApplyNamingFixes($id, $NamingFindings);"
+        }
       ]
     },
     {
@@ -303,14 +497,33 @@
       "name": "ForumHint",
       "visible": true,
       "items": [
-        { "type": "Label", "caption": "🧪 Raumstruktur ist neu — Rückmeldungen sind im Symcon-Forum willkommen:" },
-        { "type": "Label", "link": true, "caption": "https://github.com/DG65/Raumstruktur" },
-        { "type": "Button", "caption": "Nicht mehr anzeigen", "onClick": "RAUM_DismissForumHint($id);" }
+        {
+          "type": "Label",
+          "caption": "🧪 Raumstruktur is new — feedback is welcome in the Symcon forum:"
+        },
+        {
+          "type": "Label",
+          "link": true,
+          "caption": "https://github.com/DG65/Raumstruktur"
+        },
+        {
+          "type": "Button",
+          "caption": "Do not show again",
+          "onClick": "RAUM_DismissForumHint($id);"
+        }
       ]
     }
   ],
   "status": [
-    { "code": 102, "icon": "active", "caption": "Aktiv" },
-    { "code": 104, "icon": "inactive", "caption": "Wurzelkategorie noch nicht ausgewählt" }
+    {
+      "code": 102,
+      "icon": "active",
+      "caption": "Active"
+    },
+    {
+      "code": 104,
+      "icon": "inactive",
+      "caption": "Root category not selected yet"
+    }
   ]
 }
