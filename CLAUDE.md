@@ -84,8 +84,11 @@ Mutationstests).
 ## Zweisprachigkeit (seit 0.7.0)
 
 Quelltexte im Code und in `form.json` sind Englisch, die deutsche Fassung steht in `locale.json`
-(Deutsch ist die Referenz). Im Code nur über `$this->t('…', args)` (sprintf-Platzhalter `%s`/`%d`),
-Formular über `translateForm()`. Neue Texte: englischer Quelltext in den Code/`form.json` UND Eintrag in
+(Deutsch ist die Referenz). **Das Formular übersetzt die Konsole selbst** (caption/label/confirm in
+`form.json` und in `GetConfigurationForm()`, SUITE.md Store-Checkliste 25) — dort KEINE eigene
+Übersetzungsschleife. Selbst übersetzt wird nur, was die Konsole nicht kann: Meldungen (Rückgabetexte),
+Werte in Listen und zusammengesetzte Texte mit Zahlen/Namen, im Code über `$this->t('…', args)`
+(sprintf-Platzhalter `%s`/`%d`). Neue Texte: englischer Quelltext in den Code/`form.json` UND Eintrag in
 `locale.json`; Logik nie an angezeigten Text hängen (interner Status `new`/`existing`, Panel-Namen).
 Prüfstand: `php .tools/pruefstand-zweisprachig.php` (prüft u. a. Vollständigkeit der Tabelle, kein
 Deutsch im Code, Platzhalter); `.tools/ips-stub.php` ist der gemeinsame Simulationsbaustein beider

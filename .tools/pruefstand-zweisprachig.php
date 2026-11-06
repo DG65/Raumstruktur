@@ -61,6 +61,9 @@ foreach ($mm[1] as $lit) {
     $codeTexts[] = $q === "'" ? str_replace(["\\'", '\\\\'], ["'", '\\'], $inner) : stripcslashes($inner);
 }
 $formTextsList = []; formTexts($form, $formTextsList);
+// Beschriftungen, die das Modul selbst als englischen Quelltext in Formularteile schreibt (ohne t())
+preg_match_all("/'caption'\\s*=>\\s*'((?:[^'\\\\]|\\\\.)*)'/u", $src, $capMatches);
+foreach ($capMatches[1] as $c) { $formTextsList[] = str_replace(["\\'", '\\\\'], ["'", '\\'], $c); }
 $IDENTICAL = ['Status', 'Position', '✅ %s: %s.'];   // in beiden Sprachen gleich, brauchen keinen Eintrag
 $allSources = array_values(array_unique(array_merge($codeTexts, $formTextsList)));
 $missing = array_values(array_filter($allSources, fn($t) => !isset($de[$t]) && !in_array($t, $IDENTICAL, true)));
@@ -84,6 +87,7 @@ foreach (token_get_all($src) as $t) {
 }
 check('kein deutscher Text als Zeichenkette im Code', !$germanLiterals, implode(' | ', array_slice($germanLiterals, 0, 3)));
 check('Code fragt Übersetzungen nicht über $this->Translate direkt ab (nur über t())', substr_count($src, '$this->Translate(') === 1);
+check('Modul übersetzt sein Formular nicht selbst (keine Schleife über caption/label, SUITE.md Store-Checkliste 25)', strpos($src, 'translateForm') === false && !preg_match('/in_array\\(\\$key,\\s*\\[\\s*.caption./', $src));
 check('keine Logik am angezeigten Text: Doku-Panel wird über seinen Namen gefunden', strpos($src, "str_contains(\$el['caption']") === false && strpos($src, "'DocPanel'") !== false);
 
 // ---------------------------------------------------------------------------
@@ -92,7 +96,7 @@ $render = function (string $lang): array {
     $GLOBALS['RAUM_LANG'] = $lang;
     $m = new Raumstruktur(1);
     $m->Create();
-    return json_decode($m->GetConfigurationForm(), true);
+    return consoleForm($m);   // Konsole übersetzt caption/label/confirm selbst
 };
 $caps = function (array $f): array { $o = []; formTexts($f, $o); return $o; };
 $fEn = $render('en'); $fDe = $render('de');
@@ -100,6 +104,9 @@ $capsEn = $caps($fEn); $capsDe = $caps($fDe);
 check('englisches Formular ohne deutsche Wörter/Umlaute', !array_filter($capsEn, 'hasGerman'), implode(' | ', array_slice(array_filter($capsEn, 'hasGerman'), 0, 3)));
 check('deutsches Formular enthält die bekannten Referenztexte', in_array('🏗️ Struktur anlegen', $capsDe, true) && in_array('🏛️ Namensprüfung', $capsDe, true) && in_array('Wurzelkategorie der Räume', $capsDe, true) && in_array('🪟 Formular: Aufbau', $capsDe, true));
 check('englisches Formular enthält die englischen Entsprechungen', in_array('🏗️ Create structure', $capsEn, true) && in_array('🏛️ Name check', $capsEn, true) && in_array('Root category of the rooms', $capsEn, true) && in_array('🪟 Form: layout', $capsEn, true));
+$rawDe = (function () { $GLOBALS['RAUM_LANG'] = 'de'; $m = new Raumstruktur(1); $m->Create(); return json_decode($m->GetConfigurationForm(), true); })();
+$rawCaps = $caps($rawDe);
+check('Modul liefert Beschriftungen unübersetzt (auch bei Locale de), die Konsole übersetzt', in_array('🏗️ Create structure', $rawCaps, true) && in_array('Root category of the rooms', $rawCaps, true) && in_array('Sections', $rawCaps, true) && in_array('↩️ Reset to default', $rawCaps, true) && !in_array('🏗️ Struktur anlegen', $rawCaps, true));
 check('beide Sprachen erzeugen gleich viele Elemente (nur Texte unterscheiden sich)', count($capsEn) === count($capsDe) && count($fEn['elements']) === count($fDe['elements']));
 $strip = function ($n) use (&$strip) {
     if (!is_array($n)) { return $n; }

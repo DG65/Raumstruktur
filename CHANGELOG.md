@@ -9,7 +9,9 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.0.0/).
 - **Zweisprachig (Deutsch/Englisch)** nach SUITE.md Punkt 9 (Dietmar 05.11.2026): Alle sichtbaren Texte
   (Formular, Meldungen, Listenwerte, Befund-Gründe, Statuszeilen) folgen der in Symcon eingestellten
   Sprache. Quelltexte im Code und in `form.json` sind Englisch, die deutsche Fassung steht unverändert
-  in `locale.json` (129 Einträge; Deutsch bleibt die Referenz). Neu: `README.en.md`.
+  in `locale.json` (129 Einträge; Deutsch bleibt die Referenz). Das Formular übersetzt die Konsole selbst
+  (Store-Checkliste 25); das Modul übersetzt nur Meldungen, Listenwerte und zusammengesetzte Statuszeilen
+  (11 Übersetzungsaufrufe je Formular). Neu: `README.en.md`.
   **Kennungen bleiben unverändert**: Eigenschaften (`RootCategoryID`, `Levels`, `GenLevels`, `GenRooms`,
   `FormLayout`), Attribute, Funktionen (`RAUM_*`), Listenfeldnamen, Element-Namen und alle Schlüssel
   des Vertrags `RAUM_GetStructure()`; bestehende Instanzen verlieren nichts. Der Vertrag selbst

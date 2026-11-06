@@ -34,7 +34,7 @@ $new = function (string $layout = '[]') {
     $m->props['FormLayout'] = $layout;
     return $m;
 };
-$form = function ($m): array { return json_decode($m->GetConfigurationForm(), true); };
+$form = function ($m): array { return consoleForm($m); };   // was der Nutzer sieht: Konsole übersetzt die Beschriftungen
 $elements = function ($m) use ($form): array { return $form($m)['elements']; };
 $caps = function ($m) use ($elements): array { return array_map(fn($e) => (string) ($e['caption'] ?? ($e['name'] ?? $e['type'])), $elements($m)); };
 $panelByName = function ($m, string $name) use ($elements): ?array { foreach ($elements($m) as $e) { if (($e['name'] ?? '') === $name) { return $e; } } return null; };

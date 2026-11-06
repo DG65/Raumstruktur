@@ -85,3 +85,22 @@ function IPS_SetPosition($id, $p) { $GLOBALS['OBJ'][(int) $id]['pos'] = (int) $p
 function IPS_GetLink($id) { return ['TargetID' => 0]; }
 function IPS_GetInstanceListByModuleID($g) { return []; }
 function IPS_GetObjectIDByIdent($i, $p) { return false; }
+
+/**
+ * Simuliert die Symcon-Konsole: sie übersetzt caption/confirm/label eines Formulars (aus form.json UND aus
+ * GetConfigurationForm) selbst, wenn der Text in locale.json steht (SUITE.md Store-Checkliste 25). Das Modul
+ * übersetzt sein Formular nicht selbst, deshalb prüfen die Prüfstände das, was der Nutzer sieht, hiermit.
+ */
+function consoleTranslate($node)
+{
+    if (!is_array($node)) { return $node; }
+    foreach ($node as $k => $v) {
+        if (is_string($k) && in_array($k, ['caption', 'confirm', 'label'], true) && is_string($v)) {
+            $node[$k] = $GLOBALS['RAUM_LANG'] === 'de' ? ($GLOBALS['LOCALE_DE'][$v] ?? $v) : $v;
+        } elseif (is_array($v)) {
+            $node[$k] = consoleTranslate($v);
+        }
+    }
+    return $node;
+}
+function consoleForm(IPSModule $m): array { return consoleTranslate(json_decode($m->GetConfigurationForm(), true)); }

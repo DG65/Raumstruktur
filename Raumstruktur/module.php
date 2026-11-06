@@ -549,8 +549,12 @@ class Raumstruktur extends IPSModule
     // -----------------------------------------------------------------
 
     // Übersetzung: Quelltexte stehen englisch im Code und in form.json, die
-    // deutsche Fassung in locale.json (Verbund-Konvention SUITE.md 9). Mit
-    // Argumenten wie sprintf (%s/%d, ein Prozentzeichen als %%).
+    // deutsche Fassung in locale.json (SUITE.md 9). Das Formular selbst
+    // (caption/label/Optionen in form.json und in GetConfigurationForm) übersetzt
+    // die Konsole selbst, dafür nichts übersetzen (SUITE.md Store-Checkliste 25).
+    // Selbst übersetzt wird nur, was die Konsole nicht kann: Meldungen, Werte in
+    // Listen und zusammengesetzte Texte mit Zahlen/Namen (sprintf: %s/%d, ein
+    // Prozentzeichen als %%).
     private function t(string $text, ...$args): string
     {
         try {
@@ -565,26 +569,9 @@ class Raumstruktur extends IPSModule
         return $out === false ? $text : $out;
     }
 
-    // Übersetzt alle Anzeigetexte (caption, confirm, label) eines aus form.json
-    // gelesenen Formulars. Kommandos (onClick) und Namen bleiben unberührt.
-    private function translateForm($node)
-    {
-        if (!is_array($node)) {
-            return $node;
-        }
-        foreach ($node as $key => $value) {
-            if (is_string($key) && in_array($key, ['caption', 'confirm', 'label'], true) && is_string($value)) {
-                $node[$key] = ($value === '' || str_starts_with($value, 'http')) ? $value : $this->t($value);
-            } elseif (is_array($value)) {
-                $node[$key] = $this->translateForm($value);
-            }
-        }
-        return $node;
-    }
-
     public function GetConfigurationForm()
     {
-        $form = $this->translateForm(json_decode(file_get_contents(__DIR__ . '/form.json'), true));
+        $form = json_decode(file_get_contents(__DIR__ . '/form.json'), true);
 
         $this->injectVersionIntoDocPanel($form);
         $this->injectNewsVisibility($form);
@@ -688,7 +675,9 @@ class Raumstruktur extends IPSModule
         $rows   = [];
         $hidden = [];
         foreach ($layout as $key => $l) {
-            $name = trim((string) preg_replace('/\s*\(.*$/u', '', (string) ($free[$key]['caption'] ?? $key)));
+            // Zeilenwerte der Liste sind Daten, die die Konsole nicht übersetzt: erst die ganze
+            // Beschriftung übersetzen, dann den Klammerzusatz abschneiden.
+            $name = trim((string) preg_replace('/\s*\(.*$/u', '', $this->t((string) ($free[$key]['caption'] ?? $key))));
             $rows[] = ['Key' => $key, 'Panel' => $name, 'Opened' => $l['open'] === 'open', 'Closed' => $l['open'] === 'closed',
                 'Hidden' => $l['open'] === 'hidden', 'Pos' => $l['pos']];
             if ($l['open'] === 'hidden') {
@@ -702,22 +691,22 @@ class Raumstruktur extends IPSModule
             'type' => 'ExpansionPanel', 'name' => 'PanelAufbau', 'expanded' => false,
             'caption' => $this->t('🪟 Form: layout%s', $hidden ? $this->t(' (%d hidden)', count($hidden)) : ''),
             'items' => array_merge($hiddenLine, [
-                ['type' => 'Label', 'caption' => $this->t('Here you decide which sections are expanded when the form opens and in which order they appear. Symcon does not remember expanding and collapsing by itself, so this setting applies every time the form opens. It takes effect after “Apply” the next time the form is opened.')],
-                ['type' => 'Label', 'caption' => $this->t('No tick means “Default”: as the module intends it (here: collapsed). The position is a number; with equal numbers the default order is kept. “Hidden” removes a section from the display without losing anything: its settings are kept and keep working. To show it again, remove the tick under “Hidden” or click “Reset to default”. If several ticks are set, “Hidden” beats “Collapsed” beats “Expanded”. The sections at the top (news, documentation, root category, floors and reading) and the forum notice at the bottom stay where they are and cannot be hidden.')],
+                ['type' => 'Label', 'caption' => 'Here you decide which sections are expanded when the form opens and in which order they appear. Symcon does not remember expanding and collapsing by itself, so this setting applies every time the form opens. It takes effect after “Apply” the next time the form is opened.'],
+                ['type' => 'Label', 'caption' => 'No tick means “Default”: as the module intends it (here: collapsed). The position is a number; with equal numbers the default order is kept. “Hidden” removes a section from the display without losing anything: its settings are kept and keep working. To show it again, remove the tick under “Hidden” or click “Reset to default”. If several ticks are set, “Hidden” beats “Collapsed” beats “Expanded”. The sections at the top (news, documentation, root category, floors and reading) and the forum notice at the bottom stay where they are and cannot be hidden.'],
                 [
-                    'type' => 'List', 'name' => 'FormLayout', 'caption' => $this->t('Sections'), 'rowCount' => count($rows), 'add' => false, 'delete' => false,
+                    'type' => 'List', 'name' => 'FormLayout', 'caption' => 'Sections', 'rowCount' => count($rows), 'add' => false, 'delete' => false,
                     'loadValuesFromConfiguration' => false,
                     'values' => $rows,
                     'columns' => [
-                        ['caption' => $this->t('Section'), 'name' => 'Panel', 'width' => 'auto', 'add' => ''],
-                        ['caption' => $this->t('Key'), 'name' => 'Key', 'width' => '0px', 'visible' => false, 'add' => '', 'save' => true],
-                        ['caption' => $this->t('Expanded'), 'name' => 'Opened', 'width' => '110px', 'add' => false, 'edit' => ['type' => 'CheckBox']],
-                        ['caption' => $this->t('Collapsed'), 'name' => 'Closed', 'width' => '110px', 'add' => false, 'edit' => ['type' => 'CheckBox']],
-                        ['caption' => $this->t('🙈 Hidden'), 'name' => 'Hidden', 'width' => '130px', 'add' => false, 'edit' => ['type' => 'CheckBox']],
-                        ['caption' => $this->t('Position'), 'name' => 'Pos', 'width' => '100px', 'add' => 1, 'edit' => ['type' => 'NumberSpinner', 'minimum' => 1, 'maximum' => 99]],
+                        ['caption' => 'Section', 'name' => 'Panel', 'width' => 'auto', 'add' => ''],
+                        ['caption' => 'Key', 'name' => 'Key', 'width' => '0px', 'visible' => false, 'add' => '', 'save' => true],
+                        ['caption' => 'Expanded', 'name' => 'Opened', 'width' => '110px', 'add' => false, 'edit' => ['type' => 'CheckBox']],
+                        ['caption' => 'Collapsed', 'name' => 'Closed', 'width' => '110px', 'add' => false, 'edit' => ['type' => 'CheckBox']],
+                        ['caption' => '🙈 Hidden', 'name' => 'Hidden', 'width' => '130px', 'add' => false, 'edit' => ['type' => 'CheckBox']],
+                        ['caption' => 'Position', 'name' => 'Pos', 'width' => '100px', 'add' => 1, 'edit' => ['type' => 'NumberSpinner', 'minimum' => 1, 'maximum' => 99]],
                     ],
                 ],
-                ['type' => 'Button', 'caption' => $this->t('↩️ Reset to default'), 'onClick' => 'echo RAUM_ResetFormLayout($id);'],
+                ['type' => 'Button', 'caption' => '↩️ Reset to default', 'onClick' => 'echo RAUM_ResetFormLayout($id);'],
             ]),
         ];
     }
