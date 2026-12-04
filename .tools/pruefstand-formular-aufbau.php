@@ -49,8 +49,8 @@ echo "Block 1  Standard (leere Einstellung)\n";
 $m = $new();
 $std = $caps($m);
 $idx = fn(string $needle) => (function () use ($std, $needle) { foreach ($std as $i => $c) { if (strpos($c, $needle) !== false) { return $i; } } return -1; })();
-check('Fachpanels stehen in Standardreihenfolge: Eingelesene Struktur, Struktur anlegen, Namensprüfung',
-    $idx('Eingelesene Struktur') < $idx('Struktur anlegen') && $idx('Struktur anlegen') < $idx('Namensprüfung'));
+check('Fachpanels stehen in Standardreihenfolge: Eingelesene Struktur, Räume, Struktur anlegen, Namensprüfung',
+    $idx('Eingelesene Struktur') < $idx('Räume: Fühler') && $idx('Räume: Fühler') < $idx('Struktur anlegen') && $idx('Struktur anlegen') < $idx('Namensprüfung'));
 check('Aufbau-Panel steht direkt nach den Fachpanels', $idx('Formular: Aufbau') === $idx('Namensprüfung') + 1);
 check('Aufbau-Panel steht vor „Über dieses Modul“ (letztes Element)', $idx('Formular: Aufbau') === count($std) - 2 && $idx('Über dieses Modul') === count($std) - 1);
 check('Neu und Dokumentation bleiben ganz oben', ($elements($m)[0]['name'] ?? '') === 'NewsPanel' && strpos($std[1], 'Dokumentation') !== false);
@@ -58,8 +58,8 @@ check('frei stehende Felder (Wurzelkategorie, Etagen, Einlesen) bleiben vor den 
     $idx('Wurzelkategorie') > 1 && $idx('Wurzelkategorie') < $idx('Eingelesene Struktur') && $idx('Etagen') < $idx('Eingelesene Struktur'));
 $aufbau = $panelByName($m, 'PanelAufbau');
 check('Aufbau-Panel ist standardmäßig eingeklappt', $aufbau !== null && $aufbau['expanded'] === false);
-check('alle Fachpanels im Standard zugeklappt und sichtbar', array_reduce(['PanelEingelesen', 'PanelAnlegen', 'PanelNamenspruefung'], function ($c, $n) use ($panelByName, $m) { $p = $panelByName($m, $n); return $c && $p && $p['expanded'] === false && !isset($p['visible']); }, true));
-check('Standardliste hat drei Zeilen mit Positionen 1 bis 3 und ohne Haken', (function () use ($listRows, $m) { $r = $listRows($m); return count($r) === 3 && array_column($r, 'Pos') === [1, 2, 3] && !array_filter(array_merge(array_column($r, 'Opened'), array_column($r, 'Closed'), array_column($r, 'Hidden'))); })());
+check('alle Fachpanels im Standard zugeklappt und sichtbar', array_reduce(['PanelEingelesen', 'PanelRaeume', 'PanelAnlegen', 'PanelNamenspruefung'], function ($c, $n) use ($panelByName, $m) { $p = $panelByName($m, $n); return $c && $p && $p['expanded'] === false && !isset($p['visible']); }, true));
+check('Standardliste hat vier Zeilen mit Positionen 1 bis 4 und ohne Haken', (function () use ($listRows, $m) { $r = $listRows($m); return count($r) === 4 && array_column($r, 'Pos') === [1, 2, 3, 4] && !array_filter(array_merge(array_column($r, 'Opened'), array_column($r, 'Closed'), array_column($r, 'Hidden'))); })());
 check('Kopfzeile ohne Zahl, wenn nichts ausgeblendet ist', $aufbau['caption'] === '🪟 Formular: Aufbau');
 
 // ---------------------------------------------------------------------------
@@ -121,7 +121,7 @@ $m = $new(json_encode([$row('anlegen', true, false, true, 9)]));
 $m->fieldUpdates = [];
 $msg = $m->ResetFormLayout();
 $vals = null; foreach ($m->fieldUpdates as $u) { if ($u[0] === 'FormLayout' && $u[1] === 'values') { $vals = json_decode($u[2], true); } }
-check('Zurücksetzen schreibt drei Standardzeilen ins offene Formular', is_array($vals) && count($vals) === 3 && array_column($vals, 'Pos') === [1, 2, 3] && array_column($vals, 'Key') === ['eingelesen', 'anlegen', 'namenspruefung']);
+check('Zurücksetzen schreibt vier Standardzeilen ins offene Formular', is_array($vals) && count($vals) === 4 && array_column($vals, 'Pos') === [1, 2, 3, 4] && array_column($vals, 'Key') === ['eingelesen', 'raeume', 'anlegen', 'namenspruefung']);
 check('Zurücksetzen entfernt alle Haken', !array_filter(array_merge(array_column($vals, 'Opened'), array_column($vals, 'Closed'), array_column($vals, 'Hidden'))));
 check('Zurücksetzen nennt „Übernehmen“ und speichert nichts selbst', strpos($msg, 'Übernehmen') !== false && $m->props['FormLayout'] === json_encode([$row('anlegen', true, false, true, 9)]));
 check('Zeilenbeschriftungen ohne Klammerzusatz', $vals[0]['Panel'] === '🔍 Eingelesene Struktur');
@@ -139,7 +139,10 @@ echo "Block 6  Dateihygiene\n";
 $raw = file_get_contents($MODDIR . '/form.json');
 $fj = json_decode($raw, true);
 $names = []; foreach ($fj['elements'] as $e) { if (isset($e['name'])) { $names[] = $e['name']; } }
-check('form.json ist gültiges JSON mit den drei Panel-Namen', $fj !== null && !array_diff(['PanelEingelesen', 'PanelAnlegen', 'PanelNamenspruefung'], $names));
+check('form.json ist gültiges JSON mit den vier Panel-Namen', $fj !== null && !array_diff(['PanelEingelesen', 'PanelRaeume', 'PanelAnlegen', 'PanelNamenspruefung'], $names));
+$m = $new(json_encode([$row('eingelesen', false, false, false, 1), $row('anlegen', false, false, false, 2), $row('namenspruefung', false, false, false, 3)]));
+$c = $caps($m);
+check('gespeicherte Standardliste von 0.7: das neue Panel „Räume“ steht an seiner Standardstelle', $pos($c, 'Eingelesene Struktur') < $pos($c, 'Räume: Fühler') && $pos($c, 'Räume: Fühler') < $pos($c, 'Struktur anlegen'));
 check('Element-Namen auf oberster Ebene sind eindeutig', count($names) === count(array_unique($names)));
 check('Neu-Panel nennt den Formular-Aufbau (deutsch gerendert)', strpos(json_encode($form($new()), JSON_UNESCAPED_UNICODE), 'Formular-Aufbau selbst wählen') !== false);
 $src = file_get_contents($MODDIR . '/module.php');

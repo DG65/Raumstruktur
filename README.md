@@ -1,7 +1,7 @@
 # Raumstruktur
 
 ![Symcon](https://img.shields.io/badge/Symcon-PHPModul-blue)
-![Modul Version](https://img.shields.io/badge/Modul_Version-0.7.0-blue)
+![Modul Version](https://img.shields.io/badge/Modul_Version-0.8.0-blue)
 ![Symcon Version](https://img.shields.io/badge/Symcon_Version-9.0%2B-blue)
 ![License](https://img.shields.io/badge/License-PolyForm_Noncommercial_1.0.0-lightgrey)
 ![Check Style](https://github.com/DG65/Raumstruktur/actions/workflows/check-style.yml/badge.svg)
@@ -22,7 +22,7 @@ maschinenlesbar, damit Partnermodule (Raumzähler-Zuordnung, Dashboard-Gruppieru
 Lastmanagement-Eingruppierung, …) sie automatisch abfragen können, statt jeweils eigene
 Heuristiken zu bauen.
 
-## Drei Funktionen
+## Funktionen
 
 - **v0.1 — Auskunft über Bestehendes, read-only.** Der Nutzer zeigt einmal im Formular, wo
   seine Struktur liegt (Wurzelkategorie der Räume, welche Unterkategorien Etagen sind).
@@ -45,6 +45,16 @@ Heuristiken zu bauen.
   Namen. Zeigt Korrekturvorschläge, benennt aber **nur** die vom Nutzer angehakten Zeilen
   tatsächlich um (`IPS_SetName()`) — nichts geschieht automatisch.
 
+## Angaben je Raum (seit 0.8.0)
+
+Panel „🌡️ Räume: Fühler, Ausrichtung, Raumdaten“: je Raum Temperaturfühler, Feuchtefühler,
+Ausrichtung der Fenster (auch mehrere, z. B. „S, W“ oder „166°“), Fläche, Raumhöhe und beheizt
+ja/nein. Alles freiwillig. „💡 Vorschläge eintragen“ füllt nur leere Felder im offenen Formular:
+Fühler aus den Variablen der Geräte im Raum (direkt verlinkte zuerst, Raumfühler vor allgemeinem
+Wert; keine Sollwerte, Außen- oder Gerätetemperaturen), Ausrichtung aus Raum- bzw. Ordnernamen
+und Info-Feld. Gespeichert wird erst mit „Übernehmen“, nur in dieser Instanz; am Objektbaum wird
+nichts geändert. Vorschläge sind Schätzungen und gehören geprüft.
+
 ## Vertrag `RAUM_GetStructure($id): string`
 
 Rückgabe ist ein **JSON-STRING** (kein PHP-Array) — beim Aufrufer
@@ -52,7 +62,7 @@ Rückgabe ist ein **JSON-STRING** (kein PHP-Array) — beim Aufrufer
 
 ```json
 {
-  "contractVersion": "1.1",
+  "contractVersion": "1.2",
   "instanceID": 12345,
   "structureChangedAt": 1787900000,
   "levels": [ { "key": "eg", "label": "Erdgeschoss", "categoryID": 23050, "order": 0, "number": null } ],
@@ -65,7 +75,13 @@ Rückgabe ist ein **JSON-STRING** (kein PHP-Array) — beim Aufrufer
       "order": 0,
       "roomType": "kueche",
       "number": "101",
-      "deviceInstanceIDs": [30131, 27898, 48294]
+      "deviceInstanceIDs": [30131, 27898, 48294],
+      "temperatureID": 41234,
+      "humidityID": 0,
+      "orientationDeg": [180, 270],
+      "areaM2": 14.5,
+      "heightM": null,
+      "heated": true
     }
   ]
 }
@@ -97,6 +113,11 @@ Rückgabe ist ein **JSON-STRING** (kein PHP-Array) — beim Aufrufer
   Zahl** (führende Nullen bleiben erhalten), `null` wenn keine Nummer erkennbar. Funktioniert
   für jede Kategorie, nicht nur über „Struktur anlegen“ erzeugte — gedacht z. B. für
   Konsumenten, die Geräte-Idents aus der Raumnummer ableiten wollen.
+- Seit `contractVersion` 1.2 je Raum, **nur vom Nutzer gespeicherte Angaben** (nie Vorschläge):
+  `temperatureID`/`humidityID` = Variablen-ID, `0` = nicht angegeben oder Variable gibt es nicht
+  mehr; `orientationDeg` = Liste der Richtungen, in die die Fenster zeigen, ganze Grad,
+  0 = Norden, 90 = Osten, `[]` = nicht angegeben; `areaM2`/`heightM` = Zahl oder `null`;
+  `heated` = `true`, `false` oder `null`. Die Variablen werden nicht auf Aktualität geprüft.
 - `structureChangedAt` ändert sich **nur**, wenn sich `levels`/`rooms` inhaltlich seit dem
   letzten Aufruf tatsächlich geändert haben (interner Hash-Vergleich) — Konsumenten können
   diesen einen Wert pollen/vergleichen, statt das komplette JSON zu diffen. Es gibt **keinen**
@@ -120,7 +141,7 @@ raten. Der Nutzer bestätigt einmal im Formular, welche Kategorien Etagen sind.
 
 ## Formular und Sprache
 
-Die Bereiche „Struktur anlegen“ und „Namensprüfung“ sowie „Eingelesene Struktur“ lassen sich im
+Die Bereiche „Eingelesene Struktur“, „Räume“, „Struktur anlegen“ und „Namensprüfung“ lassen sich im
 eingeklappten Bereich „🪟 Formular: Aufbau“ aufklappen, zuklappen, ausblenden und umsortieren.
 Das Modul ist zweisprachig (Deutsch/Englisch) und folgt der in Symcon eingestellten Sprache;
 die Kennungen und der Vertrag sind davon unberührt. Englische Beschreibung: [README.en.md](README.en.md).

@@ -19,6 +19,8 @@ $GLOBALS['LOCALE_DE'] = json_decode((string) file_get_contents($MODDIR . '/local
 
 const OBJECTTYPE_CATEGORY = 0;
 const OBJECTTYPE_INSTANCE = 1;
+const OBJECTTYPE_VARIABLE = 2;
+const OBJECTTYPE_LINK = 6;
 
 $GLOBALS['OBJ'] = [];          // id => ['type','name','parent','ident','pos']
 $GLOBALS['NEXT_ID'] = 90000;
@@ -26,6 +28,19 @@ $GLOBALS['NEXT_ID'] = 90000;
 function mkcat(int $id, string $name, int $parent = 0, string $ident = '', int $pos = 0): void
 {
     $GLOBALS['OBJ'][$id] = ['type' => OBJECTTYPE_CATEGORY, 'name' => $name, 'parent' => $parent, 'ident' => $ident, 'pos' => $pos];
+}
+
+function mkinst(int $id, string $name, int $parent): void
+{
+    $GLOBALS['OBJ'][$id] = ['type' => OBJECTTYPE_INSTANCE, 'name' => $name, 'parent' => $parent, 'ident' => '', 'pos' => 0];
+}
+function mkvar(int $id, string $name, int $parent, int $vartype = 2, string $profile = ''): void
+{
+    $GLOBALS['OBJ'][$id] = ['type' => OBJECTTYPE_VARIABLE, 'name' => $name, 'parent' => $parent, 'ident' => '', 'pos' => 0, 'vartype' => $vartype, 'profile' => $profile];
+}
+function mklink(int $id, string $name, int $parent, int $target): void
+{
+    $GLOBALS['OBJ'][$id] = ['type' => OBJECTTYPE_LINK, 'name' => $name, 'parent' => $parent, 'ident' => '', 'pos' => 0, 'target' => $target];
 }
 
 class IPSModule
@@ -71,7 +86,7 @@ function IPS_ObjectExists($id) { return isset($GLOBALS['OBJ'][(int) $id]); }
 function IPS_GetObject($id)
 {
     $o = $GLOBALS['OBJ'][(int) $id] ?? ['type' => -1, 'ident' => '', 'pos' => 0, 'name' => '', 'parent' => 0];
-    return ['ObjectType' => $o['type'], 'ObjectIdent' => $o['ident'], 'ObjectPosition' => $o['pos'], 'ObjectName' => $o['name'], 'ParentID' => $o['parent']];
+    return ['ObjectType' => $o['type'], 'ObjectIdent' => $o['ident'], 'ObjectPosition' => $o['pos'], 'ObjectName' => $o['name'], 'ParentID' => $o['parent'], 'ObjectInfo' => $o['info'] ?? ''];
 }
 function IPS_GetName($id) { return $GLOBALS['OBJ'][(int) $id]['name'] ?? ''; }
 function IPS_SetName($id, $n) { $GLOBALS['OBJ'][(int) $id]['name'] = $n; return true; }
@@ -86,7 +101,13 @@ function IPS_CreateCategory() { $id = ++$GLOBALS['NEXT_ID']; mkcat($id, ''); ret
 function IPS_SetParent($id, $p) { $GLOBALS['OBJ'][(int) $id]['parent'] = (int) $p; return true; }
 function IPS_SetIdent($id, $i) { $GLOBALS['OBJ'][(int) $id]['ident'] = $i; return true; }
 function IPS_SetPosition($id, $p) { $GLOBALS['OBJ'][(int) $id]['pos'] = (int) $p; return true; }
-function IPS_GetLink($id) { return ['TargetID' => 0]; }
+function IPS_GetLink($id) { return ['TargetID' => $GLOBALS['OBJ'][(int) $id]['target'] ?? 0]; }
+function IPS_VariableExists($id) { return ($GLOBALS['OBJ'][(int) $id]['type'] ?? -1) === OBJECTTYPE_VARIABLE; }
+function IPS_GetVariable($id)
+{
+    $o = $GLOBALS['OBJ'][(int) $id];
+    return ['VariableType' => $o['vartype'], 'VariableProfile' => $o['profile'], 'VariableCustomProfile' => ''];
+}
 function IPS_GetInstanceListByModuleID($g) { return []; }
 function IPS_GetObjectIDByIdent($i, $p) { return false; }
 

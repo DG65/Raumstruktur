@@ -135,16 +135,19 @@ $aboutDe = json_encode($about($fDe), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLA
 check('„Über dieses Modul“: Lizenz, Lizenztext-Link (beta), Spenden-Link', str_contains($aboutDe, 'PolyForm Noncommercial 1.0.0') && str_contains($aboutDe, 'https://github.com/DG65/Raumstruktur/blob/beta/LICENSE') && str_contains($aboutDe, 'https://paypal.me/DietmarGureth') && substr_count($aboutDe, '"link":true') === 2);
 check('LICENSE nennt das DG65-Toolkit, nicht den NRG-Stack', (function () { $l = (string) file_get_contents(dirname(__DIR__) . '/LICENSE'); return str_contains($l, 'DG65-Toolkit') && !str_contains($l, 'NRG-Stack') && str_contains($l, 'PolyForm Noncommercial'); })());
 check('kein Forum-Hinweis ohne veröffentlichten Thread', !str_contains($formRaw, 'ForumHint') && !str_contains($formRaw, 'forum'));
-// Datum in der Statuszeile: deutsch TT.MM.JJJJ, englisch JJJJ-MM-TT, jeweils HH:MM
-foreach (['de' => '(zuletzt am 04.12.2026 um 15:07 Uhr).', 'en' => '(last on 2026-12-04 at 15:07).'] as $lang => $want) {
+// Statuszeile nennt den Stand ihrer Zahlen: deutsch TT.MM.JJJJ, englisch JJJJ-MM-TT, jeweils HH:MM
+foreach (['de' => ['d.m.Y', '(Stand %s, %s Uhr).'], 'en' => ['Y-m-d', '(as of %s, %s).']] as $lang => [$fmt, $tpl]) {
     $GLOBALS['RAUM_LANG'] = $lang; $GLOBALS['OBJ'] = []; mkcat(100, 'Root'); mkcat(101, 'Office 1', 100);
-    $m = new Raumstruktur(1); $m->Create(); $m->props['RootCategoryID'] = 100; $m->attrs['LastRefreshTs'] = mktime(15, 7, 42, 12, 4, 2026);
+    $m = new Raumstruktur(1); $m->Create(); $m->props['RootCategoryID'] = 100;
+    $m->attrs['LastRefreshTs'] = mktime(15, 7, 42, 9, 8, 2026);   // alter Klick darf die Zeile nicht bestimmen
+    $before = time();
     $got = ''; foreach (json_decode($m->GetConfigurationForm(), true)['elements'] as $e) { if (($e['name'] ?? '') === 'StatusLine') { $got = $e['caption']; } }
-    check("Statuszeile mit Datum und Uhrzeit ($lang)", str_ends_with($got, $want), $got);
+    $ok = false; foreach ([$before, time()] as $ts) { $ok = $ok || str_ends_with($got, sprintf($tpl, date($fmt, $ts), date('H:i', $ts))); }
+    check("Statuszeile mit aktuellem Datum und Uhrzeit ($lang)", $ok, $got);
 }
 check('Aufbau-Panel: Listenzeilen tragen die übersetzten Bereichsnamen', (function () use ($fEn, $fDe) {
     $names = function ($f) { foreach ($f['elements'] as $e) { foreach ($e['items'] ?? [] as $it) { if (($it['name'] ?? '') === 'FormLayout') { return array_column($it['values'], 'Panel'); } } } return []; };
-    return $names($fEn) === ['🔍 Structure read in', '🏗️ Create structure', '🏛️ Name check'] && $names($fDe) === ['🔍 Eingelesene Struktur', '🏗️ Struktur anlegen', '🏛️ Namensprüfung'];
+    return $names($fEn) === ['🔍 Structure read in', '🌡️ Rooms: sensors, orientation, room data', '🏗️ Create structure', '🏛️ Name check'] && $names($fDe) === ['🔍 Eingelesene Struktur', '🌡️ Räume: Fühler, Ausrichtung, Raumdaten', '🏗️ Struktur anlegen', '🏛️ Namensprüfung'];
 })());
 
 // ---------------------------------------------------------------------------

@@ -43,6 +43,16 @@ of building their own heuristics.
   duplicate and very short/cryptic names. It shows suggested corrections but renames **only** the rows you ticked
   (`IPS_SetName()`) — nothing happens automatically.
 
+## Details per room (since 0.8.0)
+
+Panel “🌡️ Rooms: sensors, orientation, room data”: per room a temperature sensor, a humidity
+sensor, the orientation of the windows (several possible, e.g. “S, W” or “166°”), area, height and
+heated yes/no. Everything is optional. “💡 Fill in suggestions” fills only empty fields in the open
+form: sensors from the variables of the devices in the room (directly linked ones first, room
+sensors before generic values; no setpoints, outdoor or appliance temperatures), orientation from
+room or folder names and the info field. It is saved only with “Apply”, only in this instance;
+nothing in the object tree is changed. Suggestions are guesses and need checking.
+
 ## Contract `RAUM_GetStructure($id): string`
 
 The return value is a **JSON STRING** (not a PHP array) — the caller uses
@@ -50,7 +60,7 @@ The return value is a **JSON STRING** (not a PHP array) — the caller uses
 
 ```json
 {
-  "contractVersion": "1.1",
+  "contractVersion": "1.2",
   "instanceID": 12345,
   "structureChangedAt": 1787900000,
   "levels": [ { "key": "eg", "label": "Erdgeschoss", "categoryID": 23050, "order": 0, "number": null } ],
@@ -63,7 +73,13 @@ The return value is a **JSON STRING** (not a PHP array) — the caller uses
       "order": 0,
       "roomType": "kueche",
       "number": "101",
-      "deviceInstanceIDs": [30131, 27898, 48294]
+      "deviceInstanceIDs": [30131, 27898, 48294],
+      "temperatureID": 41234,
+      "humidityID": 0,
+      "orientationDeg": [180, 270],
+      "areaM2": 14.5,
+      "heightM": null,
+      "heated": true
     }
   ]
 }
@@ -99,6 +115,12 @@ labels (`label`) are the names you gave the categories.
 - `instanceID` is the ID of this Raumstruktur instance (debugging/logging).
 - Always call it behind `function_exists('RAUM_GetStructure')` — every partner module is optional, without
   Raumstruktur installed every other module keeps working unchanged.
+
+Since `contractVersion` 1.2 each room carries **only details the user has saved** (never
+suggestions): `temperatureID`/`humidityID` = variable ID, `0` = not given or the variable no longer
+exists; `orientationDeg` = list of directions the windows face, whole degrees, 0 = north,
+90 = east, `[]` = not given; `areaM2`/`heightM` = number or `null`; `heated` = `true`, `false` or
+`null`. The variables are not checked for freshness.
 
 ## Multiple instances
 

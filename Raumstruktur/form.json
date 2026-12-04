@@ -3,10 +3,18 @@
     {
       "type": "ExpansionPanel",
       "name": "NewsPanel",
-      "caption": "🆕 New in version 0.7.1",
+      "caption": "🆕 New in version 0.8.0",
       "expanded": true,
       "visible": true,
       "items": [
+        {
+          "type": "Label",
+          "caption": "🌡️ New: details per room – temperature and humidity sensor, orientation (several possible), area, height and heated yes/no, in the new section “🌡️ Rooms: sensors, orientation, room data”. “💡 Fill in suggestions” proposes sensors and orientation; only what you save with “Apply” is passed on to other modules."
+        },
+        {
+          "type": "Label",
+          "caption": "🕒 Changed: the status line now says as of when its numbers are, instead of when the button was last clicked."
+        },
         {
           "type": "Label",
           "caption": "📅 New: the status line shows date and time of the last reading. At the bottom you now find “🧡 About this module” with license and contact. In a German console the object tree shows the readable type “DG65-Toolkit Raumstruktur”."
@@ -195,6 +203,56 @@
               "width": "70px",
               "add": 0
             }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "ExpansionPanel",
+      "name": "PanelRaeume",
+      "caption": "🌡️ Rooms: sensors, orientation, room data",
+      "expanded": false,
+      "items": [
+        {
+          "type": "Label",
+          "caption": "Optional details per room. Other modules (for example heating, ventilation or shading) get them through RAUM_GetStructure – only what is saved here. Nothing in your object tree is changed."
+        },
+        {
+          "type": "Label",
+          "caption": "“💡 Fill in suggestions” fills only empty fields in this open form. Check the entries, then click “Apply”. Several candidates are common (for example wall sensor and radiator thermostat), the column “Candidates” shows how many there are."
+        },
+        {
+          "type": "Label",
+          "caption": "Orientation: where the windows of the room face. Several are possible, for example “S, W”, “SE/SW” or “166°” (0 = north, 90 = east). Area and height 0 mean “not specified”."
+        },
+        {
+          "type": "Label",
+          "caption": "New rooms and floors appear here after you have saved with “Apply” and opened the form again."
+        },
+        {
+          "type": "Button",
+          "caption": "💡 Fill in suggestions",
+          "onClick": "echo RAUM_SuggestRoomData($id, $RoomData);"
+        },
+        {
+          "type": "List",
+          "name": "RoomData",
+          "caption": "Rooms",
+          "rowCount": 12,
+          "add": false,
+          "delete": false,
+          "loadValuesFromConfiguration": false,
+          "columns": [
+            {"caption": "Room", "name": "Raum", "width": "150px", "add": ""},
+            {"caption": "Floor", "name": "Etage", "width": "120px", "add": ""},
+            {"caption": "Temperature", "name": "TemperatureID", "width": "220px", "add": 0, "edit": {"type": "SelectVariable"}},
+            {"caption": "Humidity", "name": "HumidityID", "width": "220px", "add": 0, "edit": {"type": "SelectVariable"}},
+            {"caption": "Orientation", "name": "Orientation", "width": "120px", "add": "", "edit": {"type": "ValidationTextBox"}},
+            {"caption": "Area (m²)", "name": "Area", "width": "100px", "add": 0, "edit": {"type": "NumberSpinner", "digits": 1, "minimum": 0, "maximum": 100000}},
+            {"caption": "Height (m)", "name": "Height", "width": "100px", "add": 0, "edit": {"type": "NumberSpinner", "digits": 2, "minimum": 0, "maximum": 100}},
+            {"caption": "Heated", "name": "Heated", "width": "130px", "add": 0, "edit": {"type": "Select", "options": [{"caption": "not specified", "value": 0}, {"caption": "yes", "value": 1}, {"caption": "no", "value": 2}]}},
+            {"caption": "Candidates", "name": "Hinweis", "width": "auto", "add": ""},
+            {"caption": "Category ID", "name": "CategoryID", "width": "0px", "visible": false, "add": 0, "save": true}
           ]
         }
       ]

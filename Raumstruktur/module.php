@@ -17,8 +17,12 @@
 // Partnermodul-Abhängigkeit und funktioniert komplett eigenständig.
 // ===========================================================================
 
+require_once __DIR__ . '/RAUMErkennung.php';
+
 class Raumstruktur extends IPSModule
 {
+    private const CONTRACT_VERSION = '1.2';
+
     public function Create()
     {
         parent::Create();
@@ -41,6 +45,12 @@ class Raumstruktur extends IPSModule
         // Stabilitätsgarantie wie beim key in buildStructure() nötig).
         $this->RegisterPropertyString('GenLevels', '[]'); // [{Label:string}]
         $this->RegisterPropertyString('GenRooms', '[]');  // [{Label:string, LevelLabel:string}]
+
+        // Angaben je Raum (0.8, Vertrag 1.2), vom Nutzer bestätigt:
+        // [{CategoryID, TemperatureID, HumidityID, Orientation, Area, Height, Heated}]
+        // Property statt Attribut, damit sie beim Entfernen/Neuhinzufügen des
+        // Moduls nicht verloren geht.
+        $this->RegisterPropertyString('RoomData', '[]');
 
         // Formular: Aufbau (SUITE.md 3a) — je einklappbarem Fachpanel
         // Aufklapp-Zustand und Position, siehe formLayout()/LayoutPanel().
@@ -93,13 +103,15 @@ class Raumstruktur extends IPSModule
      * aufrufen, niemals is_array() direkt auf das Ergebnis prüfen.
      *
      * {
-     *   "contractVersion": "1.1",
+     *   "contractVersion": "1.2",
      *   "instanceID": 12345,
      *   "structureChangedAt": 1787900000,
      *   "levels": [ {"key":"eg","label":"Erdgeschoss","categoryID":23050,"order":0,"number":null}, ... ],
      *   "rooms":  [ {"key":"kueche","label":"101 Küche","level":"eg","categoryID":51304,
      *                "order":0,"roomType":"kueche","number":"101",
-     *                "deviceInstanceIDs":[30131,27898,48294]}, ... ]
+     *                "deviceInstanceIDs":[30131,27898,48294],
+     *                "temperatureID":41234,"humidityID":0,"orientationDeg":[180,270],
+     *                "areaM2":14.5,"heightM":null,"heated":true}, ... ]
      * }
      *
      * - "levels" ist leer, wenn keine Etagen-Ebene bestätigt wurde — "rooms[].level"
@@ -141,6 +153,14 @@ class Raumstruktur extends IPSModule
      *   erkennbar. Funktioniert für JEDE Kategorie, nicht nur über die
      *   Strukturanlage erzeugte. Kein Fachwert — z. B. für Konsumenten
      *   gedacht, die Geräte-Idents aus der Raumnummer ableiten wollen.
+     * - Seit contractVersion 1.2 je Raum, NUR vom Nutzer im Formular
+     *   gespeicherte Angaben (nie Vorschläge):
+     *     "temperatureID"/"humidityID": Variablen-ID, 0 = nicht angegeben
+     *       oder Variable gibt es nicht mehr
+     *     "orientationDeg": Liste der Richtungen, in die die Fenster zeigen,
+     *       ganze Grad, 0 = Norden, 90 = Osten; [] = nicht angegeben
+     *     "areaM2"/"heightM": Zahl oder null
+     *     "heated": true, false oder null (nicht angegeben)
      * - "structureChangedAt" (Unix-Zeitstempel) ändert sich NUR, wenn sich
      *   levels/rooms inhaltlich seit dem letzten Aufruf tatsächlich geändert
      *   haben (Hash-Vergleich intern) — Konsumenten können das als billigen
@@ -581,6 +601,7 @@ class Raumstruktur extends IPSModule
         $this->injectLevelsValues($form);
         $this->injectStatusLine($form);
         $this->injectPreview($form);
+        $this->injectRoomData($form);
         $this->injectNamenspruefungValues($form);
         $this->applyFormLayout($form);
 
@@ -598,6 +619,7 @@ class Raumstruktur extends IPSModule
 
     private const FACH_PANELS = [
         'eingelesen'     => 'PanelEingelesen',
+        'raeume'         => 'PanelRaeume',
         'anlegen'        => 'PanelAnlegen',
         'namenspruefung' => 'PanelNamenspruefung',
     ];
@@ -860,27 +882,26 @@ class Raumstruktur extends IPSModule
         return $notFound;
     }
 
+    // Die Zahlen werden bei jedem Aufruf frisch gezählt, deshalb nennt die
+    // Zeile ihren Stand (jetzt) und nicht den letzten Klick auf den Knopf.
     private function statusLineText(array $structure): string
     {
-        $ts = $this->ReadAttributeInteger('LastRefreshTs');
         if ($this->ReadPropertyInteger('RootCategoryID') <= 0) {
             return $this->t('ℹ️ No root category selected yet.');
-        }
-        if ($ts === 0) {
-            return $this->t('ℹ️ Not read yet — use the “Read structure now” button.');
         }
 
         $roomCount   = count($structure['rooms']);
         $levelCount  = count($structure['levels']);
         $deviceCount = array_sum(array_map(fn($r) => count($r['deviceInstanceIDs']), $structure['rooms']));
         $icon        = $roomCount > 0 ? '✅' : '⚠️';
+        $now         = time();
         // Datumsformat je Sprache aus locale.json (deutsch TT.MM.JJJJ, SUITE.md 9b)
-        $day         = date($this->t('Y-m-d'), $ts);
-        $time        = date('H:i', $ts);
+        $day         = date($this->t('Y-m-d'), $now);
+        $time        = date('H:i', $now);
 
         return $levelCount > 0
-            ? $this->t('%s %d floor(s), %d room(s), %d device(s) found (last on %s at %s).', $icon, $levelCount, $roomCount, $deviceCount, $day, $time)
-            : $this->t('%s %d room(s), %d device(s) found (last on %s at %s).', $icon, $roomCount, $deviceCount, $day, $time);
+            ? $this->t('%s %d floor(s), %d room(s), %d device(s) found (as of %s, %s).', $icon, $levelCount, $roomCount, $deviceCount, $day, $time)
+            : $this->t('%s %d room(s), %d device(s) found (as of %s, %s).', $icon, $roomCount, $deviceCount, $day, $time);
     }
 
     private function previewRows(array $structure): array
@@ -918,7 +939,7 @@ class Raumstruktur extends IPSModule
         $root = $this->ReadPropertyInteger('RootCategoryID');
         if ($root <= 0 || !IPS_ObjectExists($root)) {
             return [
-                'contractVersion'    => '1.1',
+                'contractVersion'    => self::CONTRACT_VERSION,
                 'instanceID'         => $this->InstanceID,
                 'structureChangedAt' => 0,
                 'levels'             => [],
@@ -936,6 +957,7 @@ class Raumstruktur extends IPSModule
         // persistiert je categoryID (MeterHub-Anforderung 28.08.2026) —
         // siehe resolveKey().
         $registry = $this->loadKeyRegistry();
+        $data     = $this->roomDataMap();
 
         $levels = [];
         $rooms  = [];
@@ -947,7 +969,7 @@ class Raumstruktur extends IPSModule
                 if (!$this->isCategory($cid)) {
                     continue;
                 }
-                $rooms[] = $this->buildRoom($cid, '', $registry);
+                $rooms[] = $this->buildRoom($cid, '', $registry, $data);
             }
         } else {
             foreach ($levelCatIDs as $lcid) {
@@ -964,7 +986,7 @@ class Raumstruktur extends IPSModule
                     if (!$this->isCategory($rcid)) {
                         continue;
                     }
-                    $rooms[] = $this->buildRoom($rcid, $key, $registry);
+                    $rooms[] = $this->buildRoom($rcid, $key, $registry, $data);
                 }
             }
 
@@ -983,7 +1005,7 @@ class Raumstruktur extends IPSModule
                     continue;
                 }
                 if (strpos(IPS_GetObject($cid)['ObjectIdent'], 'strukt_') === 0) {
-                    $rooms[] = $this->buildRoom($cid, '', $registry);
+                    $rooms[] = $this->buildRoom($cid, '', $registry, $data);
                 }
             }
         }
@@ -991,7 +1013,7 @@ class Raumstruktur extends IPSModule
         $this->pruneAndSaveKeyRegistry($registry);
 
         return [
-            'contractVersion'    => '1.1',
+            'contractVersion'    => self::CONTRACT_VERSION,
             'instanceID'         => $this->InstanceID,
             'structureChangedAt' => $this->touchChangeTimestamp($levels, $rooms),
             'levels'             => $levels,
@@ -999,7 +1021,7 @@ class Raumstruktur extends IPSModule
         ];
     }
 
-    private function buildRoom(int $categoryID, string $levelKey, array &$registry): array
+    private function buildRoom(int $categoryID, string $levelKey, array &$registry, array $data): array
     {
         $label = IPS_GetName($categoryID);
         return [
@@ -1011,7 +1033,253 @@ class Raumstruktur extends IPSModule
             'roomType'          => $this->inferRoomType($label),
             'number'            => $this->extractNumber($label),
             'deviceInstanceIDs' => $this->resolveRoomDevices($categoryID),
+        ] + $this->roomDetails($data[$categoryID] ?? []);
+    }
+
+    // -----------------------------------------------------------------
+    // Angaben je Raum (0.8, Vertrag 1.2): Fühler, Ausrichtung, Raumdaten.
+    // Gespeichert wird nur in der eigenen Property RoomData; Vorschläge
+    // landen ausschließlich im offenen Formular.
+    // -----------------------------------------------------------------
+
+    /** @return array<int, array> categoryID => gespeicherte Zeile */
+    private function roomDataMap(): array
+    {
+        $map = [];
+        foreach (json_decode((string) $this->ReadPropertyString('RoomData'), true) ?: [] as $row) {
+            if (is_array($row) && !empty($row['CategoryID'])) {
+                $map[(int) $row['CategoryID']] = $row;
+            }
+        }
+        return $map;
+    }
+
+    private function roomDetails(array $row): array
+    {
+        $variable = function (string $field) use ($row): int {
+            $id = (int) ($row[$field] ?? 0);
+            return $id > 0 && IPS_VariableExists($id) ? $id : 0;
+        };
+        $measure = function (string $field) use ($row): ?float {
+            $v = (float) ($row[$field] ?? 0);
+            return $v > 0 ? round($v, 2) : null;
+        };
+        $heated = (int) ($row['Heated'] ?? 0);
+
+        return [
+            'temperatureID'  => $variable('TemperatureID'),
+            'humidityID'     => $variable('HumidityID'),
+            'orientationDeg' => RAUMErkennung::richtungen((string) ($row['Orientation'] ?? ''))[0],
+            'areaM2'         => $measure('Area'),
+            'heightM'        => $measure('Height'),
+            'heated'         => $heated === 1 ? true : ($heated === 2 ? false : null),
         ];
+    }
+
+    private function roomDataFields(array $row): array
+    {
+        return [
+            'TemperatureID' => (int) ($row['TemperatureID'] ?? 0),
+            'HumidityID'    => (int) ($row['HumidityID'] ?? 0),
+            'Orientation'   => trim((string) ($row['Orientation'] ?? '')),
+            'Area'          => (float) ($row['Area'] ?? 0),
+            'Height'        => (float) ($row['Height'] ?? 0),
+            'Heated'        => (int) ($row['Heated'] ?? 0),
+        ];
+    }
+
+    private function hasRoomData(array $fields): bool
+    {
+        return $fields['TemperatureID'] > 0 || $fields['HumidityID'] > 0 || $fields['Orientation'] !== ''
+            || $fields['Area'] > 0 || $fields['Height'] > 0 || $fields['Heated'] > 0;
+    }
+
+    // Zeilen der Formularliste: alle Räume der Struktur, danach gespeicherte
+    // Angaben zu Kategorien, die gerade kein Raum sind (z. B. Etagen-Häkchen
+    // entfernt) – sonst gingen sie beim nächsten „Übernehmen“ verloren.
+    private function roomDataRows(array $structure, array $open = []): array
+    {
+        $saved = $this->roomDataMap();
+        foreach ($open as $row) {
+            if (!empty($row['CategoryID'])) {
+                $saved[(int) $row['CategoryID']] = $row;
+            }
+        }
+
+        $rows = [];
+        foreach ($structure['rooms'] as $room) {
+            $cid = $room['categoryID'];
+            $candidates = $this->sensorCandidates($cid);
+            $rows[] = $this->roomDataRow(
+                $cid,
+                $room['label'],
+                $room['level'] !== '' ? $this->levelLabel($structure, $room['level']) : '—',
+                $this->roomDataFields($saved[$cid] ?? []),
+                '🌡️ ' . count($candidates['temperature']) . ' · 💧 ' . count($candidates['humidity'])
+            );
+            unset($saved[$cid]);
+        }
+        foreach ($saved as $cid => $row) {
+            $fields = $this->roomDataFields($row);
+            if (!IPS_ObjectExists($cid) || !$this->hasRoomData($fields)) {
+                continue;
+            }
+            $rows[] = $this->roomDataRow($cid, IPS_GetName($cid) . $this->t(' (not in the current structure)'), '—', $fields, '');
+        }
+        return $rows;
+    }
+
+    private function roomDataRow(int $cid, string $room, string $level, array $fields, string $hint): array
+    {
+        $notes = $hint === '' ? [] : [$hint];
+        $unclear = RAUMErkennung::richtungen($fields['Orientation'])[1];
+        if ($unclear) {
+            $notes[] = $this->t('⚠️ orientation not understood: %s', implode(', ', $unclear));
+        }
+        foreach (['TemperatureID', 'HumidityID'] as $f) {
+            if ($fields[$f] > 0 && !IPS_VariableExists($fields[$f])) {
+                $notes[] = $this->t('⚠️ selected variable no longer exists');
+                break;
+            }
+        }
+        return ['CategoryID' => $cid, 'Raum' => $room, 'Etage' => $level] + $fields + ['Hinweis' => implode(' · ', $notes)];
+    }
+
+    /**
+     * Zahlen-Variablen eines Raums, die als Temperatur- bzw. Feuchtefühler in
+     * Frage kommen, beste zuerst: direkt im Raum verlinkte vor Geräte-
+     * Variablen, Raumfühler vor allgemeinem Wert, Gerät mit Temperatur UND
+     * Feuchte (typischer Raumfühler) vor einzelnem Wert.
+     *
+     * @return array{temperature: int[], humidity: int[]}
+     */
+    private function sensorCandidates(int $categoryID): array
+    {
+        $variables = []; // variableID => [direkt, Name, Gerätename, instanceID]
+        $add = function (int $vid, bool $direct, string $extraName) use (&$variables): void {
+            if (!IPS_VariableExists($vid) || (isset($variables[$vid]) && !$direct)) {
+                return;
+            }
+            $parent = IPS_GetParent($vid);
+            $isDevice = $parent > 0 && IPS_ObjectExists($parent) && IPS_GetObject($parent)['ObjectType'] === OBJECTTYPE_INSTANCE;
+            $variables[$vid] = [$direct, trim(IPS_GetName($vid) . ' ' . $extraName), $isDevice ? IPS_GetName($parent) : '', $isDevice ? $parent : 0];
+        };
+        $addDevice = function (int $iid) use ($add): void {
+            foreach (IPS_GetChildrenIDs($iid) as $vid) {
+                if (IPS_GetObject($vid)['ObjectType'] === OBJECTTYPE_VARIABLE) {
+                    $add($vid, false, '');
+                }
+            }
+        };
+
+        // Alle Variablen der Geräte des Raums (auch wenn nur EINE davon verlinkt
+        // ist, z. B. die Helligkeit eines Multisensors) …
+        foreach ($this->resolveRoomDevices($categoryID) as $iid) {
+            $addDevice($iid);
+        }
+        // … und die direkt im Raum liegenden bzw. verlinkten Variablen bevorzugt.
+        foreach (IPS_GetChildrenIDs($categoryID) as $cid) {
+            $object = IPS_GetObject($cid);
+            if ($object['ObjectType'] === OBJECTTYPE_VARIABLE) {
+                $add($cid, true, '');
+            } elseif ($object['ObjectType'] === OBJECTTYPE_LINK) {
+                $target = IPS_GetLink($cid)['TargetID'];
+                if ($target > 0 && IPS_ObjectExists($target) && IPS_GetObject($target)['ObjectType'] === OBJECTTYPE_VARIABLE) {
+                    $add($target, true, (string) $object['ObjectName']);
+                }
+            }
+        }
+
+        $found = ['temperature' => [], 'humidity' => []];
+        foreach ($variables as $vid => [$direct, $name, $device, $instance]) {
+            $v = IPS_GetVariable($vid);
+            if (!in_array($v['VariableType'], [1, 2], true)) {
+                continue;
+            }
+            $profile = (string) ($v['VariableCustomProfile'] ?: $v['VariableProfile']);
+            $t = RAUMErkennung::temperaturRang($name, $profile, $device);
+            if ($t !== null) {
+                $found['temperature'][$vid] = [$direct ? 0 : 1, $t, $instance];
+            }
+            $h = RAUMErkennung::feuchteRang($name, $profile, $device);
+            if ($h !== null) {
+                $found['humidity'][$vid] = [$direct ? 0 : 1, $h, $instance];
+            }
+        }
+
+        $both = array_intersect(
+            array_filter(array_column($found['temperature'], 2)),
+            array_filter(array_column($found['humidity'], 2))
+        );
+        $out = [];
+        foreach ($found as $kind => $list) {
+            $ids = array_keys($list);
+            usort($ids, fn($a, $b) => [$list[$a][0], $list[$a][1], in_array($list[$a][2], $both, true) ? 0 : 1, $a]
+                <=> [$list[$b][0], $list[$b][1], in_array($list[$b][2], $both, true) ? 0 : 1, $b]);
+            $out[$kind] = $ids;
+        }
+        return $out;
+    }
+
+    // Reihenfolge nach SUITE.md: Name, Info-Feld, dann übergeordnete Ordner (bis 3 Ebenen)
+    private function suggestOrientation(int $categoryID): ?int
+    {
+        $id = $categoryID;
+        for ($level = 0; $level <= 3 && $id > 0 && IPS_ObjectExists($id); $level++) {
+            $object = IPS_GetObject($id);
+            foreach ([IPS_GetName($id), (string) ($object['ObjectInfo'] ?? '')] as $text) {
+                $degrees = RAUMErkennung::richtungAusText($text);
+                if ($degrees !== null) {
+                    return (int) round($degrees) % 360;
+                }
+            }
+            $id = IPS_GetParent($id);
+        }
+        return null;
+    }
+
+    /** Formular-Knopf: füllt NUR leere Felder der offenen Liste, gespeichert wird erst mit „Übernehmen“. */
+    public function SuggestRoomData(mixed $rows): string
+    {
+        $structure = $this->buildStructure();
+        $list      = $this->roomDataRows($structure, $this->normalizeFormList($rows));
+        $inRooms   = array_flip(array_column($structure['rooms'], 'categoryID'));
+        $filled    = ['TemperatureID' => 0, 'HumidityID' => 0, 'Orientation' => 0];
+
+        foreach ($list as &$row) {
+            if (!isset($inRooms[$row['CategoryID']])) {
+                continue;
+            }
+            $candidates = $this->sensorCandidates($row['CategoryID']);
+            foreach (['TemperatureID' => 'temperature', 'HumidityID' => 'humidity'] as $field => $kind) {
+                if ($row[$field] <= 0 && $candidates[$kind]) {
+                    $row[$field] = $candidates[$kind][0];
+                    $filled[$field]++;
+                }
+            }
+            if ($row['Orientation'] === '') {
+                $degrees = $this->suggestOrientation($row['CategoryID']);
+                if ($degrees !== null) {
+                    $row['Orientation'] = $degrees . '°';
+                    $filled['Orientation']++;
+                }
+            }
+        }
+        unset($row);
+
+        $this->UpdateFormField('RoomData', 'values', json_encode($list, JSON_UNESCAPED_UNICODE));
+        if (array_sum($filled) === 0) {
+            return $this->t('ℹ️ Nothing to fill in – all fields with a candidate are already set, or no candidate was found.');
+        }
+        return $this->t('✅ Filled in: %d temperature, %d humidity, %d orientation. Please check and save with “Apply”.', $filled['TemperatureID'], $filled['HumidityID'], $filled['Orientation']);
+    }
+
+    private function injectRoomData(array &$form): void
+    {
+        $el = &$this->findFormElementByName($form['elements'], 'RoomData');
+        if ($el !== null) {
+            $el['values'] = $this->roomDataRows($this->buildStructure());
+        }
     }
 
     // -----------------------------------------------------------------

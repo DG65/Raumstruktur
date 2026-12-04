@@ -3,6 +3,22 @@
 Alle nennenswerten Änderungen an diesem Modul werden hier dokumentiert.
 Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.0.0/).
 
+## [0.8.0] - 2026-12-04
+
+### Added
+- **Angaben je Raum** (Panel „🌡️ Räume: Fühler, Ausrichtung, Raumdaten“): Temperaturfühler,
+  Feuchtefühler, Ausrichtung (auch mehrere), Fläche, Raumhöhe, beheizt ja/nein. Gespeichert in der
+  neuen Eigenschaft `RoomData`.
+- **„💡 Vorschläge eintragen“** (`RAUM_SuggestRoomData`): füllt nur leere Felder im offenen
+  Formular. Fühlerregeln nach HeishaMon, Ausrichtung nach Verschattung (`RAUMErkennung.php`).
+- Vertrag `RAUM_GetStructure` **`contractVersion` 1.2**, rein additiv je Raum: `temperatureID`,
+  `humidityID`, `orientationDeg`, `areaM2`, `heightM`, `heated`. Nur Gespeichertes.
+- Prüfstand `php .tools/pruefstand-raumdaten.php`.
+
+### Changed
+- Die Statuszeile nennt den **Stand ihrer Zahlen** (jetzt) statt des letzten Klicks auf
+  „Struktur jetzt einlesen“.
+
 ## [0.7.1] - 2026-12-04
 
 ### Added
