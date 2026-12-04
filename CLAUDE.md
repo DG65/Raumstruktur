@@ -81,6 +81,11 @@ anlegen UND in `FACH_PANELS` (module.php) eintragen, sonst fehlen sie im Aufbau-
 Prüfstand: `php .tools/pruefstand-formular-aufbau.php` (0 = alles bestanden; `RAUM_MODULE_DIR` für
 Mutationstests).
 
+Seit 0.7.1 steht ganz unten „🧡 Über dieses Modul“ (SUITE.md Formular-Optik Punkt 5, fest in
+`form.json`). Der Forum-Hinweis fehlt, solange es keinen Forum-Thread gibt; sobald er existiert, als
+`ForumHintPanel` im Wortlaut aus Punkt 4 davor wieder einbauen (`ForumHintDismissed` und
+`RAUM_DismissForumHint` sind noch da).
+
 ## Zweisprachigkeit (seit 0.7.0)
 
 Quelltexte im Code und in `form.json` sind Englisch, die deutsche Fassung steht in `locale.json`

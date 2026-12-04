@@ -201,10 +201,13 @@ class Raumstruktur extends IPSModule
         $this->UpdateFormField('NewsPanel', 'visible', false);
     }
 
+    // Der Forum-Hinweis ist seit 0.7.1 nicht mehr im Formular (SUITE.md Formular-
+    // Optik Punkt 4: ohne veröffentlichten Thread kein Panel). Funktion und
+    // Attribut bleiben, damit nichts Veröffentlichtes verschwindet und der
+    // gemerkte Zustand beim Wiedereinbau weiter gilt.
     public function DismissForumHint(): void
     {
         $this->WriteAttributeBoolean('ForumHintDismissed', true);
-        $this->UpdateFormField('ForumHint', 'visible', false);
     }
 
     // -----------------------------------------------------------------
@@ -575,7 +578,6 @@ class Raumstruktur extends IPSModule
 
         $this->injectVersionIntoDocPanel($form);
         $this->injectNewsVisibility($form);
-        $this->injectForumHintVisibility($form);
         $this->injectLevelsValues($form);
         $this->injectStatusLine($form);
         $this->injectPreview($form);
@@ -590,7 +592,7 @@ class Raumstruktur extends IPSModule
     // einklappbaren Fachpanels wählbar. Die frei stehenden Felder
     // (Wurzelkategorie, Etagen, Einlesen, Statuszeile) sind keine
     // einklappbaren Panels und bleiben fest oben; Neu/Doku bleiben oben,
-    // der Forum-Hinweis unten. Schlüssel sind stabil (nicht die Caption),
+    // „Über dieses Modul“ unten. Schlüssel sind stabil (nicht die Caption),
     // der Name verweist auf das Element in form.json.
     // -----------------------------------------------------------------
 
@@ -692,7 +694,7 @@ class Raumstruktur extends IPSModule
             'caption' => $this->t('🪟 Form: layout%s', $hidden ? $this->t(' (%d hidden)', count($hidden)) : ''),
             'items' => array_merge($hiddenLine, [
                 ['type' => 'Label', 'caption' => 'Here you decide which sections are expanded when the form opens and in which order they appear. Symcon does not remember expanding and collapsing by itself, so this setting applies every time the form opens. It takes effect after “Apply” the next time the form is opened.'],
-                ['type' => 'Label', 'caption' => 'No tick means “Default”: as the module intends it (here: collapsed). The position is a number; with equal numbers the default order is kept. “Hidden” removes a section from the display without losing anything: its settings are kept and keep working. To show it again, remove the tick under “Hidden” or click “Reset to default”. If several ticks are set, “Hidden” beats “Collapsed” beats “Expanded”. The sections at the top (news, documentation, root category, floors and reading) and the forum notice at the bottom stay where they are and cannot be hidden.'],
+                ['type' => 'Label', 'caption' => 'No tick means “Default”: as the module intends it (here: collapsed). The position is a number; with equal numbers the default order is kept. “Hidden” removes a section from the display without losing anything: its settings are kept and keep working. To show it again, remove the tick under “Hidden” or click “Reset to default”. If several ticks are set, “Hidden” beats “Collapsed” beats “Expanded”. The sections at the top (news, documentation, root category, floors and reading) and “About this module” at the bottom stay where they are and cannot be hidden.'],
                 [
                     'type' => 'List', 'name' => 'FormLayout', 'caption' => 'Sections', 'rowCount' => count($rows), 'add' => false, 'delete' => false,
                     'loadValuesFromConfiguration' => false,
@@ -740,17 +742,6 @@ class Raumstruktur extends IPSModule
         foreach ($form['elements'] as &$el) {
             if (($el['name'] ?? '') === 'NewsPanel') {
                 $el['visible'] = ($cur === '' || $ack !== $cur);
-                break;
-            }
-        }
-    }
-
-    private function injectForumHintVisibility(array &$form): void
-    {
-        $dismissed = $this->ReadAttributeBoolean('ForumHintDismissed');
-        foreach ($form['elements'] as &$el) {
-            if (($el['name'] ?? '') === 'ForumHint') {
-                $el['visible'] = !$dismissed;
                 break;
             }
         }
@@ -883,11 +874,13 @@ class Raumstruktur extends IPSModule
         $levelCount  = count($structure['levels']);
         $deviceCount = array_sum(array_map(fn($r) => count($r['deviceInstanceIDs']), $structure['rooms']));
         $icon        = $roomCount > 0 ? '✅' : '⚠️';
-        $time        = date('H:i:s', $ts);
+        // Datumsformat je Sprache aus locale.json (deutsch TT.MM.JJJJ, SUITE.md 9b)
+        $day         = date($this->t('Y-m-d'), $ts);
+        $time        = date('H:i', $ts);
 
         return $levelCount > 0
-            ? $this->t('%s %d floor(s), %d room(s), %d device(s) found (last %s).', $icon, $levelCount, $roomCount, $deviceCount, $time)
-            : $this->t('%s %d room(s), %d device(s) found (last %s).', $icon, $roomCount, $deviceCount, $time);
+            ? $this->t('%s %d floor(s), %d room(s), %d device(s) found (last on %s at %s).', $icon, $levelCount, $roomCount, $deviceCount, $day, $time)
+            : $this->t('%s %d room(s), %d device(s) found (last on %s at %s).', $icon, $roomCount, $deviceCount, $day, $time);
     }
 
     private function previewRows(array $structure): array

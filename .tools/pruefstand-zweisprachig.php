@@ -69,7 +69,10 @@ $allSources = array_values(array_unique(array_merge($codeTexts, $formTextsList))
 $missing = array_values(array_filter($allSources, fn($t) => !isset($de[$t]) && !in_array($t, $IDENTICAL, true)));
 check('jeder Text im Code (' . count($codeTexts) . ' Aufrufe) steht in locale.json', !array_filter($codeTexts, fn($t) => !isset($de[$t]) && !in_array($t, $IDENTICAL, true)), implode(' | ', array_slice($missing, 0, 3)));
 check('jeder Text in form.json (' . count($formTextsList) . ' Stellen) steht in locale.json', !array_filter($formTextsList, fn($t) => !isset($de[$t]) && !in_array($t, $IDENTICAL, true)), implode(' | ', array_slice($missing, 0, 3)));
-$stale = array_values(array_filter(array_keys($de), fn($k) => !in_array($k, $allSources, true)));
+// Modulnamen aus module.json übersetzt die Konsole für die Spalte „Typ“ (SUITE.md „Typ-Spalte“)
+$moduleName = (string) (json_decode((string) file_get_contents($MODDIR . '/module.json'), true)['name'] ?? '');
+check('Typ-Spalte: locale.json übersetzt den Modulnamen lesbar, module.json behält den Bezeichner', $moduleName === 'Raumstruktur' && ($de[$moduleName] ?? '') === 'DG65-Toolkit Raumstruktur');
+$stale = array_values(array_filter(array_keys($de), fn($k) => $k !== $moduleName && !in_array($k, $allSources, true)));
 check('keine verwaisten Einträge in locale.json', !$stale, implode(' | ', array_slice($stale, 0, 3)));
 check('englische Quelltexte (Code, Formular) ohne deutsche Wörter/Umlaute', !array_filter($allSources, 'hasGerman'), implode(' | ', array_slice(array_filter($allSources, 'hasGerman'), 0, 3)));
 $badSpec = array_filter(array_keys($de), fn($k) => specs($k) !== specs($de[$k]));
@@ -122,8 +125,23 @@ check('Struktur, Namen, Kommandos und Werte sind in beiden Sprachen identisch', 
 check('Kommandos (onClick) bleiben unübersetzt und rufen RAUM_ auf', strpos(json_encode($fEn), 'RAUM_AddLevelRows') !== false && strpos(json_encode($fDe), 'RAUM_AddLevelRows') !== false && strpos(json_encode($fEn), 'STRUKT_') === false || strpos(json_encode($fEn), 'STRUKT_GetStructure') !== false);
 $docEn = null; foreach ($fEn['elements'] as $e) { if (($e['name'] ?? '') === 'DocPanel') { $docEn = $e; } }
 $docDe = null; foreach ($fDe['elements'] as $e) { if (($e['name'] ?? '') === 'DocPanel') { $docDe = $e; } }
-check('Versionszeile steht im Doku-Panel (englisch)', $docEn !== null && $docEn['items'][0]['caption'] === 'ℹ️ Raumstruktur version 0.7.0 (build 30)');
-check('Versionszeile steht im Doku-Panel (deutsch)', $docDe !== null && $docDe['items'][0]['caption'] === 'ℹ️ Raumstruktur Version 0.7.0 (Build 30)');
+$lib = IPS_GetLibrary('');
+check('Versionszeile steht im Doku-Panel (englisch)', $docEn !== null && $docEn['items'][0]['caption'] === "ℹ️ Raumstruktur version {$lib['Version']} (build {$lib['Build']})");
+check('Versionszeile steht im Doku-Panel (deutsch)', $docDe !== null && $docDe['items'][0]['caption'] === "ℹ️ Raumstruktur Version {$lib['Version']} (Build {$lib['Build']})");
+check('Neu-Panel nennt die laufende Version', ($rawVersionCaption = $form['elements'][0]['caption'] ?? '') === "🆕 New in version {$lib['Version']}", $rawVersionCaption);
+$about = fn(array $f) => end($f['elements']);
+check('„Über dieses Modul“ steht ganz unten, eingeklappt, ohne Name (nicht ausblendbar), in beiden Sprachen', $about($fDe)['caption'] === '🧡  Über dieses Modul' && $about($fEn)['caption'] === '🧡  About this module' && $about($fDe)['expanded'] === false && !isset($about($fDe)['name']));
+$aboutDe = json_encode($about($fDe), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+check('„Über dieses Modul“: Lizenz, Lizenztext-Link (beta), Spenden-Link', str_contains($aboutDe, 'PolyForm Noncommercial 1.0.0') && str_contains($aboutDe, 'https://github.com/DG65/Raumstruktur/blob/beta/LICENSE') && str_contains($aboutDe, 'https://paypal.me/DietmarGureth') && substr_count($aboutDe, '"link":true') === 2);
+check('LICENSE nennt das DG65-Toolkit, nicht den NRG-Stack', (function () { $l = (string) file_get_contents(dirname(__DIR__) . '/LICENSE'); return str_contains($l, 'DG65-Toolkit') && !str_contains($l, 'NRG-Stack') && str_contains($l, 'PolyForm Noncommercial'); })());
+check('kein Forum-Hinweis ohne veröffentlichten Thread', !str_contains($formRaw, 'ForumHint') && !str_contains($formRaw, 'forum'));
+// Datum in der Statuszeile: deutsch TT.MM.JJJJ, englisch JJJJ-MM-TT, jeweils HH:MM
+foreach (['de' => '(zuletzt am 04.12.2026 um 15:07 Uhr).', 'en' => '(last on 2026-12-04 at 15:07).'] as $lang => $want) {
+    $GLOBALS['RAUM_LANG'] = $lang; $GLOBALS['OBJ'] = []; mkcat(100, 'Root'); mkcat(101, 'Office 1', 100);
+    $m = new Raumstruktur(1); $m->Create(); $m->props['RootCategoryID'] = 100; $m->attrs['LastRefreshTs'] = mktime(15, 7, 42, 12, 4, 2026);
+    $got = ''; foreach (json_decode($m->GetConfigurationForm(), true)['elements'] as $e) { if (($e['name'] ?? '') === 'StatusLine') { $got = $e['caption']; } }
+    check("Statuszeile mit Datum und Uhrzeit ($lang)", str_ends_with($got, $want), $got);
+}
 check('Aufbau-Panel: Listenzeilen tragen die übersetzten Bereichsnamen', (function () use ($fEn, $fDe) {
     $names = function ($f) { foreach ($f['elements'] as $e) { foreach ($e['items'] ?? [] as $it) { if (($it['name'] ?? '') === 'FormLayout') { return array_column($it['values'], 'Panel'); } } } return []; };
     return $names($fEn) === ['🔍 Structure read in', '🏗️ Create structure', '🏛️ Name check'] && $names($fDe) === ['🔍 Eingelesene Struktur', '🏗️ Struktur anlegen', '🏛️ Namensprüfung'];

@@ -3,17 +3,21 @@
     {
       "type": "ExpansionPanel",
       "name": "NewsPanel",
-      "caption": "🆕 New in version 0.7.0",
+      "caption": "🆕 New in version 0.7.1",
       "expanded": true,
       "visible": true,
       "items": [
+        {
+          "type": "Label",
+          "caption": "📅 New: the status line shows date and time of the last reading. At the bottom you now find “🧡 About this module” with license and contact. In a German console the object tree shows the readable type “DG65-Toolkit Raumstruktur”."
+        },
         {
           "type": "Label",
           "caption": "🌐 New: Raumstruktur is bilingual (German/English). All form texts and messages follow the language set in Symcon. Functions, identifiers and the RAUM_GetStructure contract are unchanged."
         },
         {
           "type": "Label",
-          "caption": "🪟 New: choose the form layout yourself. In the collapsed section “🪟 Form: layout” (at the bottom, above the forum notice) you set for each section whether it is expanded, collapsed or hidden when the form opens, and at which position it appears. It takes effect after “Apply” the next time the form is opened; hidden sections keep their values."
+          "caption": "🪟 New: choose the form layout yourself. In the collapsed section “🪟 Form: layout” (near the bottom, above “About this module”) you set for each section whether it is expanded, collapsed or hidden when the form opens, and at which position it appears. It takes effect after “Apply” the next time the form is opened; hidden sections keep their values."
         },
         {
           "type": "Label",
@@ -493,23 +497,37 @@
       ]
     },
     {
-      "type": "RowLayout",
-      "name": "ForumHint",
-      "visible": true,
+      "type": "ExpansionPanel",
+      "caption": "🧡  About this module",
+      "expanded": false,
       "items": [
         {
           "type": "Label",
-          "caption": "🧪 Raumstruktur is new — feedback is welcome in the Symcon forum:"
+          "caption": "Born out of genuine enthusiasm for my own installation — and a few evenings of typing. Still: hobby software or not, this is intellectual property and real work went into it."
         },
         {
           "type": "Label",
-          "link": true,
-          "caption": "https://github.com/DG65/Raumstruktur"
+          "caption": "License: PolyForm Noncommercial 1.0.0 — free for private and non-commercial use; commercial use requires a separate license from the rights holder."
         },
         {
           "type": "Button",
-          "caption": "Do not show again",
-          "onClick": "RAUM_DismissForumHint($id);"
+          "caption": "View license text",
+          "onClick": "echo 'https://github.com/DG65/Raumstruktur/blob/beta/LICENSE';",
+          "link": true
+        },
+        {
+          "type": "Label",
+          "caption": "Commercial use or questions about the license? Just get in touch: dietmar@gureth.eu"
+        },
+        {
+          "type": "Label",
+          "caption": "Do you like the module and would like to leave something anyway? I am happy about a small donation — completely voluntary, nothing required in return."
+        },
+        {
+          "type": "Button",
+          "caption": "☕  Donate via PayPal",
+          "onClick": "echo 'https://paypal.me/DietmarGureth';",
+          "link": true
         }
       ]
     }

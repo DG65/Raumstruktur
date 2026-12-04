@@ -3,6 +3,23 @@
 Alle nennenswerten Änderungen an diesem Modul werden hier dokumentiert.
 Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.0.0/).
 
+## [0.7.1] - 2026-12-04
+
+### Added
+- Panel **„🧡 Über dieses Modul“** ganz unten im Formular (SUITE.md Formular-Optik Punkt 5): Lizenz,
+  Lizenztext, Kontakt, Spendenmöglichkeit; zweisprachig, nicht ausblendbar.
+- **Spalte „Typ“** im Objektbaum zeigt in der deutschen Konsole „DG65-Toolkit Raumstruktur“ (Eintrag
+  in `locale.json`; `module.json` unverändert).
+
+### Changed
+- Die Statuszeile nennt **Datum und Uhrzeit** des letzten Einlesens (deutsch TT.MM.JJJJ und HH:MM)
+  statt nur der Uhrzeit mit Sekunden.
+- `LICENSE`: Kopf nennt das DG65-Toolkit statt des NRG-Stack; Lizenzbedingungen unverändert.
+
+### Removed
+- Forum-Hinweis im Formular: Es gibt noch keinen Forum-Thread, und er verwies nur auf GitHub (SUITE.md
+  Formular-Optik Punkt 4). Er kommt mit dem Thread zurück. `RAUM_DismissForumHint` bleibt bestehen.
+
 ## [0.7.0] - 2026-11-05
 
 ### Added

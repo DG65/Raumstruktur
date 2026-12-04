@@ -52,7 +52,7 @@ $idx = fn(string $needle) => (function () use ($std, $needle) { foreach ($std as
 check('Fachpanels stehen in Standardreihenfolge: Eingelesene Struktur, Struktur anlegen, Namensprüfung',
     $idx('Eingelesene Struktur') < $idx('Struktur anlegen') && $idx('Struktur anlegen') < $idx('Namensprüfung'));
 check('Aufbau-Panel steht direkt nach den Fachpanels', $idx('Formular: Aufbau') === $idx('Namensprüfung') + 1);
-check('Aufbau-Panel steht vor dem Forum-Hinweis (letztes Element)', $idx('Formular: Aufbau') < count($std) - 1 && ($elements($m)[count($std) - 1]['name'] ?? '') === 'ForumHint');
+check('Aufbau-Panel steht vor „Über dieses Modul“ (letztes Element)', $idx('Formular: Aufbau') === count($std) - 2 && $idx('Über dieses Modul') === count($std) - 1);
 check('Neu und Dokumentation bleiben ganz oben', ($elements($m)[0]['name'] ?? '') === 'NewsPanel' && strpos($std[1], 'Dokumentation') !== false);
 check('frei stehende Felder (Wurzelkategorie, Etagen, Einlesen) bleiben vor den Fachpanels',
     $idx('Wurzelkategorie') > 1 && $idx('Wurzelkategorie') < $idx('Eingelesene Struktur') && $idx('Etagen') < $idx('Eingelesene Struktur'));
@@ -93,9 +93,9 @@ $aufbau = $panelByName($m, 'PanelAufbau');
 check('Kopfzeile nennt die Zahl ausgeblendeter Bereiche', $aufbau['caption'] === '🪟 Formular: Aufbau (2 ausgeblendet)');
 check('eine Zeile nennt die Namen und erklärt das Zurückholen', strpos(json_encode($aufbau, JSON_UNESCAPED_UNICODE), 'Ausgeblendet: Struktur anlegen, Namensprüfung') !== false);
 check('Aufbau-Panel selbst bleibt sichtbar', !isset($aufbau['visible']) || $aufbau['visible'] === true);
-check('Neu, Dokumentation und Forum-Hinweis lassen sich nicht ausblenden',
+check('Neu, Dokumentation und „Über dieses Modul“ lassen sich nicht ausblenden',
     (function () use ($new, $elements, $row) {
-        $m = $new(json_encode([$row('NewsPanel', false, false, true, 1), $row('ForumHint', false, false, true, 1), $row('docs', false, false, true, 1)]));
+        $m = $new(json_encode([$row('NewsPanel', false, false, true, 1), $row('about', false, false, true, 1), $row('docs', false, false, true, 1)]));
         foreach ($elements($m) as $e) { if (isset($e['visible']) && $e['visible'] === false) { return false; } }
         return true;
     })());

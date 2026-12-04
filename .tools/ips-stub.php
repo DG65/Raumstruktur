@@ -62,7 +62,11 @@ class IPSModule
     }
 }
 
-function IPS_GetLibrary($g) { return ['Version' => '0.7.0', 'Build' => 30]; }
+function IPS_GetLibrary($g)
+{
+    $lib = json_decode((string) file_get_contents(dirname(__DIR__) . '/library.json'), true);
+    return ['Version' => $lib['version'], 'Build' => $lib['build']];
+}
 function IPS_ObjectExists($id) { return isset($GLOBALS['OBJ'][(int) $id]); }
 function IPS_GetObject($id)
 {
