@@ -3,10 +3,14 @@
     {
       "type": "ExpansionPanel",
       "name": "NewsPanel",
-      "caption": "🆕 New in version 0.8.2",
+      "caption": "🆕 New in version 0.8.3",
       "expanded": true,
       "visible": true,
       "items": [
+        {
+          "type": "Label",
+          "caption": "🌳 New: balconies, terraces, carports and gardens can be marked as “outdoor area” (column “Indoor/outdoor”). “💡 Fill in suggestions” recognizes them by name – please check and save with “Apply”."
+        },
         {
           "type": "Label",
           "caption": "🔥 Changed: instead of “Heated yes/no” you now choose the heating surface of each room (underfloor heating, radiator, both, other, none of its own). Earlier “yes” appears as “other / type not given”, earlier “no” as “none of its own” – please check and save with “Apply”."
@@ -235,6 +239,10 @@
         },
         {
           "type": "Label",
+          "caption": "Indoor/outdoor: for balconies, terraces, carports or gardens choose “outdoor area”. Their temperature and humidity are passed on as outdoor values, never as room values; heating surface and height do not apply there."
+        },
+        {
+          "type": "Label",
           "caption": "Heating surface: the room’s own heat emitter. “none of its own” also covers rooms that are only warmed by neighbouring rooms, “other / type not given” is for example a stove or an infrared heater."
         },
         {
@@ -257,6 +265,7 @@
           "columns": [
             {"caption": "Room", "name": "Raum", "width": "150px", "add": ""},
             {"caption": "Floor", "name": "Etage", "width": "120px", "add": ""},
+            {"caption": "Indoor/outdoor", "name": "Zone", "width": "130px", "add": 0, "edit": {"type": "Select", "options": [{"caption": "not specified", "value": 0}, {"caption": "indoor", "value": 1}, {"caption": "outdoor area", "value": 2}]}},
             {"caption": "Temperature", "name": "TemperatureID", "width": "220px", "add": 0, "edit": {"type": "SelectVariable"}},
             {"caption": "Humidity", "name": "HumidityID", "width": "220px", "add": 0, "edit": {"type": "SelectVariable"}},
             {"caption": "Orientation", "name": "Orientation", "width": "120px", "add": "", "edit": {"type": "ValidationTextBox"}},

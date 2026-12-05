@@ -16,24 +16,49 @@ declare(strict_types=1);
 
 class RAUMErkennung
 {
-    // Keine Ist-Werte der Raumluft: Sollwerte, Gerätetemperaturen, Wasser, außen, Statistik, Farbe
-    private const KEIN_RAUMWERT = '/(soll|ziel|target|set\s?point|offset|ger(ä|ae)te|modul|taupunkt|dew|gef(ü|ue)hlt|feels|vorlauf|r(ü|ue)cklauf|warmwasser|wasser|water|boden|soil|au(ß|ss)en|outdoor|outside|wetter|weather|vpd|limit|schutz|farb|colou?r|kelvin|minimal|maximal|\bmin\b|\bmax\b|durchschnitt|average|mittelwert|prognose|forecast)/iu';
+    // Keine Ist-Werte der Luft: Sollwerte, Gerätetemperaturen, Wasser, Statistik, Farbe
+    private const KEIN_RAUMWERT = '/(soll|ziel|target|set\s?point|offset|ger(ä|ae)te|modul|taupunkt|dew|gef(ü|ue)hlt|feels|vorlauf|r(ü|ue)cklauf|warmwasser|wasser|water|boden|soil|vpd|limit|schutz|farb|colou?r|kelvin|minimal|maximal|\bmin\b|\bmax\b|durchschnitt|average|mittelwert|prognose|forecast)/iu';
 
     // Geräte, deren Temperatur nichts über den Raum sagt (geprüft gegen Variablen- UND Gerätename)
-    private const KEIN_RAUMGERAET = '/(k(ü|ue)hlschrank|gefrier|fridge|freezer|backofen|\boven\b|herd|trockner|dryer|waschmaschine|washer|geschirr|dishwasher|puffer|speicher|kollektor|batterie|battery|wechselrichter|inverter|wallbox|wasserbett|waterbed|aquarium|teich|pond|\bcpu\b|\bchip\b|au(ß|ss)en|outdoor|outside)/iu';
+    private const KEIN_RAUMGERAET = '/(k(ü|ue)hlschrank|gefrier|fridge|freezer|backofen|\boven\b|herd|trockner|dryer|waschmaschine|washer|geschirr|dishwasher|puffer|speicher|kollektor|batterie|battery|wechselrichter|inverter|wallbox|wasserbett|waterbed|aquarium|teich|pond|\bcpu\b|\bchip\b)/iu';
+
+    // Außenwerte: für Innenräume ungeeignet, für Außenbereiche gerade richtig
+    private const AUSSENGERAET = '/(au(ß|ss)en|outdoor|outside)/iu';
+    private const AUSSENWERT = '/(au(ß|ss)en|outdoor|outside|wetter|weather)/iu';
 
     private const FEUCHTE = '/(luftfeucht|feuchte|humidity)/iu';
 
-    /** 1 = Raumluft-Fühler (Raumprofil oder Name), 2 = allgemeiner Ist-Wert, null = ungeeignet */
-    public static function temperaturRang(string $name, string $profil, string $geraet): ?int
+    private static function aussenwert(string $name, string $geraet): bool
     {
-        if (preg_match(self::KEIN_RAUMWERT, $name) || preg_match(self::KEIN_RAUMGERAET, $name . ' ' . $geraet)) {
+        return preg_match(self::AUSSENWERT, $name) || preg_match(self::AUSSENGERAET, $name . ' ' . $geraet);
+    }
+
+    /**
+     * Außenbereich nach dem Namen: Balkon, Terrasse, Loggia, Carport, Garten –
+     * nicht Wintergarten, Gartenhaus oder „Zimmer mit Balkon“.
+     */
+    public static function istAussenbereich(string $name): bool
+    {
+        $n = self::norm($name);
+        if (preg_match('/(zimmer|raum|room)/', $n)) {
+            return false;
+        }
+        return preg_match('/(balkon|balcony|terrasse|terrace|patio|loggia|carport)(\s|$)/', $n) === 1
+            || preg_match('/(^|\s)(vor|hinter|dach)?(garten|garden)(\s|$)/', $n) === 1;
+    }
+
+    /** 1 = passender Fühler (Raumprofil oder Name), 2 = allgemeiner Ist-Wert, null = ungeeignet */
+    public static function temperaturRang(string $name, string $profil, string $geraet, bool $aussen = false): ?int
+    {
+        if (preg_match(self::KEIN_RAUMWERT, $name) || preg_match(self::KEIN_RAUMGERAET, $name . ' ' . $geraet)
+            || (!$aussen && self::aussenwert($name, $geraet))) {
             return null;
         }
         if (preg_match(self::FEUCHTE, $name)) {
             return null;
         }
-        if (stripos($profil, '~Temperature.Room') === 0 || preg_match('/(lufttemperatur|raumtemperatur|room\s?temp|air\s?temp|innentemperatur)/iu', $name)) {
+        $passend = $aussen ? '/(lufttemperatur|air\s?temp|au(ß|ss)entemperatur|outdoor\s?temp|outside\s?temp)/iu' : '/(lufttemperatur|raumtemperatur|room\s?temp|air\s?temp|innentemperatur)/iu';
+        if ((!$aussen && stripos($profil, '~Temperature.Room') === 0) || preg_match($passend, $name)) {
             return 1;
         }
         if (preg_match('/(temperatur|temperature)/iu', $name) || stripos($profil, '~Temperature') === 0) {
@@ -43,10 +68,11 @@ class RAUMErkennung
     }
 
     /** 1 = Luftfeuchte (Profil oder eindeutiger Name), 2 = "Feuchte", null = ungeeignet */
-    public static function feuchteRang(string $name, string $profil, string $geraet): ?int
+    public static function feuchteRang(string $name, string $profil, string $geraet, bool $aussen = false): ?int
     {
-        if (preg_match('/(soll|ziel|target|set\s?point|offset|boden|soil|erde|au(ß|ss)en|outdoor|outside|wetter|weather|absolut|minimal|maximal|\bmin\b|\bmax\b|durchschnitt|average|prognose|forecast)/iu', $name)
-            || preg_match(self::KEIN_RAUMGERAET, $name . ' ' . $geraet)) {
+        if (preg_match('/(soll|ziel|target|set\s?point|offset|boden|soil|erde|absolut|minimal|maximal|\bmin\b|\bmax\b|durchschnitt|average|prognose|forecast)/iu', $name)
+            || preg_match(self::KEIN_RAUMGERAET, $name . ' ' . $geraet)
+            || (!$aussen && self::aussenwert($name, $geraet))) {
             return null;
         }
         if (stripos($profil, '~Humidity') === 0 || preg_match('/(luftfeucht|humidity)/iu', $name)) {

@@ -21,7 +21,9 @@ require_once __DIR__ . '/RAUMErkennung.php';
 
 class Raumstruktur extends IPSModule
 {
-    private const CONTRACT_VERSION = '1.3';
+    private const CONTRACT_VERSION = '1.4';
+
+    private const ZONE_OUTDOOR = 2; // Spalte „Bereich“: 0 keine Angabe, 1 Innenraum, 2 Außenbereich
 
     // Auswahl „Heizfläche“ je Raum (gespeicherte Zahl => Vertragswert "heatingSurface")
     private const HEATING_SURFACES = [0 => '', 1 => 'floor', 2 => 'radiator', 3 => 'floor_radiator', 4 => 'none', 5 => 'other'];
@@ -50,7 +52,7 @@ class Raumstruktur extends IPSModule
         $this->RegisterPropertyString('GenRooms', '[]');  // [{Label:string, LevelLabel:string}]
 
         // Angaben je Raum (0.8, Vertrag 1.2), vom Nutzer bestätigt:
-        // [{CategoryID, TemperatureID, HumidityID, Orientation, Area, Height, HeatingSurface}]
+        // [{CategoryID, Zone, TemperatureID, HumidityID, Orientation, Area, Height, HeatingSurface}]
         // (bis 0.8.1 statt HeatingSurface: Heated 0/1/2, siehe heatingSurface())
         // Property statt Attribut, damit sie beim Entfernen/Neuhinzufügen des
         // Moduls nicht verloren geht.
@@ -107,7 +109,7 @@ class Raumstruktur extends IPSModule
      * aufrufen, niemals is_array() direkt auf das Ergebnis prüfen.
      *
      * {
-     *   "contractVersion": "1.3",
+     *   "contractVersion": "1.4",
      *   "instanceID": 12345,
      *   "structureChangedAt": 1787900000,
      *   "levels": [ {"key":"eg","label":"Erdgeschoss","categoryID":23050,"order":0,"number":null}, ... ],
@@ -115,7 +117,8 @@ class Raumstruktur extends IPSModule
      *                "order":0,"roomType":"kueche","number":"101",
      *                "deviceInstanceIDs":[30131,27898,48294],
      *                "temperatureID":41234,"humidityID":0,"orientationDeg":[180,270],
-     *                "areaM2":14.5,"heightM":null,"heatingSurface":"floor","heated":true}, ... ]
+     *                "areaM2":14.5,"heightM":null,"heatingSurface":"floor","heated":true,
+     *                "outdoor":false,"outdoorTemperatureID":0,"outdoorHumidityID":0}, ... ]
      * }
      *
      * - "levels" ist leer, wenn keine Etagen-Ebene bestätigt wurde — "rooms[].level"
@@ -171,6 +174,13 @@ class Raumstruktur extends IPSModule
      *     (unbeheizt oder nur über Nachbarräume mitbeheizt), "" nicht angegeben.
      *     "heated" folgt daraus: true = eigene Heizfläche, false = "none",
      *     null = "".
+     * - Seit contractVersion 1.4 je Raum "outdoor": true = Außenbereich
+     *     (Balkon, Terrasse, Garten …), false = Innenraum, null = nicht
+     *     angegeben. Bei true gilt immer: "temperatureID"/"humidityID" = 0,
+     *     "heightM" = null, "heatingSurface" = "none", "heated" = false; die
+     *     gewählten Fühler stehen in "outdoorTemperatureID"/"outdoorHumidityID"
+     *     (sonst 0). Ein Außenfühler kann in der Sonne hängen – ob er als
+     *     Außentemperatur taugt, entscheidet der Konsument.
      * - "structureChangedAt" (Unix-Zeitstempel) ändert sich NUR, wenn sich
      *   levels/rooms inhaltlich seit dem letzten Aufruf tatsächlich geändert
      *   haben (Hash-Vergleich intern) — Konsumenten können das als billigen
@@ -1047,7 +1057,7 @@ class Raumstruktur extends IPSModule
     }
 
     // -----------------------------------------------------------------
-    // Angaben je Raum (0.8, Vertrag 1.2/1.3): Fühler, Ausrichtung, Raumdaten.
+    // Angaben je Raum (0.8, Vertrag 1.2 bis 1.4): Fühler, Ausrichtung, Raumdaten.
     // Gespeichert wird nur in der eigenen Property RoomData; Vorschläge
     // landen ausschließlich im offenen Formular.
     // -----------------------------------------------------------------
@@ -1074,16 +1084,26 @@ class Raumstruktur extends IPSModule
             $v = (float) ($row[$field] ?? 0);
             return $v > 0 ? round($v, 2) : null;
         };
-        $surface = $this->heatingSurface($row);
+        $surface     = $this->heatingSurface($row);
+        $zone        = $this->zone($row);
+        $outdoor     = $zone === self::ZONE_OUTDOOR;
+        $temperature = $variable('TemperatureID');
+        $humidity    = $variable('HumidityID');
+        $heating     = $outdoor ? 'none' : self::HEATING_SURFACES[$surface];
 
+        // Außenwerte nie als Raumwerte ausgeben – auch ein Konsument, der
+        // "outdoor" noch nicht kennt, darf sie nicht für die Raumluft halten.
         return [
-            'temperatureID'  => $variable('TemperatureID'),
-            'humidityID'     => $variable('HumidityID'),
-            'orientationDeg' => RAUMErkennung::richtungen((string) ($row['Orientation'] ?? ''))[0],
-            'areaM2'         => $measure('Area'),
-            'heightM'        => $measure('Height'),
-            'heatingSurface' => self::HEATING_SURFACES[$surface],
-            'heated'         => $surface === 0 ? null : self::HEATING_SURFACES[$surface] !== 'none',
+            'temperatureID'        => $outdoor ? 0 : $temperature,
+            'humidityID'           => $outdoor ? 0 : $humidity,
+            'orientationDeg'       => RAUMErkennung::richtungen((string) ($row['Orientation'] ?? ''))[0],
+            'areaM2'               => $measure('Area'),
+            'heightM'              => $outdoor ? null : $measure('Height'),
+            'heatingSurface'       => $heating,
+            'heated'               => $heating === '' ? null : $heating !== 'none',
+            'outdoor'              => $zone === 0 ? null : $outdoor,
+            'outdoorTemperatureID' => $outdoor ? $temperature : 0,
+            'outdoorHumidityID'    => $outdoor ? $humidity : 0,
         ];
     }
 
@@ -1099,9 +1119,16 @@ class Raumstruktur extends IPSModule
         return isset(self::HEATING_SURFACES[$surface]) ? $surface : 0;
     }
 
+    private function zone(array $row): int
+    {
+        $zone = (int) ($row['Zone'] ?? 0);
+        return $zone === 1 || $zone === self::ZONE_OUTDOOR ? $zone : 0;
+    }
+
     private function roomDataFields(array $row): array
     {
         return [
+            'Zone'           => $this->zone($row),
             'TemperatureID'  => (int) ($row['TemperatureID'] ?? 0),
             'HumidityID'     => (int) ($row['HumidityID'] ?? 0),
             'Orientation'    => trim((string) ($row['Orientation'] ?? '')),
@@ -1113,7 +1140,7 @@ class Raumstruktur extends IPSModule
 
     private function hasRoomData(array $fields): bool
     {
-        return $fields['TemperatureID'] > 0 || $fields['HumidityID'] > 0 || $fields['Orientation'] !== ''
+        return $fields['Zone'] > 0 || $fields['TemperatureID'] > 0 || $fields['HumidityID'] > 0 || $fields['Orientation'] !== ''
             || $fields['Area'] > 0 || $fields['Height'] > 0 || $fields['HeatingSurface'] > 0;
     }
 
@@ -1132,12 +1159,13 @@ class Raumstruktur extends IPSModule
         $rows = [];
         foreach ($structure['rooms'] as $room) {
             $cid = $room['categoryID'];
-            $candidates = $this->sensorCandidates($cid);
+            $fields     = $this->roomDataFields($saved[$cid] ?? []);
+            $candidates = $this->sensorCandidates($cid, $fields['Zone'] === self::ZONE_OUTDOOR);
             $rows[] = $this->roomDataRow(
                 $cid,
                 $room['label'],
                 $room['level'] !== '' ? $this->levelLabel($structure, $room['level']) : '—',
-                $this->roomDataFields($saved[$cid] ?? []),
+                $fields,
                 '🌡️ ' . count($candidates['temperature']) . ' · 💧 ' . count($candidates['humidity'])
             );
             unset($saved[$cid]);
@@ -1165,6 +1193,9 @@ class Raumstruktur extends IPSModule
                 break;
             }
         }
+        if ($fields['Zone'] === self::ZONE_OUTDOOR && ($fields['Height'] > 0 || !in_array(self::HEATING_SURFACES[$fields['HeatingSurface']], ['', 'none'], true))) {
+            $notes[] = $this->t('ℹ️ outdoor area: heating surface and height are not passed on');
+        }
         return ['CategoryID' => $cid, 'Raum' => $room, 'Etage' => $level] + $fields + ['Hinweis' => implode(' · ', $notes)];
     }
 
@@ -1176,7 +1207,7 @@ class Raumstruktur extends IPSModule
      *
      * @return array{temperature: int[], humidity: int[]}
      */
-    private function sensorCandidates(int $categoryID): array
+    private function sensorCandidates(int $categoryID, bool $outdoor = false): array
     {
         $variables = []; // variableID => [direkt, Name, Gerätename, instanceID]
         $add = function (int $vid, bool $direct, string $extraName) use (&$variables): void {
@@ -1220,11 +1251,11 @@ class Raumstruktur extends IPSModule
                 continue;
             }
             $profile = (string) ($v['VariableCustomProfile'] ?: $v['VariableProfile']);
-            $t = RAUMErkennung::temperaturRang($name, $profile, $device);
+            $t = RAUMErkennung::temperaturRang($name, $profile, $device, $outdoor);
             if ($t !== null) {
                 $found['temperature'][$vid] = [$direct ? 0 : 1, $t, $instance];
             }
-            $h = RAUMErkennung::feuchteRang($name, $profile, $device);
+            $h = RAUMErkennung::feuchteRang($name, $profile, $device, $outdoor);
             if ($h !== null) {
                 $found['humidity'][$vid] = [$direct ? 0 : 1, $h, $instance];
             }
@@ -1267,13 +1298,24 @@ class Raumstruktur extends IPSModule
         $structure = $this->buildStructure();
         $list      = $this->roomDataRows($structure, $this->normalizeFormList($rows));
         $inRooms   = array_flip(array_column($structure['rooms'], 'categoryID'));
-        $filled    = ['TemperatureID' => 0, 'HumidityID' => 0, 'Orientation' => 0];
+        $filled    = ['Zone' => 0, 'TemperatureID' => 0, 'HumidityID' => 0, 'Orientation' => 0];
+
+        // Erst die Außenbereiche, denn für sie gelten andere Fühlerregeln
+        $labels = array_column($structure['rooms'], 'label', 'categoryID');
+        foreach ($list as &$row) {
+            if (isset($inRooms[$row['CategoryID']]) && $row['Zone'] === 0 && RAUMErkennung::istAussenbereich($labels[$row['CategoryID']])) {
+                $row['Zone'] = self::ZONE_OUTDOOR;
+                $filled['Zone']++;
+            }
+        }
+        unset($row);
+        $list = $this->roomDataRows($structure, $list);
 
         foreach ($list as &$row) {
             if (!isset($inRooms[$row['CategoryID']])) {
                 continue;
             }
-            $candidates = $this->sensorCandidates($row['CategoryID']);
+            $candidates = $this->sensorCandidates($row['CategoryID'], $row['Zone'] === self::ZONE_OUTDOOR);
             foreach (['TemperatureID' => 'temperature', 'HumidityID' => 'humidity'] as $field => $kind) {
                 if ($row[$field] <= 0 && $candidates[$kind]) {
                     $row[$field] = $candidates[$kind][0];
@@ -1294,7 +1336,7 @@ class Raumstruktur extends IPSModule
         if (array_sum($filled) === 0) {
             return $this->t('ℹ️ Nothing to fill in – all fields with a candidate are already set, or no candidate was found.');
         }
-        return $this->t('✅ Filled in: %d temperature, %d humidity, %d orientation. Please check and save with “Apply”.', $filled['TemperatureID'], $filled['HumidityID'], $filled['Orientation']);
+        return $this->t('✅ Filled in: %d outdoor area(s), %d temperature, %d humidity, %d orientation. Please check and save with “Apply”.', $filled['Zone'], $filled['TemperatureID'], $filled['HumidityID'], $filled['Orientation']);
     }
 
     private function injectRoomData(array &$form): void

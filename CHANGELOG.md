@@ -3,6 +3,16 @@
 Alle nennenswerten Änderungen an diesem Modul werden hier dokumentiert.
 Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.0.0/).
 
+## [0.8.3] - 2026-12-05
+
+### Added
+- Spalte **„Bereich“** je Raum: keine Angabe, Innenraum, **Außenbereich** (Balkon, Terrasse,
+  Carport, Garten …). Außenbereiche bleiben in der Raumliste; ihre Fühler gehen als Außenwerte
+  weiter, Heizfläche und Höhe entfallen.
+- „💡 Vorschläge eintragen“ erkennt Außenbereiche am Namen und schlägt dort Außenfühler vor.
+- Vertrag `RAUM_GetStructure` **`contractVersion` 1.4**, rein additiv je Raum: `outdoor`,
+  `outdoorTemperatureID`, `outdoorHumidityID`.
+
 ## [0.8.2] - 2026-12-05
 
 ### Changed

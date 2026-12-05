@@ -50,9 +50,12 @@ Heuristiken zu bauen.
 Panel „🌡️ Räume: Fühler, Ausrichtung, Raumdaten“: je Raum Temperaturfühler, Feuchtefühler,
 Ausrichtung der Fenster (auch mehrere, z. B. „S, W“ oder „166°“), Fläche, Raumhöhe und
 Heizfläche (Fußbodenheizung, Heizkörper, beides, andere, keine eigene – auch für nur mitbeheizte
-Räume). Alles freiwillig. „💡 Vorschläge eintragen“ füllt nur leere Felder im offenen Formular:
+Räume). Balkon, Terrasse, Carport oder Garten werden in der Spalte „Bereich“ als **Außenbereich**
+gekennzeichnet: Ihre Fühler gehen als Außenwerte weiter, Heizfläche und Höhe entfallen.
+
+Alles freiwillig. „💡 Vorschläge eintragen“ füllt nur leere Felder im offenen Formular:
 Fühler aus den Variablen der Geräte im Raum (direkt verlinkte zuerst, Raumfühler vor allgemeinem
-Wert; keine Sollwerte, Außen- oder Gerätetemperaturen), Ausrichtung aus Raum- bzw. Ordnernamen
+Wert; keine Sollwerte oder Gerätetemperaturen; Außenfühler nur in Außenbereichen), Ausrichtung aus Raum- bzw. Ordnernamen
 und Info-Feld. Gespeichert wird erst mit „Übernehmen“, nur in dieser Instanz; am Objektbaum wird
 nichts geändert. Vorschläge sind Schätzungen und gehören geprüft.
 
@@ -83,7 +86,10 @@ Rückgabe ist ein **JSON-STRING** (kein PHP-Array) — beim Aufrufer
       "areaM2": 14.5,
       "heightM": null,
       "heatingSurface": "floor",
-      "heated": true
+      "heated": true,
+      "outdoor": false,
+      "outdoorTemperatureID": 0,
+      "outdoorHumidityID": 0
     }
   ]
 }
@@ -121,7 +127,10 @@ Rückgabe ist ein **JSON-STRING** (kein PHP-Array) — beim Aufrufer
   0 = Norden, 90 = Osten, `[]` = nicht angegeben; `areaM2`/`heightM` = Zahl oder `null`;
   `heated` = `true`, `false` oder `null`; seit 1.3 `heatingSurface` = eigene Heizfläche: `floor`,
   `radiator`, `floor_radiator`, `other` (andere oder Art offen), `none` (keine eigene), `""` (nicht
-  angegeben) – `heated` folgt daraus. Die Variablen werden nicht auf Aktualität geprüft.
+  angegeben) – `heated` folgt daraus; seit 1.4 `outdoor` = `true` (Außenbereich), `false`
+  (Innenraum) oder `null`. Bei `true` sind `temperatureID`/`humidityID` `0`, `heightM` `null`,
+  `heatingSurface` `"none"`, die Fühler stehen in `outdoorTemperatureID`/`outdoorHumidityID`
+  (sonst `0`). Die Variablen werden nicht auf Aktualität geprüft.
 - `structureChangedAt` ändert sich **nur**, wenn sich `levels`/`rooms` inhaltlich seit dem
   letzten Aufruf tatsächlich geändert haben (interner Hash-Vergleich) — Konsumenten können
   diesen einen Wert pollen/vergleichen, statt das komplette JSON zu diffen. Es gibt **keinen**

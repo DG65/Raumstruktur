@@ -48,9 +48,11 @@ of building their own heuristics.
 Panel “🌡️ Rooms: sensors, orientation, room data”: per room a temperature sensor, a humidity
 sensor, the orientation of the windows (several possible, e.g. “S, W” or “166°”), area, height and
 heating surface (underfloor heating, radiator, both, other, none of its own – also for rooms that are
-only warmed by neighbouring rooms). Everything is optional. “💡 Fill in suggestions” fills only empty fields in the open
+only warmed by neighbouring rooms). Balconies, terraces, carports or gardens are marked as **outdoor
+area** in the column “Indoor/outdoor”: their sensors are passed on as outdoor values, heating surface and
+height do not apply. Everything is optional. “💡 Fill in suggestions” fills only empty fields in the open
 form: sensors from the variables of the devices in the room (directly linked ones first, room
-sensors before generic values; no setpoints, outdoor or appliance temperatures), orientation from
+sensors before generic values; no setpoints or appliance temperatures; outdoor sensors only in outdoor areas), orientation from
 room or folder names and the info field. It is saved only with “Apply”, only in this instance;
 nothing in the object tree is changed. Suggestions are guesses and need checking.
 
@@ -81,7 +83,10 @@ The return value is a **JSON STRING** (not a PHP array) — the caller uses
       "areaM2": 14.5,
       "heightM": null,
       "heatingSurface": "floor",
-      "heated": true
+      "heated": true,
+      "outdoor": false,
+      "outdoorTemperatureID": 0,
+      "outdoorHumidityID": 0
     }
   ]
 }
@@ -123,7 +128,10 @@ suggestions): `temperatureID`/`humidityID` = variable ID, `0` = not given or the
 exists; `orientationDeg` = list of directions the windows face, whole degrees, 0 = north,
 90 = east, `[]` = not given; `areaM2`/`heightM` = number or `null`; `heated` = `true`, `false` or
 `null`; since 1.3 `heatingSurface` = the room’s own heat emitter: `floor`, `radiator`, `floor_radiator`,
-`other` (other or type not given), `none` (none of its own), `""` (not given) – `heated` follows from it. The variables are not checked for freshness.
+`other` (other or type not given), `none` (none of its own), `""` (not given) – `heated` follows from it; since 1.4 `outdoor` = `true` (outdoor
+area), `false` (indoor) or `null`. If `true`, `temperatureID`/`humidityID` are `0`, `heightM` is `null`,
+`heatingSurface` is `"none"` and the sensors are in `outdoorTemperatureID`/`outdoorHumidityID`
+(otherwise `0`). The variables are not checked for freshness.
 
 ## Multiple instances
 
