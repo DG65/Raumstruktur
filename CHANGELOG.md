@@ -3,6 +3,15 @@
 Alle nennenswerten Änderungen an diesem Modul werden hier dokumentiert.
 Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.0.0/).
 
+## [0.8.2] - 2026-12-05
+
+### Changed
+- Statt **„Beheizt ja/nein“** wählt man je Raum die **Heizfläche**: Fußbodenheizung, Heizkörper,
+  beides, andere/Art offen, keine eigene (auch: nur über Nachbarräume mitbeheizt). Ein früheres
+  „ja“ erscheint als „andere / Art offen“, ein früheres „nein“ als „keine eigene“.
+- Vertrag `RAUM_GetStructure` **`contractVersion` 1.3**, rein additiv: je Raum `heatingSurface`
+  (`floor`, `radiator`, `floor_radiator`, `other`, `none`, `""`). `heated` bleibt und folgt daraus.
+
 ## [0.8.1] - 2026-12-05
 
 ### Fixed

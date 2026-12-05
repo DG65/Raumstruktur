@@ -48,8 +48,9 @@ Heuristiken zu bauen.
 ## Angaben je Raum (seit 0.8.0)
 
 Panel „🌡️ Räume: Fühler, Ausrichtung, Raumdaten“: je Raum Temperaturfühler, Feuchtefühler,
-Ausrichtung der Fenster (auch mehrere, z. B. „S, W“ oder „166°“), Fläche, Raumhöhe und beheizt
-ja/nein. Alles freiwillig. „💡 Vorschläge eintragen“ füllt nur leere Felder im offenen Formular:
+Ausrichtung der Fenster (auch mehrere, z. B. „S, W“ oder „166°“), Fläche, Raumhöhe und
+Heizfläche (Fußbodenheizung, Heizkörper, beides, andere, keine eigene – auch für nur mitbeheizte
+Räume). Alles freiwillig. „💡 Vorschläge eintragen“ füllt nur leere Felder im offenen Formular:
 Fühler aus den Variablen der Geräte im Raum (direkt verlinkte zuerst, Raumfühler vor allgemeinem
 Wert; keine Sollwerte, Außen- oder Gerätetemperaturen), Ausrichtung aus Raum- bzw. Ordnernamen
 und Info-Feld. Gespeichert wird erst mit „Übernehmen“, nur in dieser Instanz; am Objektbaum wird
@@ -81,6 +82,7 @@ Rückgabe ist ein **JSON-STRING** (kein PHP-Array) — beim Aufrufer
       "orientationDeg": [180, 270],
       "areaM2": 14.5,
       "heightM": null,
+      "heatingSurface": "floor",
       "heated": true
     }
   ]
@@ -117,7 +119,9 @@ Rückgabe ist ein **JSON-STRING** (kein PHP-Array) — beim Aufrufer
   `temperatureID`/`humidityID` = Variablen-ID, `0` = nicht angegeben oder Variable gibt es nicht
   mehr; `orientationDeg` = Liste der Richtungen, in die die Fenster zeigen, ganze Grad,
   0 = Norden, 90 = Osten, `[]` = nicht angegeben; `areaM2`/`heightM` = Zahl oder `null`;
-  `heated` = `true`, `false` oder `null`. Die Variablen werden nicht auf Aktualität geprüft.
+  `heated` = `true`, `false` oder `null`; seit 1.3 `heatingSurface` = eigene Heizfläche: `floor`,
+  `radiator`, `floor_radiator`, `other` (andere oder Art offen), `none` (keine eigene), `""` (nicht
+  angegeben) – `heated` folgt daraus. Die Variablen werden nicht auf Aktualität geprüft.
 - `structureChangedAt` ändert sich **nur**, wenn sich `levels`/`rooms` inhaltlich seit dem
   letzten Aufruf tatsächlich geändert haben (interner Hash-Vergleich) — Konsumenten können
   diesen einen Wert pollen/vergleichen, statt das komplette JSON zu diffen. Es gibt **keinen**

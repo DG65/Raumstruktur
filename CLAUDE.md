@@ -86,14 +86,15 @@ Seit 0.7.1 steht ganz unten „🧡 Über dieses Modul“ (SUITE.md Formular-Opt
 `ForumHintPanel` im Wortlaut aus Punkt 4 davor wieder einbauen (`ForumHintDismissed` und
 `RAUM_DismissForumHint` sind noch da).
 
-## Angaben je Raum (seit 0.8.0, Vertrag 1.2)
+## Angaben je Raum (seit 0.8.0, Vertrag 1.2; Heizfläche seit 0.8.2, Vertrag 1.3)
 
 Eigenschaft `RoomData` (je Kategorie-ID), Liste im Panel `PanelRaeume`. Regeln: Im Vertrag steht
 nur Gespeichertes, Vorschläge gehen ausschließlich ins offene Formular, Zeilen zu Kategorien, die
 gerade kein Raum sind, bleiben in der Liste (sonst Datenverlust beim „Übernehmen“). Erkennungsregeln
 ohne IPS-Aufrufe in `Raumstruktur/RAUMErkennung.php`; Fühlerkandidaten sind ALLE Variablen der
 Geräte eines Raums, auch wenn nur eine davon verlinkt ist. Prüfstand:
-`php .tools/pruefstand-raumdaten.php`. Als Nächstes geplant (0.9, Vertrag 1.3): Gebäude als Ebene
+`php .tools/pruefstand-raumdaten.php`. `HeatingSurface` ersetzt seit 0.8.2 das frühere `Heated` (Umsetzung beim
+Lesen in `heatingSurface()`, kein Schreiben der Eigenschaft). Als Nächstes geplant (0.9, Vertrag 1.4): Gebäude als Ebene
 in EINER Instanz, Zähler je Gebäude/Etage/Raum (Dietmar 04.12.2026).
 
 ## Zweisprachigkeit (seit 0.7.0)

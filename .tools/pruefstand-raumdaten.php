@@ -74,19 +74,25 @@ $mod = function (array $data = [], array $levels = [101]) {
 $room = function (Raumstruktur $m, int $cid): array { foreach (json_decode($m->GetStructure(), true)['rooms'] as $r) { if ($r['categoryID'] === $cid) { return $r; } } return []; };
 $tree();
 $s = json_decode($mod()->GetStructure(), true);
-check('contractVersion 1.2', $s['contractVersion'] === '1.2');
-check('ohne Angaben: 0, 0, [], null, null, null – nie ein Vorschlag im Vertrag', (function () use ($room, $mod) { $r = $room($mod(), 110); return $r['temperatureID'] === 0 && $r['humidityID'] === 0 && $r['orientationDeg'] === [] && $r['areaM2'] === null && $r['heightM'] === null && $r['heated'] === null && array_key_exists('areaM2', $r); })());
+check('contractVersion 1.3', $s['contractVersion'] === '1.3');
+check('ohne Angaben: 0, 0, [], null, null, null – nie ein Vorschlag im Vertrag', (function () use ($room, $mod) { $r = $room($mod(), 110); return $r['temperatureID'] === 0 && $r['humidityID'] === 0 && $r['orientationDeg'] === [] && $r['areaM2'] === null && $r['heightM'] === null && $r['heated'] === null && $r['heatingSurface'] === '' && array_key_exists('areaM2', $r); })());
 check('bisherige Felder bleiben', !array_diff(['key', 'label', 'level', 'categoryID', 'order', 'roomType', 'number', 'deviceInstanceIDs'], array_keys($room($mod(), 110))));
-$saved = [['CategoryID' => 110, 'TemperatureID' => 211, 'HumidityID' => 212, 'Orientation' => 'S, W', 'Area' => 14.5, 'Height' => 2.5, 'Heated' => 1],
-    ['CategoryID' => 112, 'TemperatureID' => 88888, 'HumidityID' => 200, 'Orientation' => 'oben', 'Area' => 0, 'Height' => -1, 'Heated' => 2]];
+$saved = [['CategoryID' => 110, 'TemperatureID' => 211, 'HumidityID' => 212, 'Orientation' => 'S, W', 'Area' => 14.5, 'Height' => 2.5, 'HeatingSurface' => 1],
+    ['CategoryID' => 112, 'TemperatureID' => 88888, 'HumidityID' => 200, 'Orientation' => 'oben', 'Area' => 0, 'Height' => -1, 'HeatingSurface' => 4]];
 $r = $room($mod($saved), 110);
-check('gespeicherte Angaben stehen im Vertrag', $r['temperatureID'] === 211 && $r['humidityID'] === 212 && $r['orientationDeg'] === [180, 270] && $r['areaM2'] == 14.5 && $r['heightM'] == 2.5 && $r['heated'] === true);
+check('gespeicherte Angaben stehen im Vertrag', $r['temperatureID'] === 211 && $r['humidityID'] === 212 && $r['orientationDeg'] === [180, 270] && $r['areaM2'] == 14.5 && $r['heightM'] == 2.5 && $r['heatingSurface'] === 'floor' && $r['heated'] === true);
 $r = $room($mod($saved), 112);
-check('gelöschte Variable/keine Variable = 0, unverständliche Richtung = [], 0/negativ = null, beheizt nein = false', $r['temperatureID'] === 0 && $r['humidityID'] === 0 && $r['orientationDeg'] === [] && $r['areaM2'] === null && $r['heightM'] === null && $r['heated'] === false);
+check('gelöschte Variable/keine Variable = 0, unverständliche Richtung = [], 0/negativ = null, beheizt nein = false', $r['temperatureID'] === 0 && $r['humidityID'] === 0 && $r['orientationDeg'] === [] && $r['areaM2'] === null && $r['heightM'] === null && $r['heatingSurface'] === 'none' && $r['heated'] === false);
+$rowsOf = function (Raumstruktur $m): array { foreach (json_decode($m->GetConfigurationForm(), true)['elements'] as $el) { foreach ($el['items'] ?? [] as $it) { if (($it['name'] ?? '') === 'RoomData') { return array_column($it['values'], null, 'CategoryID'); } } } return []; };
+$surface = function (array $row) use ($mod, $room): array { $r = $room($mod([['CategoryID' => 110] + $row]), 110); return [$r['heatingSurface'], $r['heated']]; };
+$all = []; foreach ([0, 1, 2, 3, 4, 5, 9] as $n) { $all[] = $surface(['HeatingSurface' => $n]); }
+check('Heizfläche: jede Auswahl hat ihren Vertragswert, unbekannte Zahl = nicht angegeben', $all === [['', null], ['floor', true], ['radiator', true], ['floor_radiator', true], ['none', false], ['other', true], ['', null]], json_encode($all));
+check('Altbestand „Beheizt“: ja = other/true, nein = none/false, keine Angabe bleibt leer', $surface(['Heated' => 1]) === ['other', true] && $surface(['Heated' => 2]) === ['none', false] && $surface(['Heated' => 0]) === ['', null]);
+check('neue Auswahl „keine Angabe“ schlägt einen Altwert', $surface(['HeatingSurface' => 0, 'Heated' => 1]) === ['', null]);
+check('Altbestand erscheint in der Formularliste im neuen Format und ginge beim „Übernehmen“ nicht verloren', (function () use ($mod, $rowsOf) { $v = $rowsOf($mod([['CategoryID' => 110, 'Heated' => 1], ['CategoryID' => 112, 'Heated' => 2]])); return $v[110]['HeatingSurface'] === 5 && $v[112]['HeatingSurface'] === 4 && !array_key_exists('Heated', $v[110]); })());
 check('kaputte Einstellung bricht nichts', (function () use ($mod, $room) { $m = $mod(); $m->props['RoomData'] = 'kein json'; return $room($m, 110)['temperatureID'] === 0; })());
 
 echo "Block 3  Formular und Vorschläge\n";
-$rowsOf = function (Raumstruktur $m): array { foreach (json_decode($m->GetConfigurationForm(), true)['elements'] as $el) { foreach ($el['items'] ?? [] as $it) { if (($it['name'] ?? '') === 'RoomData') { return array_column($it['values'], null, 'CategoryID'); } } } return []; };
 $tree();
 $rows = $rowsOf($mod($saved));
 check('eine Zeile je Raum mit gespeicherten Werten und Kandidatenzahl', count($rows) === 4 && $rows[110]['TemperatureID'] === 211 && $rows[110]['Orientation'] === 'S, W' && $rows[110]['Etage'] === 'Erdgeschoss' && $rows[110]['Hinweis'] === '🌡️ 2 · 💧 1', $rows[110]['Hinweis'] ?? '');
@@ -104,9 +110,9 @@ check('Multisensor mit nur einer verlinkten Variable liefert Temperatur und Feuc
 check('Ausrichtung aus dem Raumnamen, sonst leer', $v[111]['Orientation'] === '180°' && $v[110]['Orientation'] === '' && $v[112]['Orientation'] === '');
 check('Rückmeldung zählt das Eingetragene', $msg === '✅ Eingetragen: 3 Temperatur, 2 Luftfeuchte, 1 Ausrichtung. Bitte prüfen und mit „Übernehmen“ speichern.', $msg);
 check('Vorschlagen speichert nichts selbst', $m->props['RoomData'] === '[]' && $room($m, 110)['temperatureID'] === 0);
-$open = new ArrayIterator([['CategoryID' => 110, 'TemperatureID' => 202, 'HumidityID' => 0, 'Orientation' => 'N', 'Area' => 12, 'Height' => 0, 'Heated' => 2]]);   // IPSList des Knopfs
+$open = new ArrayIterator([['CategoryID' => 110, 'TemperatureID' => 202, 'HumidityID' => 0, 'Orientation' => 'N', 'Area' => 12, 'Height' => 0, 'HeatingSurface' => 2]]);   // IPSList des Knopfs
 [$msg, $v] = $suggest($mod(), $open);
-check('eigene Eingaben der offenen Liste bleiben, nur Leeres wird gefüllt', $v[110]['TemperatureID'] === 202 && $v[110]['HumidityID'] === 212 && $v[110]['Orientation'] === 'N' && $v[110]['Area'] == 12 && $v[110]['Heated'] === 2, json_encode($v[110]));
+check('eigene Eingaben der offenen Liste bleiben, nur Leeres wird gefüllt', $v[110]['TemperatureID'] === 202 && $v[110]['HumidityID'] === 212 && $v[110]['Orientation'] === 'N' && $v[110]['Area'] == 12 && $v[110]['HeatingSurface'] === 2, json_encode($v[110]));
 [$msg, $v2] = $suggest($mod(), json_encode(array_values($v)));
 check('zweiter Lauf findet nichts mehr', str_starts_with($msg, 'ℹ️ Nichts einzutragen'), $msg);
 $tree(); $GLOBALS['OBJ'][101]['info'] = 'Ausrichtung: 200°';
@@ -114,7 +120,7 @@ $tree(); $GLOBALS['OBJ'][101]['info'] = 'Ausrichtung: 200°';
 check('Richtung der Etage (Info-Feld) gilt für Räume ohne eigene Angabe', $v[110]['Orientation'] === '200°' && $v[111]['Orientation'] === '180°');
 $list = null; foreach (json_decode(file_get_contents($MODDIR . '/form.json'), true)['elements'] as $el) { foreach ($el['items'] ?? [] as $it) { if (($it['name'] ?? '') === 'RoomData') { $list = $it; } } }
 $cols = array_column($list['columns'], null, 'name');
-check('Liste: Kategorie-ID unsichtbar mit save:true, Anzeigespalten ohne edit, Eingaben mit edit', ($cols['CategoryID']['save'] ?? false) === true && ($cols['CategoryID']['visible'] ?? true) === false && !isset($cols['Raum']['edit']) && !isset($cols['Hinweis']['edit']) && !array_filter(['TemperatureID', 'HumidityID', 'Orientation', 'Area', 'Height', 'Heated'], fn($n) => !isset($cols[$n]['edit'])));
+check('Liste: Kategorie-ID unsichtbar mit save:true, Anzeigespalten ohne edit, Eingaben mit edit', ($cols['CategoryID']['save'] ?? false) === true && ($cols['CategoryID']['visible'] ?? true) === false && !isset($cols['Raum']['edit']) && !isset($cols['Hinweis']['edit']) && !array_filter(['TemperatureID', 'HumidityID', 'Orientation', 'Area', 'Height', 'HeatingSurface'], fn($n) => !isset($cols[$n]['edit'])));
 check('Fläche und Höhe mit zwei Nachkommastellen', ($cols['Area']['edit']['digits'] ?? 0) === 2 && ($cols['Height']['edit']['digits'] ?? 0) === 2);
 check('Property RoomData ist registriert (Standard „[]“)', (function () { $m = new Raumstruktur(1); $m->Create(); return ($m->props['RoomData'] ?? null) === '[]'; })());
 

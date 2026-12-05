@@ -3,10 +3,14 @@
     {
       "type": "ExpansionPanel",
       "name": "NewsPanel",
-      "caption": "🆕 New in version 0.8.1",
+      "caption": "🆕 New in version 0.8.2",
       "expanded": true,
       "visible": true,
       "items": [
+        {
+          "type": "Label",
+          "caption": "🔥 Changed: instead of “Heated yes/no” you now choose the heating surface of each room (underfloor heating, radiator, both, other, none of its own). Earlier “yes” appears as “other / type not given”, earlier “no” as “none of its own” – please check and save with “Apply”."
+        },
         {
           "type": "Label",
           "caption": "📐 Fixed: the room area now accepts two decimal places."
@@ -231,6 +235,10 @@
         },
         {
           "type": "Label",
+          "caption": "Heating surface: the room’s own heat emitter. “none of its own” also covers rooms that are only warmed by neighbouring rooms, “other / type not given” is for example a stove or an infrared heater."
+        },
+        {
+          "type": "Label",
           "caption": "New rooms and floors appear here after you have saved with “Apply” and opened the form again."
         },
         {
@@ -254,7 +262,7 @@
             {"caption": "Orientation", "name": "Orientation", "width": "120px", "add": "", "edit": {"type": "ValidationTextBox"}},
             {"caption": "Area (m²)", "name": "Area", "width": "100px", "add": 0, "edit": {"type": "NumberSpinner", "digits": 2, "minimum": 0, "maximum": 100000}},
             {"caption": "Height (m)", "name": "Height", "width": "100px", "add": 0, "edit": {"type": "NumberSpinner", "digits": 2, "minimum": 0, "maximum": 100}},
-            {"caption": "Heated", "name": "Heated", "width": "130px", "add": 0, "edit": {"type": "Select", "options": [{"caption": "not specified", "value": 0}, {"caption": "yes", "value": 1}, {"caption": "no", "value": 2}]}},
+            {"caption": "Heating surface", "name": "HeatingSurface", "width": "250px", "add": 0, "edit": {"type": "Select", "options": [{"caption": "not specified", "value": 0}, {"caption": "underfloor heating", "value": 1}, {"caption": "radiator", "value": 2}, {"caption": "underfloor heating and radiator", "value": 3}, {"caption": "none of its own", "value": 4}, {"caption": "other / type not given", "value": 5}]}},
             {"caption": "Candidates", "name": "Hinweis", "width": "auto", "add": ""},
             {"caption": "Category ID", "name": "CategoryID", "width": "0px", "visible": false, "add": 0, "save": true}
           ]

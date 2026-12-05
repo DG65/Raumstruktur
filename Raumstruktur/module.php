@@ -21,7 +21,10 @@ require_once __DIR__ . '/RAUMErkennung.php';
 
 class Raumstruktur extends IPSModule
 {
-    private const CONTRACT_VERSION = '1.2';
+    private const CONTRACT_VERSION = '1.3';
+
+    // Auswahl „Heizfläche“ je Raum (gespeicherte Zahl => Vertragswert "heatingSurface")
+    private const HEATING_SURFACES = [0 => '', 1 => 'floor', 2 => 'radiator', 3 => 'floor_radiator', 4 => 'none', 5 => 'other'];
 
     public function Create()
     {
@@ -47,7 +50,8 @@ class Raumstruktur extends IPSModule
         $this->RegisterPropertyString('GenRooms', '[]');  // [{Label:string, LevelLabel:string}]
 
         // Angaben je Raum (0.8, Vertrag 1.2), vom Nutzer bestätigt:
-        // [{CategoryID, TemperatureID, HumidityID, Orientation, Area, Height, Heated}]
+        // [{CategoryID, TemperatureID, HumidityID, Orientation, Area, Height, HeatingSurface}]
+        // (bis 0.8.1 statt HeatingSurface: Heated 0/1/2, siehe heatingSurface())
         // Property statt Attribut, damit sie beim Entfernen/Neuhinzufügen des
         // Moduls nicht verloren geht.
         $this->RegisterPropertyString('RoomData', '[]');
@@ -103,7 +107,7 @@ class Raumstruktur extends IPSModule
      * aufrufen, niemals is_array() direkt auf das Ergebnis prüfen.
      *
      * {
-     *   "contractVersion": "1.2",
+     *   "contractVersion": "1.3",
      *   "instanceID": 12345,
      *   "structureChangedAt": 1787900000,
      *   "levels": [ {"key":"eg","label":"Erdgeschoss","categoryID":23050,"order":0,"number":null}, ... ],
@@ -111,7 +115,7 @@ class Raumstruktur extends IPSModule
      *                "order":0,"roomType":"kueche","number":"101",
      *                "deviceInstanceIDs":[30131,27898,48294],
      *                "temperatureID":41234,"humidityID":0,"orientationDeg":[180,270],
-     *                "areaM2":14.5,"heightM":null,"heated":true}, ... ]
+     *                "areaM2":14.5,"heightM":null,"heatingSurface":"floor","heated":true}, ... ]
      * }
      *
      * - "levels" ist leer, wenn keine Etagen-Ebene bestätigt wurde — "rooms[].level"
@@ -161,6 +165,12 @@ class Raumstruktur extends IPSModule
      *       ganze Grad, 0 = Norden, 90 = Osten; [] = nicht angegeben
      *     "areaM2"/"heightM": Zahl oder null
      *     "heated": true, false oder null (nicht angegeben)
+     * - Seit contractVersion 1.3 je Raum "heatingSurface" (eigene Heizfläche):
+     *     "floor" Fußbodenheizung, "radiator" Heizkörper, "floor_radiator"
+     *     beides, "other" andere oder Art nicht angegeben, "none" keine eigene
+     *     (unbeheizt oder nur über Nachbarräume mitbeheizt), "" nicht angegeben.
+     *     "heated" folgt daraus: true = eigene Heizfläche, false = "none",
+     *     null = "".
      * - "structureChangedAt" (Unix-Zeitstempel) ändert sich NUR, wenn sich
      *   levels/rooms inhaltlich seit dem letzten Aufruf tatsächlich geändert
      *   haben (Hash-Vergleich intern) — Konsumenten können das als billigen
@@ -1037,7 +1047,7 @@ class Raumstruktur extends IPSModule
     }
 
     // -----------------------------------------------------------------
-    // Angaben je Raum (0.8, Vertrag 1.2): Fühler, Ausrichtung, Raumdaten.
+    // Angaben je Raum (0.8, Vertrag 1.2/1.3): Fühler, Ausrichtung, Raumdaten.
     // Gespeichert wird nur in der eigenen Property RoomData; Vorschläge
     // landen ausschließlich im offenen Formular.
     // -----------------------------------------------------------------
@@ -1064,7 +1074,7 @@ class Raumstruktur extends IPSModule
             $v = (float) ($row[$field] ?? 0);
             return $v > 0 ? round($v, 2) : null;
         };
-        $heated = (int) ($row['Heated'] ?? 0);
+        $surface = $this->heatingSurface($row);
 
         return [
             'temperatureID'  => $variable('TemperatureID'),
@@ -1072,26 +1082,39 @@ class Raumstruktur extends IPSModule
             'orientationDeg' => RAUMErkennung::richtungen((string) ($row['Orientation'] ?? ''))[0],
             'areaM2'         => $measure('Area'),
             'heightM'        => $measure('Height'),
-            'heated'         => $heated === 1 ? true : ($heated === 2 ? false : null),
+            'heatingSurface' => self::HEATING_SURFACES[$surface],
+            'heated'         => $surface === 0 ? null : self::HEATING_SURFACES[$surface] !== 'none',
         ];
+    }
+
+    // Zeilen bis 0.8.1 kannten nur „Beheizt“: ja (1) = Art nicht angegeben,
+    // nein (2) = keine eigene Heizfläche. Mit dem nächsten „Übernehmen“ steht
+    // die Zeile im neuen Format in der Eigenschaft.
+    private function heatingSurface(array $row): int
+    {
+        if (!array_key_exists('HeatingSurface', $row)) {
+            return [1 => 5, 2 => 4][(int) ($row['Heated'] ?? 0)] ?? 0;
+        }
+        $surface = (int) $row['HeatingSurface'];
+        return isset(self::HEATING_SURFACES[$surface]) ? $surface : 0;
     }
 
     private function roomDataFields(array $row): array
     {
         return [
-            'TemperatureID' => (int) ($row['TemperatureID'] ?? 0),
-            'HumidityID'    => (int) ($row['HumidityID'] ?? 0),
-            'Orientation'   => trim((string) ($row['Orientation'] ?? '')),
-            'Area'          => (float) ($row['Area'] ?? 0),
-            'Height'        => (float) ($row['Height'] ?? 0),
-            'Heated'        => (int) ($row['Heated'] ?? 0),
+            'TemperatureID'  => (int) ($row['TemperatureID'] ?? 0),
+            'HumidityID'     => (int) ($row['HumidityID'] ?? 0),
+            'Orientation'    => trim((string) ($row['Orientation'] ?? '')),
+            'Area'           => (float) ($row['Area'] ?? 0),
+            'Height'         => (float) ($row['Height'] ?? 0),
+            'HeatingSurface' => $this->heatingSurface($row),
         ];
     }
 
     private function hasRoomData(array $fields): bool
     {
         return $fields['TemperatureID'] > 0 || $fields['HumidityID'] > 0 || $fields['Orientation'] !== ''
-            || $fields['Area'] > 0 || $fields['Height'] > 0 || $fields['Heated'] > 0;
+            || $fields['Area'] > 0 || $fields['Height'] > 0 || $fields['HeatingSurface'] > 0;
     }
 
     // Zeilen der Formularliste: alle Räume der Struktur, danach gespeicherte

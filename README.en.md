@@ -47,7 +47,8 @@ of building their own heuristics.
 
 Panel “🌡️ Rooms: sensors, orientation, room data”: per room a temperature sensor, a humidity
 sensor, the orientation of the windows (several possible, e.g. “S, W” or “166°”), area, height and
-heated yes/no. Everything is optional. “💡 Fill in suggestions” fills only empty fields in the open
+heating surface (underfloor heating, radiator, both, other, none of its own – also for rooms that are
+only warmed by neighbouring rooms). Everything is optional. “💡 Fill in suggestions” fills only empty fields in the open
 form: sensors from the variables of the devices in the room (directly linked ones first, room
 sensors before generic values; no setpoints, outdoor or appliance temperatures), orientation from
 room or folder names and the info field. It is saved only with “Apply”, only in this instance;
@@ -79,6 +80,7 @@ The return value is a **JSON STRING** (not a PHP array) — the caller uses
       "orientationDeg": [180, 270],
       "areaM2": 14.5,
       "heightM": null,
+      "heatingSurface": "floor",
       "heated": true
     }
   ]
@@ -120,7 +122,8 @@ Since `contractVersion` 1.2 each room carries **only details the user has saved*
 suggestions): `temperatureID`/`humidityID` = variable ID, `0` = not given or the variable no longer
 exists; `orientationDeg` = list of directions the windows face, whole degrees, 0 = north,
 90 = east, `[]` = not given; `areaM2`/`heightM` = number or `null`; `heated` = `true`, `false` or
-`null`. The variables are not checked for freshness.
+`null`; since 1.3 `heatingSurface` = the room’s own heat emitter: `floor`, `radiator`, `floor_radiator`,
+`other` (other or type not given), `none` (none of its own), `""` (not given) – `heated` follows from it. The variables are not checked for freshness.
 
 ## Multiple instances
 
