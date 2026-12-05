@@ -115,6 +115,7 @@ check('Richtung der Etage (Info-Feld) gilt für Räume ohne eigene Angabe', $v[1
 $list = null; foreach (json_decode(file_get_contents($MODDIR . '/form.json'), true)['elements'] as $el) { foreach ($el['items'] ?? [] as $it) { if (($it['name'] ?? '') === 'RoomData') { $list = $it; } } }
 $cols = array_column($list['columns'], null, 'name');
 check('Liste: Kategorie-ID unsichtbar mit save:true, Anzeigespalten ohne edit, Eingaben mit edit', ($cols['CategoryID']['save'] ?? false) === true && ($cols['CategoryID']['visible'] ?? true) === false && !isset($cols['Raum']['edit']) && !isset($cols['Hinweis']['edit']) && !array_filter(['TemperatureID', 'HumidityID', 'Orientation', 'Area', 'Height', 'Heated'], fn($n) => !isset($cols[$n]['edit'])));
+check('Fläche und Höhe mit zwei Nachkommastellen', ($cols['Area']['edit']['digits'] ?? 0) === 2 && ($cols['Height']['edit']['digits'] ?? 0) === 2);
 check('Property RoomData ist registriert (Standard „[]“)', (function () { $m = new Raumstruktur(1); $m->Create(); return ($m->props['RoomData'] ?? null) === '[]'; })());
 
 echo "\n" . ($FAIL === 0 ? "ALLES BESTANDEN ($PASS Prüfungen)\n" : "$FAIL FEHLSCHLÄGE, $PASS bestanden\n");

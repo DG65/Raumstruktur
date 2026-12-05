@@ -3,6 +3,11 @@
 Alle nennenswerten Änderungen an diesem Modul werden hier dokumentiert.
 Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.0.0/).
 
+## [0.8.1] - 2026-12-05
+
+### Fixed
+- Die **Raumfläche** nimmt im Formular **zwei Nachkommastellen** an (vorher eine).
+
 ## [0.8.0] - 2026-12-04
 
 ### Added

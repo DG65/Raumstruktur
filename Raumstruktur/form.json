@@ -3,10 +3,14 @@
     {
       "type": "ExpansionPanel",
       "name": "NewsPanel",
-      "caption": "🆕 New in version 0.8.0",
+      "caption": "🆕 New in version 0.8.1",
       "expanded": true,
       "visible": true,
       "items": [
+        {
+          "type": "Label",
+          "caption": "📐 Fixed: the room area now accepts two decimal places."
+        },
         {
           "type": "Label",
           "caption": "🌡️ New: details per room – temperature and humidity sensor, orientation (several possible), area, height and heated yes/no, in the new section “🌡️ Rooms: sensors, orientation, room data”. “💡 Fill in suggestions” proposes sensors and orientation; only what you save with “Apply” is passed on to other modules."
@@ -248,7 +252,7 @@
             {"caption": "Temperature", "name": "TemperatureID", "width": "220px", "add": 0, "edit": {"type": "SelectVariable"}},
             {"caption": "Humidity", "name": "HumidityID", "width": "220px", "add": 0, "edit": {"type": "SelectVariable"}},
             {"caption": "Orientation", "name": "Orientation", "width": "120px", "add": "", "edit": {"type": "ValidationTextBox"}},
-            {"caption": "Area (m²)", "name": "Area", "width": "100px", "add": 0, "edit": {"type": "NumberSpinner", "digits": 1, "minimum": 0, "maximum": 100000}},
+            {"caption": "Area (m²)", "name": "Area", "width": "100px", "add": 0, "edit": {"type": "NumberSpinner", "digits": 2, "minimum": 0, "maximum": 100000}},
             {"caption": "Height (m)", "name": "Height", "width": "100px", "add": 0, "edit": {"type": "NumberSpinner", "digits": 2, "minimum": 0, "maximum": 100}},
             {"caption": "Heated", "name": "Heated", "width": "130px", "add": 0, "edit": {"type": "Select", "options": [{"caption": "not specified", "value": 0}, {"caption": "yes", "value": 1}, {"caption": "no", "value": 2}]}},
             {"caption": "Candidates", "name": "Hinweis", "width": "auto", "add": ""},
