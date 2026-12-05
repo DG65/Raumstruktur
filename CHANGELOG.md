@@ -3,6 +3,21 @@
 Alle nennenswerten Änderungen an diesem Modul werden hier dokumentiert.
 Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.0.0/).
 
+## [0.9.0] - 2026-12-05
+
+### Added
+- Panel **„🔥 Räume: Thermostate und weitere Fühler“**: gefundene Thermostate und zusätzliche
+  Temperatur-/Feuchtefühler je Raum zum Ankreuzen, dazu eigene Zuordnungen für Geräte, die nicht
+  im Raum verlinkt sind. Fehlende Geräte werden gemeldet. Anregung aus dem HeishaMon-Modul.
+- Vertrag `RAUM_GetStructure` **`contractVersion` 1.5**, rein additiv je Raum:
+  `thermostatInstanceIDs`, `temperatureIDs`, `humidityIDs`, `outdoorTemperatureIDs`,
+  `outdoorHumidityIDs`. `temperatureID`/`humidityID` nennen weiter den führenden Fühler (ohne
+  eigenen führenden Fühler den ersten weiteren).
+
+### Changed
+- Die Spalte „Ausrichtung“ heißt **„Fensterrichtung(en)“**, mit Erklärung zu mehreren Richtungen,
+  Räumen ohne Fenster und Außenbereichen.
+
 ## [0.8.3] - 2026-12-05
 
 ### Added

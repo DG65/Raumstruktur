@@ -45,7 +45,7 @@ of building their own heuristics.
 
 ## Details per room (since 0.8.0)
 
-Panel “🌡️ Rooms: sensors, orientation, room data”: per room a temperature sensor, a humidity
+Panel “🌡️ Rooms: sensors, window direction, room data”: per room a temperature sensor, a humidity
 sensor, the orientation of the windows (several possible, e.g. “S, W” or “166°”), area, height and
 heating surface (underfloor heating, radiator, both, other, none of its own – also for rooms that are
 only warmed by neighbouring rooms). Balconies, terraces, carports or gardens are marked as **outdoor
@@ -55,6 +55,15 @@ form: sensors from the variables of the devices in the room (directly linked one
 sensors before generic values; no setpoints or appliance temperatures; outdoor sensors only in outdoor areas), orientation from
 room or folder names and the info field. It is saved only with “Apply”, only in this instance;
 nothing in the object tree is changed. Suggestions are guesses and need checking.
+
+## Thermostats and further sensors (since 0.9.0)
+
+Panel “🔥 Rooms: thermostats and further sensors”: tick the thermostats or room controllers and the
+additional temperature/humidity sensors found in your rooms; add devices that are not linked in a room
+as own assignments. It only assigns – no device is switched or set. Contract since 1.5 per room:
+`thermostatInstanceIDs` (always empty outdoors), `temperatureIDs` and `humidityIDs` (leading sensor
+first; `temperatureID`/`humidityID` = first entry or `0`), `outdoorTemperatureIDs`/`outdoorHumidityIDs`
+for outdoor areas.
 
 ## Contract `RAUM_GetStructure($id): string`
 
@@ -86,7 +95,12 @@ The return value is a **JSON STRING** (not a PHP array) — the caller uses
       "heated": true,
       "outdoor": false,
       "outdoorTemperatureID": 0,
-      "outdoorHumidityID": 0
+      "outdoorHumidityID": 0,
+      "thermostatInstanceIDs": [55157],
+      "temperatureIDs": [41234],
+      "humidityIDs": [],
+      "outdoorTemperatureIDs": [],
+      "outdoorHumidityIDs": []
     }
   ]
 }

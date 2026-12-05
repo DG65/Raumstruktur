@@ -30,9 +30,9 @@ function mkcat(int $id, string $name, int $parent = 0, string $ident = '', int $
     $GLOBALS['OBJ'][$id] = ['type' => OBJECTTYPE_CATEGORY, 'name' => $name, 'parent' => $parent, 'ident' => $ident, 'pos' => $pos];
 }
 
-function mkinst(int $id, string $name, int $parent): void
+function mkinst(int $id, string $name, int $parent, string $module = ''): void
 {
-    $GLOBALS['OBJ'][$id] = ['type' => OBJECTTYPE_INSTANCE, 'name' => $name, 'parent' => $parent, 'ident' => '', 'pos' => 0];
+    $GLOBALS['OBJ'][$id] = ['type' => OBJECTTYPE_INSTANCE, 'name' => $name, 'parent' => $parent, 'ident' => '', 'pos' => 0, 'module' => $module];
 }
 function mkvar(int $id, string $name, int $parent, int $vartype = 2, string $profile = ''): void
 {
@@ -109,6 +109,8 @@ function IPS_GetVariable($id)
     return ['VariableType' => $o['vartype'], 'VariableProfile' => $o['profile'], 'VariableCustomProfile' => ''];
 }
 function IPS_GetInstanceListByModuleID($g) { return []; }
+function IPS_GetInstance($id) { return ['ModuleInfo' => ['ModuleName' => $GLOBALS['OBJ'][(int) $id]['module'] ?? '']]; }
+function GetValueFormatted($id) { return $GLOBALS['OBJ'][(int) $id]['value'] ?? ''; }
 function IPS_GetObjectIDByIdent($i, $p) { return false; }
 
 /**

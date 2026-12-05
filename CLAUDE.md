@@ -96,8 +96,12 @@ Geräte eines Raums, auch wenn nur eine davon verlinkt ist. Prüfstand:
 `php .tools/pruefstand-raumdaten.php`. `HeatingSurface` ersetzt seit 0.8.2 das frühere `Heated` (Umsetzung beim
 Lesen in `heatingSurface()`, kein Schreiben der Eigenschaft). Außenbereiche (`Zone` 2) liefern nie
 `temperatureID`/`humidityID`, sondern `outdoor…ID` – so hält auch ein alter Konsument keinen
-Außenwert für Raumluft. Als Nächstes geplant (0.9, Vertrag 1.5): Gebäude als Ebene
-in EINER Instanz, Zähler je Gebäude/Etage/Raum (Dietmar 04.12.2026).
+Außenwert für Raumluft. Seit 0.9.0 (Vertrag 1.5) Panel `PanelThermostate`:
+angekreuzte Fundstellen in `RoomDevices` (Zeilen werden nur beim Öffnen eingesetzt, kein
+`UpdateFormField` auf diese Listen), eigene Zuordnungen in `RoomManual` (add/delete, lädt normal aus
+der Einstellung). Thermostat-Erkennung: `RAUMErkennung::istThermostat()`. Als Nächstes geplant
+(0.10, Vertrag 1.6): Gebäude als Ebene in EINER Instanz, Zähler je Gebäude/Etage/Raum
+(Dietmar 04./05.12.2026).
 
 ## Zweisprachigkeit (seit 0.7.0)
 

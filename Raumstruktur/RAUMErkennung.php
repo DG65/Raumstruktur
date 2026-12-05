@@ -28,6 +28,36 @@ class RAUMErkennung
 
     private const FEUCHTE = '/(luftfeucht|feuchte|humidity)/iu';
 
+    // Keine Raumthermostate trotz Sollwert: Haushaltsgeräte, Klimaanlage,
+    // Wärmepumpe/Warmwasser, Technik und reine Anzeige-Instanzen
+    private const KEIN_THERMOSTAT = '/(k(ü|ue)hlschrank|gefrier|fridge|freezer|backofen|\boven\b|herd|trockner|dryer|waschmaschine|washer|geschirr|dishwasher|wasserbett|waterbed|aquarium|teich|pond|sauna|klimaanlage|air ?cond|aircon|midea|w(ä|ae)rmepumpe|heat ?pump|heishamon|\bwp\b|warmwasser|boiler|pufferspeicher|wallbox|inverter|wechselrichter|batterie|battery|tile\b|kachel|konfigurator|configurator|dummy)/iu';
+
+    private const THERMOSTAT = '/(thermostat|\btrv\b|heating ?control|heizungsregler|heizk(ö|oe)rperregler)/iu';
+
+    /**
+     * Raumthermostat bzw. Raumregler: am Namen (Instanz oder Modul) erkennbar
+     * oder an einer Soll-Temperatur.
+     *
+     * @param array<int, array{0:string, 1:string}> $variablen [Name, Profil] der Instanz
+     */
+    public static function istThermostat(string $name, string $modul, array $variablen): bool
+    {
+        $beides = $name . ' ' . $modul;
+        if (preg_match(self::KEIN_THERMOSTAT, $beides)) {
+            return false;
+        }
+        if (preg_match(self::THERMOSTAT, $beides)) {
+            return true;
+        }
+        foreach ($variablen as [$variable, $profil]) {
+            if (preg_match('/(soll|ziel|set ?point|target)/iu', $variable)
+                && (preg_match('/(temp|heiz|heat)/iu', $variable) || stripos($profil, 'temperature') !== false)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     private static function aussenwert(string $name, string $geraet): bool
     {
         return preg_match(self::AUSSENWERT, $name) || preg_match(self::AUSSENGERAET, $name . ' ' . $geraet);

@@ -74,7 +74,7 @@ $mod = function (array $data = [], array $levels = [101]) {
 $room = function (Raumstruktur $m, int $cid): array { foreach (json_decode($m->GetStructure(), true)['rooms'] as $r) { if ($r['categoryID'] === $cid) { return $r; } } return []; };
 $tree();
 $s = json_decode($mod()->GetStructure(), true);
-check('contractVersion 1.4', $s['contractVersion'] === '1.4');
+check('contractVersion 1.5', $s['contractVersion'] === '1.5');
 check('ohne Angaben: 0, 0, [], null, null, null – nie ein Vorschlag im Vertrag', (function () use ($room, $mod) { $r = $room($mod(), 110); return $r['temperatureID'] === 0 && $r['humidityID'] === 0 && $r['orientationDeg'] === [] && $r['areaM2'] === null && $r['heightM'] === null && $r['heated'] === null && $r['heatingSurface'] === '' && $r['outdoor'] === null && $r['outdoorTemperatureID'] === 0 && $r['outdoorHumidityID'] === 0 && array_key_exists('areaM2', $r); })());
 check('bisherige Felder bleiben', !array_diff(['key', 'label', 'level', 'categoryID', 'order', 'roomType', 'number', 'deviceInstanceIDs'], array_keys($room($mod(), 110))));
 $saved = [['CategoryID' => 110, 'TemperatureID' => 211, 'HumidityID' => 212, 'Orientation' => 'S, W', 'Area' => 14.5, 'Height' => 2.5, 'HeatingSurface' => 1],
@@ -96,7 +96,7 @@ echo "Block 3  Formular und Vorschläge\n";
 $tree();
 $rows = $rowsOf($mod($saved));
 check('eine Zeile je Raum mit gespeicherten Werten und Kandidatenzahl', count($rows) === 4 && $rows[110]['TemperatureID'] === 211 && $rows[110]['Orientation'] === 'S, W' && $rows[110]['Etage'] === 'Erdgeschoss' && $rows[110]['Hinweis'] === '🌡️ 2 · 💧 1', $rows[110]['Hinweis'] ?? '');
-check('Hinweise: Richtung nicht verstanden, Variable fehlt', str_contains($rows[112]['Hinweis'], 'Ausrichtung nicht verstanden: oben') && str_contains($rows[112]['Hinweis'], 'gewählte Variable gibt es nicht mehr'), $rows[112]['Hinweis']);
+check('Hinweise: Richtung nicht verstanden, Variable fehlt', str_contains($rows[112]['Hinweis'], 'Fensterrichtung nicht verstanden: oben') && str_contains($rows[112]['Hinweis'], 'gewählte Variable gibt es nicht mehr'), $rows[112]['Hinweis']);
 $kept = $rowsOf($mod($saved, []));   // Etagen-Häkchen entfernt: „Erdgeschoss“ ist der Raum, Küche und Flur keiner
 check('Angaben zu Kategorien, die gerade kein Raum sind, bleiben in der Liste (gehen beim Übernehmen nicht verloren)', isset($kept[110], $kept[112]) && str_contains($kept[110]['Raum'], 'nicht in der aktuellen Struktur') && $kept[110]['TemperatureID'] === 211);
 check('gelöschte Kategorie fällt heraus', !isset($rowsOf($mod([['CategoryID' => 77777, 'Area' => 5]]))[77777]));
@@ -108,7 +108,7 @@ check('Küche: Raumfühler vor Heizkörperthermostat, nie Sollwert oder Kühlsch
 check('Büro: direkt verlinkte Variable gewinnt, Textvariablen zählen nicht', $v[111]['TemperatureID'] === 311 && $v[111]['Hinweis'] === '🌡️ 2 · 💧 0', json_encode($v[111]));
 check('Multisensor mit nur einer verlinkten Variable liefert Temperatur und Feuchte, der Fühler im Wasserbett nicht', $v[113]['TemperatureID'] === 402 && $v[113]['HumidityID'] === 403 && $v[113]['Hinweis'] === '🌡️ 1 · 💧 1', json_encode($v[113]));
 check('Ausrichtung aus dem Raumnamen, sonst leer', $v[111]['Orientation'] === '180°' && $v[110]['Orientation'] === '' && $v[112]['Orientation'] === '');
-check('Rückmeldung zählt das Eingetragene', $msg === '✅ Eingetragen: 0 Außenbereich(e), 3 Temperatur, 2 Luftfeuchte, 1 Ausrichtung. Bitte prüfen und mit „Übernehmen“ speichern.', $msg);
+check('Rückmeldung zählt das Eingetragene', $msg === '✅ Eingetragen: 0 Außenbereich(e), 3 Temperatur, 2 Luftfeuchte, 1 Fensterrichtung(en). Bitte prüfen und mit „Übernehmen“ speichern.', $msg);
 check('Vorschlagen speichert nichts selbst', $m->props['RoomData'] === '[]' && $room($m, 110)['temperatureID'] === 0);
 $open = new ArrayIterator([['CategoryID' => 110, 'TemperatureID' => 202, 'HumidityID' => 0, 'Orientation' => 'N', 'Area' => 12, 'Height' => 0, 'HeatingSurface' => 2]]);   // IPSList des Knopfs
 [$msg, $v] = $suggest($mod(), $open);
@@ -143,6 +143,39 @@ $garden(); [$msg, $v] = $suggest($mod(), '[]');
 check('Vorschlag: Balkon wird Außenbereich und bekommt seinen Außenfühler, andere bleiben ohne Angabe', $v[114]['Zone'] === 2 && $v[114]['TemperatureID'] === 501 && $v[114]['HumidityID'] === 502 && $v[114]['Hinweis'] === '🌡️ 1 · 💧 1' && $v[110]['Zone'] === 0 && str_starts_with($msg, '✅ Eingetragen: 1 Außenbereich(e),'), $msg . json_encode($v[114]));
 $garden(); [$msg, $v] = $suggest($mod(), [['CategoryID' => 114, 'Zone' => 1]]);
 check('eigene Wahl „Innenraum“ bleibt, dann auch kein Außenfühler', $v[114]['Zone'] === 1 && $v[114]['TemperatureID'] === 0, json_encode($v[114]));
+
+echo "Block 5  Thermostate und weitere Fühler\n";
+$th = fn(string $n, string $mo = '', array $v = []) => RAUMErkennung::istThermostat($n, $mo, $v);
+check('Thermostat am Namen/Modul oder an der Soll-Temperatur', $th('Thermostat WC', 'CometWiFiThermostat') && $th('TRV Windfang', 'Matter Composite Device') && $th('Heating Control Bad', 'Heating Control') && $th('Bad', 'X', [['Soll-Temperatur', '']]) && $th('Bad', 'X', [['Target', '~Temperature.Room']]) && $th('Bad', 'X', [['Heating Setpoint', '']]));
+$falsch = array_filter([['Backofen', 'MieleAtHomeDevice'], ['Klimaanlage', 'MideaAir'], ['WP/main/Room_Thermostat_Temp', 'MQTT Server Device'], ['Wohnen', 'CometWiFiRoomTile'], ['Thermostate', 'Dummy Module']], fn($x) => $th($x[0], $x[1], [['Soll-Temperatur', '~Temperature']]));
+check('Haushaltsgerät, Klimaanlage, Wärmepumpe, Kachel, Dummy sind kein Raumthermostat', !$falsch, json_encode(array_values($falsch)));
+check('Lichtschalter mit „Sollwert Helligkeit“ ist kein Thermostat', !$th('Dimmer', 'Z-Wave Module', [['Sollwert Helligkeit', '~Intensity.100']]));
+$heat = function () use ($tree) { $tree(); mkinst(600, 'Thermostat Küche', 110, 'CometWiFiThermostat'); mkvar(601, 'Solltemperatur', 600, 2, '~Temperature'); mkinst(610, 'TRV extern', 300, 'Matter'); mkcat(120, 'Balkon', 101); mkinst(620, 'Thermostat Balkon', 120); $GLOBALS['OBJ'][212]['value'] = '41 %'; };
+$full = function (array $props) use ($mod): Raumstruktur { $m = $mod($props['data'] ?? []); $m->props['RoomDevices'] = json_encode($props['found'] ?? []); $m->props['RoomManual'] = json_encode($props['own'] ?? []); return $m; };
+$list = function (Raumstruktur $m, string $name): array { $find = function (array $els) use (&$find, $name) { foreach ($els as $e) { if (($e['name'] ?? '') === $name) { return $e; } if (isset($e['items']) && ($x = $find($e['items'])) !== null) { return $x; } } return null; }; return $find(json_decode($m->GetConfigurationForm(), true)['elements']); };
+$heat(); $r = $room($full([]), 110);
+check('ohne Bestätigung alle Listen leer, auch wenn Thermostate im Raum sind', $r['thermostatInstanceIDs'] === [] && $r['temperatureIDs'] === [] && $r['humidityIDs'] === [] && $r['outdoorTemperatureIDs'] === [] && $r['outdoorHumidityIDs'] === []);
+$rows = array_values(array_filter($list($full([]), 'RoomDevices')['values'], fn($x) => $x['CategoryID'] === 110));
+$keys = array_map(fn($x) => $x['Kind'] . ':' . $x['ObjectID'], $rows);
+check('Fundliste: Thermostate zuerst, dann Fühler; nichts angekreuzt; Wert als Hinweis', in_array('3:600', $keys, true) && in_array('3:200', $keys, true) && in_array('1:211', $keys, true) && !in_array('3:210', $keys, true) && !in_array('3:220', $keys, true) && !array_filter($rows, fn($x) => $x['Use']) && array_column($rows, 'Hinweis', 'ObjectID')[212] === '41 %', json_encode($keys));
+$props = ['data' => [['CategoryID' => 110, 'TemperatureID' => 211]], 'found' => [['CategoryID' => 110, 'Kind' => 3, 'ObjectID' => 600, 'Use' => true], ['CategoryID' => 110, 'Kind' => 1, 'ObjectID' => 202, 'Use' => true], ['CategoryID' => 110, 'Kind' => 3, 'ObjectID' => 200, 'Use' => false]],
+    'own' => [['CategoryID' => 110, 'ThermostatID' => 610, 'TemperatureID' => 211, 'HumidityID' => 212], ['CategoryID' => 110, 'ThermostatID' => 600, 'TemperatureID' => 0, 'HumidityID' => 0]]];
+$heat(); $r = $room($full($props), 110);
+check('Angekreuztes und Eigenes im Vertrag, führender Fühler zuerst, ohne Doppelte', $r['thermostatInstanceIDs'] === [600, 610] && $r['temperatureIDs'] === [211, 202] && $r['temperatureID'] === 211 && $r['humidityIDs'] === [212] && $r['humidityID'] === 212, json_encode($r));
+$l = $list($full($props), 'RoomDevices'); $v = array_filter($l['values'], fn($x) => $x['CategoryID'] === 110 && $x['Use']);
+check('Haken bleiben in der Liste', count($v) === 2 && !array_filter($v, fn($x) => $x['ObjectID'] === 200));
+$heat(); unset($GLOBALS['OBJ'][600], $GLOBALS['OBJ'][601]);
+$m = $full($props); $r = $room($m, 110); $v = array_column(array_filter($list($m, 'RoomDevices')['values'], fn($x) => $x['Use']), null, 'ObjectID'); $note = $list($m, 'RoomDeviceNote');
+check('gelöschtes Gerät: nicht im Vertrag, in der Liste benannt, Warnung sichtbar', $r['thermostatInstanceIDs'] === [610] && $v[600]['Hinweis'] === '⚠️ gibt es nicht mehr' && ($note['visible'] ?? false) === true && str_starts_with($note['caption'], '⚠️ 2 zugeordnete'), json_encode([$v[600] ?? null, $note]));
+$heat(); $r = $room($full(['data' => [['CategoryID' => 120, 'Zone' => 2]], 'own' => [['CategoryID' => 120, 'ThermostatID' => 620, 'TemperatureID' => 202, 'HumidityID' => 0]]]), 120);
+check('Außenbereich: keine Thermostate, Fühler nur in den Außenlisten', $r['thermostatInstanceIDs'] === [] && $r['temperatureIDs'] === [] && $r['outdoorTemperatureIDs'] === [202] && $r['outdoorTemperatureID'] === 202 && $r['temperatureID'] === 0, json_encode($r));
+$heat(); $m = $full(['own' => [['CategoryID' => 0, 'ThermostatID' => 610]]]);
+check('Zuordnung ohne Raum wird gemeldet', str_contains($list($m, 'RoomDeviceNote')['caption'], 'ohne Raum'));
+$cm = $list($full([]), 'RoomManual'); $opt = $cm['columns'][0]['edit']['options'];
+check('eigene Zuordnungen: Raumauswahl mit Etage, Liste lädt aus der Einstellung', $opt[0]['value'] === 0 && in_array(['caption' => 'Erdgeschoss › Küche', 'value' => 110], $opt, true) && !isset($cm['values']) && !isset($cm['loadValuesFromConfiguration']), json_encode($opt));
+$cd = array_column($list($full([]), 'RoomDevices')['columns'], null, 'name');
+check('Fundliste: Kennungen unsichtbar mit save:true', !array_filter(['CategoryID', 'Kind', 'ObjectID'], fn($n) => ($cd[$n]['save'] ?? false) !== true || ($cd[$n]['visible'] ?? true) !== false) && isset($cd['Use']['edit']));
+check('Eigenschaften registriert', (function () { $m = new Raumstruktur(1); $m->Create(); return ($m->props['RoomDevices'] ?? null) === '[]' && ($m->props['RoomManual'] ?? null) === '[]'; })());
 
 echo "\n" . ($FAIL === 0 ? "ALLES BESTANDEN ($PASS Prüfungen)\n" : "$FAIL FEHLSCHLÄGE, $PASS bestanden\n");
 exit($FAIL === 0 ? 0 : 1);

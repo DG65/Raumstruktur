@@ -3,10 +3,14 @@
     {
       "type": "ExpansionPanel",
       "name": "NewsPanel",
-      "caption": "🆕 New in version 0.8.3",
+      "caption": "🆕 New in version 0.9.0",
       "expanded": true,
       "visible": true,
       "items": [
+        {
+          "type": "Label",
+          "caption": "🔥 New: thermostats and several sensors per room, in the new section “🔥 Rooms: thermostats and further sensors”. The column “Orientation” is now called “Window direction(s)” – several directions are possible."
+        },
         {
           "type": "Label",
           "caption": "🌳 New: balconies, terraces, carports and gardens can be marked as “outdoor area” (column “Indoor/outdoor”). “💡 Fill in suggestions” recognizes them by name – please check and save with “Apply”."
@@ -21,7 +25,7 @@
         },
         {
           "type": "Label",
-          "caption": "🌡️ New: details per room – temperature and humidity sensor, orientation (several possible), area, height and heated yes/no, in the new section “🌡️ Rooms: sensors, orientation, room data”. “💡 Fill in suggestions” proposes sensors and orientation; only what you save with “Apply” is passed on to other modules."
+          "caption": "🌡️ New: details per room – temperature and humidity sensor, orientation (several possible), area, height and heated yes/no, in the new section “🌡️ Rooms: sensors, window direction, room data”. “💡 Fill in suggestions” proposes sensors and orientation; only what you save with “Apply” is passed on to other modules."
         },
         {
           "type": "Label",
@@ -222,7 +226,7 @@
     {
       "type": "ExpansionPanel",
       "name": "PanelRaeume",
-      "caption": "🌡️ Rooms: sensors, orientation, room data",
+      "caption": "🌡️ Rooms: sensors, window direction, room data",
       "expanded": false,
       "items": [
         {
@@ -235,7 +239,7 @@
         },
         {
           "type": "Label",
-          "caption": "Orientation: where the windows of the room face. Several are possible, for example “S, W”, “SE/SW” or “166°” (0 = north, 90 = east). Area and height 0 mean “not specified”."
+          "caption": "Window direction(s): where the windows of the room face. If windows face different directions, list them all, for example “S, W” (also “SE/SW” or “166°”; 0 = north, 90 = east). Leave empty for rooms without windows; for outdoor areas it is the side of the building they lie on. Area and height 0 mean “not specified”."
         },
         {
           "type": "Label",
@@ -268,12 +272,158 @@
             {"caption": "Indoor/outdoor", "name": "Zone", "width": "130px", "add": 0, "edit": {"type": "Select", "options": [{"caption": "not specified", "value": 0}, {"caption": "indoor", "value": 1}, {"caption": "outdoor area", "value": 2}]}},
             {"caption": "Temperature", "name": "TemperatureID", "width": "220px", "add": 0, "edit": {"type": "SelectVariable"}},
             {"caption": "Humidity", "name": "HumidityID", "width": "220px", "add": 0, "edit": {"type": "SelectVariable"}},
-            {"caption": "Orientation", "name": "Orientation", "width": "120px", "add": "", "edit": {"type": "ValidationTextBox"}},
+            {"caption": "Window direction(s)", "name": "Orientation", "width": "170px", "add": "", "edit": {"type": "ValidationTextBox"}},
             {"caption": "Area (m²)", "name": "Area", "width": "100px", "add": 0, "edit": {"type": "NumberSpinner", "digits": 2, "minimum": 0, "maximum": 100000}},
             {"caption": "Height (m)", "name": "Height", "width": "100px", "add": 0, "edit": {"type": "NumberSpinner", "digits": 2, "minimum": 0, "maximum": 100}},
             {"caption": "Heating surface", "name": "HeatingSurface", "width": "250px", "add": 0, "edit": {"type": "Select", "options": [{"caption": "not specified", "value": 0}, {"caption": "underfloor heating", "value": 1}, {"caption": "radiator", "value": 2}, {"caption": "underfloor heating and radiator", "value": 3}, {"caption": "none of its own", "value": 4}, {"caption": "other / type not given", "value": 5}]}},
             {"caption": "Candidates", "name": "Hinweis", "width": "auto", "add": ""},
             {"caption": "Category ID", "name": "CategoryID", "width": "0px", "visible": false, "add": 0, "save": true}
+          ]
+        }
+      ]
+    },
+    {
+      "type": "ExpansionPanel",
+      "name": "PanelThermostate",
+      "caption": "🔥 Rooms: thermostats and further sensors",
+      "expanded": false,
+      "items": [
+        {
+          "type": "Label",
+          "caption": "Assign thermostats and, if a room has several sensors, further temperature and humidity sensors. The leading sensor of a room stays the one in the section above. Only ticked or added entries are passed on to other modules, after “Apply”. Nothing in your object tree is changed, and no device is switched or set."
+        },
+        {
+          "type": "Label",
+          "name": "RoomDeviceNote",
+          "caption": "",
+          "visible": false
+        },
+        {
+          "type": "Label",
+          "caption": "Found in your rooms – tick “Use” for what applies:"
+        },
+        {
+          "type": "List",
+          "name": "RoomDevices",
+          "caption": "Found",
+          "rowCount": 8,
+          "add": false,
+          "delete": false,
+          "loadValuesFromConfiguration": false,
+          "columns": [
+            {
+              "caption": "Room",
+              "name": "Raum",
+              "width": "230px",
+              "add": ""
+            },
+            {
+              "caption": "Type",
+              "name": "Art",
+              "width": "150px",
+              "add": ""
+            },
+            {
+              "caption": "Device or variable",
+              "name": "Geraet",
+              "width": "auto",
+              "add": ""
+            },
+            {
+              "caption": "Use",
+              "name": "Use",
+              "width": "90px",
+              "add": false,
+              "edit": {
+                "type": "CheckBox"
+              }
+            },
+            {
+              "caption": "Value or note",
+              "name": "Hinweis",
+              "width": "210px",
+              "add": ""
+            },
+            {
+              "caption": "Category ID",
+              "name": "CategoryID",
+              "width": "0px",
+              "visible": false,
+              "add": 0,
+              "save": true
+            },
+            {
+              "caption": "Kind",
+              "name": "Kind",
+              "width": "0px",
+              "visible": false,
+              "add": 0,
+              "save": true
+            },
+            {
+              "caption": "Object ID",
+              "name": "ObjectID",
+              "width": "0px",
+              "visible": false,
+              "add": 0,
+              "save": true
+            }
+          ]
+        },
+        {
+          "type": "Label",
+          "caption": "Not in the list (for example because the device is not linked in the room)? Add it here yourself:"
+        },
+        {
+          "type": "List",
+          "name": "RoomManual",
+          "caption": "Own assignments",
+          "rowCount": 5,
+          "add": true,
+          "delete": true,
+          "columns": [
+            {
+              "caption": "Room",
+              "name": "CategoryID",
+              "width": "250px",
+              "add": 0,
+              "edit": {
+                "type": "Select",
+                "options": [
+                  {
+                    "caption": "– choose a room –",
+                    "value": 0
+                  }
+                ]
+              }
+            },
+            {
+              "caption": "Thermostat",
+              "name": "ThermostatID",
+              "width": "auto",
+              "add": 0,
+              "edit": {
+                "type": "SelectInstance"
+              }
+            },
+            {
+              "caption": "Temperature sensor",
+              "name": "TemperatureID",
+              "width": "230px",
+              "add": 0,
+              "edit": {
+                "type": "SelectVariable"
+              }
+            },
+            {
+              "caption": "Humidity sensor",
+              "name": "HumidityID",
+              "width": "230px",
+              "add": 0,
+              "edit": {
+                "type": "SelectVariable"
+              }
+            }
           ]
         }
       ]

@@ -47,8 +47,8 @@ Heuristiken zu bauen.
 
 ## Angaben je Raum (seit 0.8.0)
 
-Panel „🌡️ Räume: Fühler, Ausrichtung, Raumdaten“: je Raum Temperaturfühler, Feuchtefühler,
-Ausrichtung der Fenster (auch mehrere, z. B. „S, W“ oder „166°“), Fläche, Raumhöhe und
+Panel „🌡️ Räume: Fühler, Fensterrichtung, Raumdaten“: je Raum Temperaturfühler, Feuchtefühler,
+Fensterrichtung (auch mehrere, z. B. „S, W“ oder „166°“), Fläche, Raumhöhe und
 Heizfläche (Fußbodenheizung, Heizkörper, beides, andere, keine eigene – auch für nur mitbeheizte
 Räume). Balkon, Terrasse, Carport oder Garten werden in der Spalte „Bereich“ als **Außenbereich**
 gekennzeichnet: Ihre Fühler gehen als Außenwerte weiter, Heizfläche und Höhe entfallen.
@@ -58,6 +58,15 @@ Fühler aus den Variablen der Geräte im Raum (direkt verlinkte zuerst, Raumfüh
 Wert; keine Sollwerte oder Gerätetemperaturen; Außenfühler nur in Außenbereichen), Ausrichtung aus Raum- bzw. Ordnernamen
 und Info-Feld. Gespeichert wird erst mit „Übernehmen“, nur in dieser Instanz; am Objektbaum wird
 nichts geändert. Vorschläge sind Schätzungen und gehören geprüft.
+
+## Thermostate und weitere Fühler (seit 0.9.0)
+
+Panel „🔥 Räume: Thermostate und weitere Fühler“: In den Räumen gefundene Thermostate bzw.
+Raumregler und zusätzliche Temperatur-/Feuchtefühler kreuzt man an; was nicht im Raum verlinkt ist,
+fügt man als eigene Zuordnung hinzu. Es wird nur zugeordnet – kein Gerät wird geschaltet oder
+verstellt. Vertrag seit 1.5 je Raum: `thermostatInstanceIDs` (außen immer leer), `temperatureIDs`
+und `humidityIDs` (führender Fühler zuerst; `temperatureID`/`humidityID` = erster Eintrag oder `0`),
+`outdoorTemperatureIDs`/`outdoorHumidityIDs` für Außenbereiche.
 
 ## Vertrag `RAUM_GetStructure($id): string`
 
@@ -89,7 +98,12 @@ Rückgabe ist ein **JSON-STRING** (kein PHP-Array) — beim Aufrufer
       "heated": true,
       "outdoor": false,
       "outdoorTemperatureID": 0,
-      "outdoorHumidityID": 0
+      "outdoorHumidityID": 0,
+      "thermostatInstanceIDs": [55157],
+      "temperatureIDs": [41234],
+      "humidityIDs": [],
+      "outdoorTemperatureIDs": [],
+      "outdoorHumidityIDs": []
     }
   ]
 }
