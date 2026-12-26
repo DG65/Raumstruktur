@@ -3,6 +3,21 @@
 Alle nennenswerten Änderungen an diesem Modul werden hier dokumentiert.
 Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.0.0/).
 
+## [0.10.0] - 2026-12-26
+
+### Added
+- Panel **„🗂️ Inventur: Raum und Gewerk je Gerät“**: listet jedes Gerät mit vorgeschlagenem Raum und
+  Gewerk, mit Grund des Vorschlags und bisherigem Ort. Du bestätigst einzeln oder alle Vorschläge auf
+  einmal; Änderungen werden sofort gespeichert. Datenpunkte (MQTT, Modbus-Adressen), Kacheln und
+  Hilfsinstanzen stehen nicht in der Liste, werden aber gezählt. Funktioniert auch auf einem System
+  ohne angelegte Räume. Im Objektbaum wird nichts geändert.
+- Neue Funktionen `RAUM_SetInventoryAssignment`, `RAUM_ConfirmInventorySuggestions`,
+  `RAUM_ResetInventoryAssignments`.
+
+### Fixed
+- Auch die Fenster „Listenelement bearbeiten“ der Namensprüfung und von „Formular: Aufbau“ nennen
+  jetzt den Eintrag.
+
 ## [0.9.1] - 2026-12-26
 
 ### Fixed

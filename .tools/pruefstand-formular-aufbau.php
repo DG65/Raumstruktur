@@ -58,8 +58,8 @@ check('frei stehende Felder (Wurzelkategorie, Etagen, Einlesen) bleiben vor den 
     $idx('Wurzelkategorie') > 1 && $idx('Wurzelkategorie') < $idx('Eingelesene Struktur') && $idx('Etagen') < $idx('Eingelesene Struktur'));
 $aufbau = $panelByName($m, 'PanelAufbau');
 check('Aufbau-Panel ist standardmäßig eingeklappt', $aufbau !== null && $aufbau['expanded'] === false);
-check('alle Fachpanels im Standard zugeklappt und sichtbar', array_reduce(['PanelEingelesen', 'PanelRaeume', 'PanelThermostate', 'PanelAnlegen', 'PanelNamenspruefung'], function ($c, $n) use ($panelByName, $m) { $p = $panelByName($m, $n); return $c && $p && $p['expanded'] === false && !isset($p['visible']); }, true));
-check('Standardliste hat fünf Zeilen mit Positionen 1 bis 5 und ohne Haken', (function () use ($listRows, $m) { $r = $listRows($m); return count($r) === 5 && array_column($r, 'Pos') === [1, 2, 3, 4, 5] && !array_filter(array_merge(array_column($r, 'Opened'), array_column($r, 'Closed'), array_column($r, 'Hidden'))); })());
+check('alle Fachpanels im Standard zugeklappt und sichtbar', array_reduce(['PanelEingelesen', 'PanelRaeume', 'PanelThermostate', 'PanelInventur', 'PanelAnlegen', 'PanelNamenspruefung'], function ($c, $n) use ($panelByName, $m) { $p = $panelByName($m, $n); return $c && $p && $p['expanded'] === false && !isset($p['visible']); }, true));
+check('Standardliste hat sechs Zeilen mit Positionen 1 bis 6 und ohne Haken', (function () use ($listRows, $m) { $r = $listRows($m); return count($r) === 6 && array_column($r, 'Pos') === [1, 2, 3, 4, 5, 6] && !array_filter(array_merge(array_column($r, 'Opened'), array_column($r, 'Closed'), array_column($r, 'Hidden'))); })());
 check('Kopfzeile ohne Zahl, wenn nichts ausgeblendet ist', $aufbau['caption'] === '🪟 Formular: Aufbau');
 
 // ---------------------------------------------------------------------------
@@ -70,7 +70,7 @@ $pos = function (array $c, string $needle) { foreach ($c as $i => $x) { if (strp
 check('Position bringt „Namensprüfung“ an die erste Stelle der Fachpanels', $pos($c, 'Namensprüfung') < $pos($c, 'Eingelesene Struktur') && $pos($c, 'Eingelesene Struktur') < $pos($c, 'Struktur anlegen'));
 check('feste Panels bleiben oben und unten', array_slice($c, 0, 2) === array_slice($std, 0, 2) && end($c) === end($std));
 check('kein Panel geht verloren oder doppelt', count($c) === count($std) && count(array_unique($c)) === count($c) && !array_diff($std, $c));
-check('Aufbau-Panel bleibt nach den Fachpanels', $pos($c, 'Formular: Aufbau') === $pos($c, 'Struktur anlegen') + 1);
+check('Aufbau-Panel bleibt nach den Fachpanels', $pos($c, 'Formular: Aufbau') > max($pos($c, 'Struktur anlegen'), $pos($c, 'Namensprüfung'), $pos($c, 'Inventur: Raum')));
 $m = $new(json_encode([$row('anlegen', true, false, false, 2), $row('eingelesen', false, true, false, 1)]));
 check('„Aufgeklappt“ klappt auf', $panelByName($m, 'PanelAnlegen')['expanded'] === true);
 check('„Zugeklappt“ klappt zu', $panelByName($m, 'PanelEingelesen')['expanded'] === false);
@@ -121,7 +121,7 @@ $m = $new(json_encode([$row('anlegen', true, false, true, 9)]));
 $m->fieldUpdates = [];
 $msg = $m->ResetFormLayout();
 $vals = null; foreach ($m->fieldUpdates as $u) { if ($u[0] === 'FormLayout' && $u[1] === 'values') { $vals = json_decode($u[2], true); } }
-check('Zurücksetzen schreibt fünf Standardzeilen ins offene Formular', is_array($vals) && count($vals) === 5 && array_column($vals, 'Pos') === [1, 2, 3, 4, 5] && array_column($vals, 'Key') === ['eingelesen', 'raeume', 'thermostate', 'anlegen', 'namenspruefung']);
+check('Zurücksetzen schreibt sechs Standardzeilen ins offene Formular', is_array($vals) && count($vals) === 6 && array_column($vals, 'Pos') === [1, 2, 3, 4, 5, 6] && array_column($vals, 'Key') === ['eingelesen', 'raeume', 'thermostate', 'inventur', 'anlegen', 'namenspruefung']);
 check('Zurücksetzen entfernt alle Haken', !array_filter(array_merge(array_column($vals, 'Opened'), array_column($vals, 'Closed'), array_column($vals, 'Hidden'))));
 check('Zurücksetzen nennt „Übernehmen“ und speichert nichts selbst', strpos($msg, 'Übernehmen') !== false && $m->props['FormLayout'] === json_encode([$row('anlegen', true, false, true, 9)]));
 check('Zeilenbeschriftungen ohne Klammerzusatz', $vals[0]['Panel'] === '🔍 Eingelesene Struktur');
@@ -139,7 +139,7 @@ echo "Block 6  Dateihygiene\n";
 $raw = file_get_contents($MODDIR . '/form.json');
 $fj = json_decode($raw, true);
 $names = []; foreach ($fj['elements'] as $e) { if (isset($e['name'])) { $names[] = $e['name']; } }
-check('form.json ist gültiges JSON mit den fünf Panel-Namen', $fj !== null && !array_diff(['PanelEingelesen', 'PanelRaeume', 'PanelThermostate', 'PanelAnlegen', 'PanelNamenspruefung'], $names));
+check('form.json ist gültiges JSON mit den sechs Panel-Namen', $fj !== null && !array_diff(['PanelEingelesen', 'PanelRaeume', 'PanelThermostate', 'PanelInventur', 'PanelAnlegen', 'PanelNamenspruefung'], $names));
 $m = $new(json_encode([$row('eingelesen', false, false, false, 1), $row('anlegen', false, false, false, 2), $row('namenspruefung', false, false, false, 3)]));
 $c = $caps($m);
 check('gespeicherte Standardliste von 0.7: das neue Panel „Räume“ steht an seiner Standardstelle', $pos($c, 'Eingelesene Struktur') < $pos($c, 'Räume: Fühler') && $pos($c, 'Räume: Fühler') < $pos($c, 'Struktur anlegen'));
@@ -158,10 +158,11 @@ $walk = function ($x) use (&$walk, &$lists): void {
     foreach ($x as $v) { $walk($v); }
 };
 $walk($fj);
-foreach (['Levels' => ['Name'], 'RoomData' => ['Raum', 'Etage'], 'RoomDevices' => ['Raum', 'Art', 'Geraet']] as $name => $titel) {
+$walk($panelByName($new(), 'PanelAufbau'));
+foreach (['FormLayout' => ['Panel'], 'NamingFindings' => ['Objekt', 'Aktuell', 'Vorschlag', 'Grund'], 'Inventory' => ['Name', 'Art', 'Ort'], 'Levels' => ['Name'], 'RoomData' => ['Raum', 'Etage'], 'RoomDevices' => ['Raum', 'Art', 'Geraet']] as $name => $titel) {
     $dialog = array_column($lists[$name]['form'] ?? [], null, 'name');
     foreach ($titel as $feld) {
-        check("$name: Fenster zeigt „$feld“ nur lesend", ($dialog[$feld]['enabled'] ?? true) === false);
+        check("$name: Fenster zeigt „{$feld}“ nur lesend", ($dialog[$feld]['enabled'] ?? true) === false);
     }
     $abweichend = [];
     foreach ($lists[$name]['columns'] as $col) {

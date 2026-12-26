@@ -68,6 +68,18 @@ verstellt. Vertrag seit 1.5 je Raum: `thermostatInstanceIDs` (außen immer leer)
 und `humidityIDs` (führender Fühler zuerst; `temperatureID`/`humidityID` = erster Eintrag oder `0`),
 `outdoorTemperatureIDs`/`outdoorHumidityIDs` für Außenbereiche.
 
+## Inventur: Raum und Gewerk je Gerät (seit 0.10.0)
+
+Der Bereich „🗂️ Inventur“ listet jedes Gerät mit vorgeschlagenem **Raum** und **Gewerk** (Licht,
+Heizung, Beschattung, Steckdosen, Energie, Sicherheit, Raumklima, Lüftung und Kühlung, Wasser und
+Garten, Haushaltsgeräte, Multimedia, Fahrzeuge und Laden). Der Raum kommt aus einer vorhandenen
+Verknüpfung, aus dem Namen oder aus der Kategorie, das Gewerk aus dem Gerätetyp, der Kategorie oder
+dem Namen. Vorschläge gelten erst, wenn du sie bestätigst. Die Zuordnung wird sofort gespeichert; im
+Objektbaum wird nichts verschoben, umbenannt oder angelegt.
+
+Nicht in der Liste stehen einzelne Datenpunkte (MQTT, Modbus-Adressen), Kacheln, Hilfsinstanzen und
+Instanzen ohne Variablen. Demo- und Testobjekte bekommen keinen Vorschlag.
+
 ## Vertrag `RAUM_GetStructure($id): string`
 
 Rückgabe ist ein **JSON-STRING** (kein PHP-Array) — beim Aufrufer

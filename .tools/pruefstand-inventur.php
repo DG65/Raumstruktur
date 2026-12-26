@@ -1,0 +1,106 @@
+<?php
+/**
+ * pruefstand-inventur.php — Prüfstand der Inventur (0.10): Regeln (RAUMInventur) und Zusammenspiel im Modul.
+ * Lauf: php .tools/pruefstand-inventur.php   (0 = alles bestanden)
+ */
+require_once __DIR__ . '/ips-stub.php';
+require_once $MODDIR . '/module.php';
+
+$FAIL = 0; $PASS = 0;
+function check(string $name, bool $ok, string $detail = ''): void
+{
+    global $FAIL, $PASS;
+    if ($ok) { $PASS++; echo "  ok    $name\n"; } else { $FAIL++; echo "  FEHL  $name" . ($detail !== '' ? "  [$detail]" : '') . "\n"; }
+}
+
+echo "Block 1  Raum aus dem Namen\n";
+$rooms = [];
+foreach ([1 => ['Wohnen', 'Erdgeschoss'], 2 => ['Kind I', 'Obergeschoss'], 3 => ['Kind II', 'Obergeschoss'], 4 => ['Küche', 'Erdgeschoss'], 5 => ['Treppe', 'Erdgeschoss'], 6 => ['Treppe', 'Obergeschoss'], 7 => ['Balkon', 'Obergeschoss'], 8 => ['Essen', 'Erdgeschoss'], 9 => ['Heizen', 'Erdgeschoss']] as $id => [$l, $e]) {
+    $rooms[$id] = ['label' => $l, 'level' => $e];
+}
+$r = fn(string $t) => RAUMInventur::raeumeImText($t, $rooms);
+check('„Thermostat Wohnzimmer“ → Wohnen', $r('Thermostat Wohnzimmer') === [1]);
+check('„Kind 2 Balkontüre“ → Kind II, nicht Balkon und nicht Kind I', $r('Kind 2 Balkontüre') === [3]);
+check('„Jalousie-Kind-2“ → Kind II', $r('Jalousie-Kind-2') === [3]);
+check('„HomePod Kind I“ → Kind I', $r('HomePod Kind I') === [2]);
+check('„HomePod Kueche“ → Küche', $r('HomePod Kueche') === [4]);
+check('„Anwesenheitssensor Esszimmer“ → Essen', $r('Anwesenheitssensor Esszimmer') === [8]);
+check('„Toaster“, „Messen“, „Heizung“ treffen keinen Raum', $r('Toaster') === [] && $r('Messen') === [] && $r('Licht Heizung') === []);
+check('gleicher Raumname auf zwei Etagen bleibt mehrdeutig', $r('Sensor Treppe') === [5, 6]);
+check('Etagenkürzel entscheidet', $r('Licht Treppe OG') === [6]);
+check('zwei verschiedene Räume bleiben mehrdeutig', count($r('Flur Küche Wohnen')) === 2);
+
+echo "Block 2  Art und Gewerk\n";
+check('Datenpunkte, Anzeigen, Hilfsinstanzen werden erkannt', RAUMInventur::art('MQTT Server Device') === 'datapoint' && RAUMInventur::art('TileVisu Wallbox Kachel') === 'view' && RAUMInventur::art('Dummy Module') === 'helper' && RAUMInventur::art('Z-Wave Module') === 'device');
+$g = fn(string $m, string $n, array $k = []) => RAUMInventur::gewerk($m, $n, $k);
+check('Modul geht vor: CometWiFi → Heizung', $g('CometWiFiThermostat', 'Wohnen links', ['Lichter']) === 'heating');
+check('eigene Ablage vor Name: Toaster in „Steckdosen“ → Steckdosen', $g('Zigbee2MQTT Device', 'Toaster', ['Steckdosen', 'Geräte / Module']) === 'sockets');
+check('nächste Kategorie zuerst', $g('Z-Wave Module', 'x', ['Licht', 'Sensoren']) === 'light');
+check('Name, wenn die Ablage nichts sagt', $g('Matter Composite Device', 'WC Fenster', ['Sonstiges']) === 'security' && $g('ShellyDevice', 'Temperatur Esszimmer', ['Sensoren']) === 'climate');
+check('Werkzeugmodule: nicht anzeigen', $g('Zeitmaschine', 'Zeitmaschine', []) === 'none');
+check('nichts erkennbar: kein Vorschlag', $g('Unbekannt', 'Kasten', []) === '');
+check('jeder vorgeschlagene Schlüssel hat eine Beschriftung', array_reduce(['Licht', 'Steckdosen', 'Jalousie', 'Kontakte', 'Heizung', 'Zähler', 'Haushalt', 'Garten', 'Stereo', 'Wallbox', 'Klima'], fn($c, $k) => $c && isset(RAUMInventur::GEWERKE[RAUMInventur::gewerk('Unbekannt', 'x', [$k])]), true));
+
+echo "Block 3  Liste im Modul\n";
+mkcat(100, 'Haus'); mkcat(110, 'Erdgeschoss', 100); mkcat(111, 'Wohnen', 110); mkcat(112, 'Küche', 110);
+mkcat(200, 'Geräte'); mkcat(210, 'Steckdosen', 200); mkcat(300, 'Test Kacheln', 200);
+mkinst(501, 'Toaster', 210, 'Zigbee2MQTT Device'); mkvar(601, 'Status', 501, 0);
+mkinst(502, 'Stehlampe', 210, 'ShellyDevice'); mkvar(602, 'Status', 502, 0);
+mklink(701, 'Stehlampe', 111, 502);
+mkinst(503, 'MQTT Punkt', 200, 'MQTT Server Device'); mkvar(603, 'Value', 503);
+mkinst(504, 'Hilfe', 200, 'Dummy Module'); mkvar(604, 'x', 504);
+mkinst(505, 'Leer', 200, 'ShellyDevice');
+mkinst(506, 'Wohnzimmer Kachel', 200, 'TileVisu Button Tile'); mkvar(606, 'x', 506);
+mkinst(507, 'Thermostat Küche', 300, 'CometWiFiThermostat'); mkvar(607, 'x', 507);
+
+$new = function (): Raumstruktur {
+    $m = new Raumstruktur(1); $m->Create();
+    $m->props['RootCategoryID'] = 100;
+    $m->props['Levels'] = json_encode([['CategoryID' => 110, 'Name' => 'Erdgeschoss', 'IsLevel' => true]]);
+    return $m;
+};
+$list = function (Raumstruktur $m): array {
+    $find = function ($n) use (&$find) {
+        if (!is_array($n)) { return null; }
+        if (($n['name'] ?? '') === 'Inventory') { return $n; }
+        foreach ($n as $v) { if ($x = $find($v)) { return $x; } }
+        return null;
+    };
+    return $find(json_decode($m->GetConfigurationForm(), true));
+};
+$byId = fn(array $rows) => array_column($rows, null, 'ObjectID');
+
+$m = $new();
+$l = $list($m); $rows = $byId($l['values']);
+check('nur Geräte in der Liste (Datenpunkt, Hilfsinstanz, Kachel, leer fehlen)', array_keys($rows) == [502, 501, 507] || !array_diff([501, 502, 507], array_keys($rows)) && count($rows) === 3, implode(',', array_keys($rows)));
+check('Verknüpfung im Raum ergibt den Raum', $rows[502]['Room'] === 111 && $rows[502]['Trade'] === 'sockets');
+check('ohne Raumhinweis bleibt der Raum offen', $rows[501]['Room'] === 0 && $rows[501]['Trade'] === 'sockets');
+check('Testobjekt bekommt keinen Vorschlag', $rows[507]['Room'] === 0 && $rows[507]['Trade'] === '' && $rows[507]['Status'] === '❔ offen');
+$roomCol = null; foreach ($l['columns'] as $c) { if ($c['name'] === 'Room') { $roomCol = $c; } }
+$roomForm = null; foreach ($l['form'] as $c) { if ($c['name'] === 'Room') { $roomForm = $c; } }
+check('Raumauswahl in Spalte und Fenster gleich, mit Etage', $roomCol['edit']['options'] == $roomForm['options'] && in_array('Erdgeschoss › Küche', array_column($roomForm['options'], 'caption'), true));
+
+$m->SetInventoryAssignment(501, 112, 'appliance');
+$rows = $byId($list($m)['values']);
+check('Ändern speichert sofort und gilt als bestätigt', $rows[501]['Room'] === 112 && $rows[501]['Trade'] === 'appliance' && $rows[501]['Status'] === '✅ bestätigt');
+$m->SetInventoryAssignment(501, 112, 'gibtsnicht');
+check('unbekanntes Gewerk wird nicht gespeichert', json_decode($m->attrs['Assignments'], true)[501]['trade'] === '');
+$m->SetInventoryAssignment(501, 0, '');
+check('beides offen nimmt die Bestätigung zurück', !isset(json_decode($m->attrs['Assignments'], true)[501]));
+$msg = $m->ConfirmInventorySuggestions();
+$a = json_decode($m->attrs['Assignments'], true);
+check('Sammelbestätigung nimmt nur Vorschläge', count($a) === 2 && isset($a[501], $a[502]) && str_contains($msg, '2'), $msg);
+$m->ResetInventoryAssignments();
+check('Zurücksetzen leert die Bestätigungen', $m->attrs['Assignments'] === '{}');
+check('der Objektbaum bleibt unverändert', IPS_GetParent(501) === 210 && IPS_GetName(501) === 'Toaster');
+
+echo "Block 4  leeres System (Modul als erstes installiert)\n";
+$m = new Raumstruktur(1); $m->Create();
+$rows = $byId($list($m)['values']);
+check('ohne Wurzelkategorie: Geräte stehen mit Gewerk da, Raum offen', isset($rows[501]) && $rows[501]['Room'] === 0 && $rows[501]['Trade'] === 'sockets');
+$saved = $GLOBALS['OBJ']; $GLOBALS['OBJ'] = [];
+check('ganz ohne Objekte öffnet das Formular', $list($m)['values'] === []);
+$GLOBALS['OBJ'] = $saved;
+
+echo "\n" . ($FAIL === 0 ? "ALLES BESTANDEN ($PASS Prüfungen)\n" : "$FAIL FEHLSCHLÄGE, $PASS bestanden\n");
+exit($FAIL === 0 ? 0 : 1);

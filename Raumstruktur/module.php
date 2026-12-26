@@ -18,6 +18,7 @@
 // ===========================================================================
 
 require_once __DIR__ . '/RAUMErkennung.php';
+require_once __DIR__ . '/RAUMInventur.php';
 
 class Raumstruktur extends IPSModule
 {
@@ -71,6 +72,11 @@ class Raumstruktur extends IPSModule
         // Formular: Aufbau (SUITE.md 3a) — je einklappbarem Fachpanel
         // Aufklapp-Zustand und Position, siehe formLayout()/LayoutPanel().
         $this->RegisterPropertyString('FormLayout', '[]');
+
+        // Bestätigte Zuordnungen der Inventur (0.10): {ObjektID: {room, trade}}.
+        // Attribut, weil die Liste sofort je Eintrag speichert; „Übernehmen“
+        // ist dafür nicht nötig.
+        $this->RegisterAttributeString('Assignments', '{}');
 
         $this->RegisterAttributeInteger('LastRefreshTs', 0);
 
@@ -644,6 +650,7 @@ class Raumstruktur extends IPSModule
         $this->injectPreview($form);
         $this->injectRoomData($form);
         $this->injectRoomDevices($form);
+        $this->injectInventory($form);
         $this->injectNamenspruefungValues($form);
         $this->applyFormLayout($form);
 
@@ -663,6 +670,7 @@ class Raumstruktur extends IPSModule
         'eingelesen'     => 'PanelEingelesen',
         'raeume'         => 'PanelRaeume',
         'thermostate'    => 'PanelThermostate',
+        'inventur'       => 'PanelInventur',
         'anlegen'        => 'PanelAnlegen',
         'namenspruefung' => 'PanelNamenspruefung',
     ];
@@ -764,6 +772,13 @@ class Raumstruktur extends IPSModule
                     'type' => 'List', 'name' => 'FormLayout', 'caption' => 'Sections', 'rowCount' => count($rows), 'add' => false, 'delete' => false,
                     'loadValuesFromConfiguration' => false,
                     'values' => $rows,
+                    'form' => [
+                        ['type' => 'ValidationTextBox', 'name' => 'Panel', 'caption' => 'Section', 'enabled' => false],
+                        ['type' => 'CheckBox', 'name' => 'Opened', 'caption' => 'Expanded'],
+                        ['type' => 'CheckBox', 'name' => 'Closed', 'caption' => 'Collapsed'],
+                        ['type' => 'CheckBox', 'name' => 'Hidden', 'caption' => '🙈 Hidden'],
+                        ['type' => 'NumberSpinner', 'name' => 'Pos', 'caption' => 'Position', 'minimum' => 1, 'maximum' => 99],
+                    ],
                     'columns' => [
                         ['caption' => 'Section', 'name' => 'Panel', 'width' => 'auto', 'add' => ''],
                         ['caption' => 'Key', 'name' => 'Key', 'width' => '0px', 'visible' => false, 'add' => '', 'save' => true],
@@ -1417,6 +1432,310 @@ class Raumstruktur extends IPSModule
         if ($el !== null) {
             $el['values'] = $this->roomDataRows($this->buildStructure());
         }
+    }
+
+    // -----------------------------------------------------------------
+    // Inventur (0.10): jedes Gerät mit Raum und Gewerk. Liest nur; geändert
+    // wird ausschließlich das eigene Attribut „Assignments“.
+    // Regeln: RAUMInventur.php.
+    // -----------------------------------------------------------------
+
+    /**
+     * RAUM_SetInventoryAssignment($id, $ObjectID, $Room, $Trade): void
+     * Speichert die Zuordnung eines Geräts. $Room: Kategorie-ID eines Raums,
+     * -1 = keinem Raum zugeordnet (z. B. zentral), 0 = offen. $Trade: Schlüssel
+     * aus RAUMInventur::GEWERKE, 'none' oder ''. Beides offen entfernt die
+     * Bestätigung wieder.
+     */
+    public function SetInventoryAssignment(int $ObjectID, int $Room, string $Trade): void
+    {
+        if (!IPS_ObjectExists($ObjectID)) {
+            $this->UpdateFormField('InventoryResult', 'caption', $this->t('⛔ This device no longer exists.'));
+            return;
+        }
+        if ($Trade !== '' && $Trade !== RAUMInventur::KEIN_GEWERK && !isset(RAUMInventur::GEWERKE[$Trade])) {
+            $Trade = '';
+        }
+        $all = $this->assignments();
+        if ($Room === 0 && $Trade === '') {
+            unset($all[$ObjectID]);
+        } else {
+            $all[$ObjectID] = ['room' => $Room, 'trade' => $Trade];
+        }
+        $this->WriteAttributeString('Assignments', (string) json_encode($all));
+        $this->UpdateFormField('InventoryResult', 'caption', $this->t('✅ Saved: %s', IPS_GetName($ObjectID)));
+    }
+
+    /** RAUM_ConfirmInventorySuggestions($id): string — alle offenen Vorschläge bestätigen */
+    public function ConfirmInventorySuggestions(): string
+    {
+        $all = $this->assignments();
+        $n   = 0;
+        foreach ($this->inventory()['devices'] as $d) {
+            if ($d['state'] !== 'suggestion') {
+                continue;
+            }
+            $all[$d['id']] = ['room' => $d['room'], 'trade' => $d['trade']];
+            $n++;
+        }
+        $this->WriteAttributeString('Assignments', (string) json_encode($all));
+        $this->refreshInventoryFields();
+        return $this->t('✅ %d suggestion(s) confirmed.', $n);
+    }
+
+    /** RAUM_ResetInventoryAssignments($id): string — alle Bestätigungen verwerfen */
+    public function ResetInventoryAssignments(): string
+    {
+        $n = count($this->assignments());
+        $this->WriteAttributeString('Assignments', '{}');
+        $this->refreshInventoryFields();
+        return $this->t('✅ %d confirmation(s) removed.', $n);
+    }
+
+    private function refreshInventoryFields(): void
+    {
+        $inventory = $this->inventory();
+        $this->UpdateFormField('Inventory', 'values', json_encode($this->inventoryRows($inventory), JSON_UNESCAPED_UNICODE));
+        $this->UpdateFormField('InventorySummary', 'caption', $this->inventorySummary($inventory));
+    }
+
+    /** @return array<int, array{room:int, trade:string}> */
+    private function assignments(): array
+    {
+        $saved = json_decode((string) $this->ReadAttributeString('Assignments'), true);
+        return is_array($saved) ? $saved : [];
+    }
+
+    /** @return array<int, array{label:string, level:string}> Räume der Struktur, Kategorie-ID => Name und Etage */
+    private function inventoryRooms(array $structure): array
+    {
+        $levels = array_column($structure['levels'], 'label', 'key');
+        $rooms  = [];
+        foreach ($structure['rooms'] as $r) {
+            $rooms[$r['categoryID']] = ['label' => $r['label'], 'level' => (string) ($levels[$r['level']] ?? '')];
+        }
+        return $rooms;
+    }
+
+    private function inventoryRoomTitle(array $room): string
+    {
+        return $room['level'] !== '' ? $room['level'] . ' › ' . $room['label'] : $room['label'];
+    }
+
+    /** @return string[] Namen der übergeordneten Objekte, nächstes zuerst */
+    private function parentNames(int $id): array
+    {
+        $names = [];
+        for ($p = IPS_GetParent($id), $i = 0; $p > 0 && $i < 20; $p = IPS_GetParent($p), $i++) {
+            $names[] = IPS_GetName($p);
+        }
+        return $names;
+    }
+
+    private function hasVariables(int $instanceID): bool
+    {
+        foreach (IPS_GetChildrenIDs($instanceID) as $cid) {
+            if (IPS_GetObject($cid)['ObjectType'] === OBJECTTYPE_VARIABLE) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Wo ein Gerät heute schon einem Raum zugewiesen ist.
+     *
+     * @return array{placed: array<int, int[]>, confirmed: array<int, int[]>} Instanz-ID => Raum-IDs
+     */
+    private function knownRooms(array $structure): array
+    {
+        $placed    = [];
+        $confirmed = [];
+        $add = function (array &$map, int $iid, int $room): void {
+            if ($iid > 0 && !in_array($room, $map[$iid] ?? [], true)) {
+                $map[$iid][] = $room;
+            }
+        };
+        foreach ($structure['rooms'] as $r) {
+            $cid = $r['categoryID'];
+            foreach ($r['deviceInstanceIDs'] as $iid) {
+                $add($placed, $iid, $cid);
+            }
+            foreach ($r['thermostatInstanceIDs'] as $iid) {
+                $add($confirmed, $iid, $cid);
+            }
+            // Fühler, die der Nutzer diesem Raum zugewiesen hat
+            foreach (array_merge($r['temperatureIDs'], $r['humidityIDs'], $r['outdoorTemperatureIDs'], $r['outdoorHumidityIDs']) as $vid) {
+                if (IPS_ObjectExists($vid)) {
+                    $parent = IPS_GetParent($vid);
+                    if ($parent > 0 && IPS_GetObject($parent)['ObjectType'] === OBJECTTYPE_INSTANCE) {
+                        $add($confirmed, $parent, $cid);
+                    }
+                }
+            }
+        }
+        return ['placed' => $placed, 'confirmed' => $confirmed];
+    }
+
+    /**
+     * @return array{rooms: array, devices: array<int, array>, skipped: array<string, int>, other: array<string, int>}
+     */
+    private function inventory(): array
+    {
+        $structure = $this->buildStructure();
+        $rooms     = $this->inventoryRooms($structure);
+        $known     = $this->knownRooms($structure);
+        $saved     = $this->assignments();
+        $skipped   = [RAUMInventur::DATENPUNKT => 0, RAUMInventur::ANZEIGE => 0, RAUMInventur::HILFE => 0, 'empty' => 0];
+        $connections = 0;
+        $devices   = [];
+        foreach (IPS_GetInstanceList() as $iid) {
+            $info = IPS_GetInstance($iid)['ModuleInfo'];
+            $type = (int) ($info['ModuleType'] ?? 3);
+            if ($type !== 3) {
+                // 1 = I/O, 2 = Splitter, 4 = Konfigurator, 5 = Suche
+                $connections += in_array($type, [1, 2, 4, 5], true) ? 1 : 0;
+                continue;
+            }
+            $module  = (string) ($info['ModuleName'] ?? '');
+            $kind    = RAUMInventur::art($module);
+            $isKnown = isset($known['placed'][$iid]) || isset($known['confirmed'][$iid]) || isset($saved[$iid]);
+            if ($kind === RAUMInventur::ANZEIGE || ($kind !== RAUMInventur::GERAET && !$isKnown)) {
+                $skipped[$kind]++;
+                continue;
+            }
+            if (!$isKnown && !$this->hasVariables($iid)) {
+                $skipped['empty']++;
+                continue;
+            }
+            $devices[] = $this->inventoryDevice($iid, $module, $rooms, $known, $saved[$iid] ?? null);
+        }
+        $order = ['suggestion' => 0, 'open' => 1, 'confirmed' => 2];
+        usort($devices, fn($a, $b) => [$order[$a['state']], mb_strtolower($a['name']), $a['id']] <=> [$order[$b['state']], mb_strtolower($b['name']), $b['id']]);
+        return [
+            'rooms'   => $rooms,
+            'devices' => $devices,
+            'skipped' => $skipped,
+            'other'   => ['connections' => $connections, 'scripts' => count(IPS_GetScriptList()), 'events' => count(IPS_GetEventList())],
+        ];
+    }
+
+    private function inventoryDevice(int $iid, string $module, array $rooms, array $known, ?array $saved): array
+    {
+        $name    = IPS_GetName($iid);
+        $parents = $this->parentNames($iid);
+        $path    = implode(' \\ ', array_reverse($parents));
+        $device  = ['id' => $iid, 'name' => $name, 'module' => $module, 'path' => $path, 'room' => 0, 'trade' => '', 'state' => 'open', 'reason' => ''];
+
+        if ($saved !== null) {
+            $room = (int) ($saved['room'] ?? 0);
+            if ($room > 0 && !isset($rooms[$room])) {
+                $device['reason'] = $this->t('⚠️ the confirmed room no longer exists');
+                $room = 0;
+            }
+            return ['room' => $room, 'trade' => (string) ($saved['trade'] ?? ''), 'state' => 'confirmed'] + $device;
+        }
+
+        // Demo- und Testobjekte bekommen keinen Vorschlag
+        if (RAUMInventur::istTest($path . ' ' . $name)) {
+            $device['reason'] = $this->t('demo or test object: no suggestion');
+            return $device;
+        }
+
+        // Raum: Verknüpfung/Ablage vor eigener Fühlerzuordnung vor Name vor Kategorie
+        $sources = [
+            [$known['placed'][$iid] ?? [], $this->t('linked or placed in this room')],
+            [$known['confirmed'][$iid] ?? [], $this->t('sensor or thermostat of this room')],
+            [RAUMInventur::raeumeImText($name, $rooms), $this->t('from the name')],
+        ];
+        foreach ($parents as $parent) {
+            $sources[] = [RAUMInventur::raeumeImText($parent, $rooms), $this->t('from the category')];
+        }
+        foreach ($sources as [$hits, $why]) {
+            if (count($hits) === 1) {
+                $device['room']   = $hits[0];
+                $device['reason'] = $why;
+                break;
+            }
+            if (count($hits) > 1) {
+                $labels = array_map(fn($c) => $this->inventoryRoomTitle($rooms[$c]), $hits);
+                $device['reason'] = $this->t('several rooms possible: %s', implode(', ', $labels));
+                break;
+            }
+        }
+        $device['trade'] = RAUMInventur::gewerk($module, $name, $parents);
+        if ($device['room'] > 0 || $device['trade'] !== '') {
+            $device['state'] = 'suggestion';
+        }
+        return $device;
+    }
+
+    private function inventoryRows(array $inventory): array
+    {
+        $states = ['suggestion' => $this->t('💡 suggestion'), 'open' => $this->t('❔ open'), 'confirmed' => $this->t('✅ confirmed')];
+        $rows   = [];
+        foreach ($inventory['devices'] as $d) {
+            $rows[] = [
+                'Status'   => $states[$d['state']],
+                'Name'     => $d['name'],
+                'Art'      => $d['module'],
+                'Ort'      => $d['path'],
+                'Room'     => $d['room'],
+                'Trade'    => $d['trade'],
+                'Grund'    => $d['reason'],
+                'ObjectID' => $d['id'],
+            ];
+        }
+        return $rows;
+    }
+
+    private function inventorySummary(array $inventory): string
+    {
+        $n = ['suggestion' => 0, 'open' => 0, 'confirmed' => 0];
+        foreach ($inventory['devices'] as $d) {
+            $n[$d['state']]++;
+        }
+        $s = $inventory['skipped'];
+        return $this->t('%d device(s): %d confirmed, %d with a suggestion, %d open.', count($inventory['devices']), $n['confirmed'], $n['suggestion'], $n['open'])
+            . "\n" . $this->t('Not in the list: %d data point(s), %d tile(s) and view(s), %d helper instance(s), %d instance(s) without variables.', $s[RAUMInventur::DATENPUNKT], $s[RAUMInventur::ANZEIGE], $s[RAUMInventur::HILFE], $s['empty'])
+            . "\n" . $this->t('Also in your object tree: %d connection instance(s) (I/O, gateway, configurator, discovery), %d script(s), %d event(s).', $inventory['other']['connections'], $inventory['other']['scripts'], $inventory['other']['events']);
+    }
+
+    private function injectInventory(array &$form): void
+    {
+        $inventory = $this->inventory();
+        $summary = &$this->findFormElementByName($form['elements'], 'InventorySummary');
+        if ($summary !== null) {
+            $summary['caption'] = $this->inventorySummary($inventory);
+        }
+        unset($summary);
+        $list = &$this->findFormElementByName($form['elements'], 'Inventory');
+        if ($list === null) {
+            return;
+        }
+        // Auswahlen: Spalte (Anzeige) und Bearbeiten-Fenster bekommen dieselben Einträge
+        $roomOptions = [['caption' => '– open –', 'value' => 0], ['caption' => 'no room (central or whole building)', 'value' => -1]];
+        foreach ($inventory['rooms'] as $cid => $room) {
+            $roomOptions[] = ['caption' => $this->inventoryRoomTitle($room), 'value' => $cid];
+        }
+        $tradeOptions = [['caption' => '– open –', 'value' => ''], ['caption' => 'do not show', 'value' => RAUMInventur::KEIN_GEWERK]];
+        foreach (RAUMInventur::GEWERKE as $key => $label) {
+            $tradeOptions[] = ['caption' => $label, 'value' => $key];
+        }
+        $options = ['Room' => $roomOptions, 'Trade' => $tradeOptions];
+        foreach (['columns', 'form'] as $part) {
+            foreach ($list[$part] as &$el) {
+                if (isset($options[$el['name']])) {
+                    if ($part === 'columns') {
+                        $el['edit']['options'] = $options[$el['name']];
+                    } else {
+                        $el['options'] = $options[$el['name']];
+                    }
+                }
+            }
+            unset($el);
+        }
+        $list['values'] = $this->inventoryRows($inventory);
     }
 
     // -----------------------------------------------------------------

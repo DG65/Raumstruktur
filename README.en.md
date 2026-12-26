@@ -65,6 +65,18 @@ as own assignments. It only assigns – no device is switched or set. Contract s
 first; `temperatureID`/`humidityID` = first entry or `0`), `outdoorTemperatureIDs`/`outdoorHumidityIDs`
 for outdoor areas.
 
+## Inventory: room and trade of every device (since 0.10.0)
+
+The section “🗂️ Inventory” lists every device with a suggested **room** and **trade** (lighting,
+heating, shading, sockets, energy, security, room climate, ventilation and cooling, water and garden,
+household appliances, multimedia, vehicles and charging). The room comes from an existing link, the
+name or the category; the trade from the device type, the category or the name. Suggestions only count
+once you confirm them. Assignments are saved immediately; nothing in the object tree is moved, renamed
+or created.
+
+Single data points (MQTT, Modbus addresses), tiles, helper instances and instances without variables
+are not listed. Demo and test objects get no suggestion.
+
 ## Contract `RAUM_GetStructure($id): string`
 
 The return value is a **JSON STRING** (not a PHP array) — the caller uses

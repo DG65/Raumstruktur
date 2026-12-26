@@ -64,7 +64,8 @@ $formTextsList = []; formTexts($form, $formTextsList);
 // Beschriftungen, die das Modul selbst als englischen Quelltext in Formularteile schreibt (ohne t())
 preg_match_all("/'caption'\\s*=>\\s*'((?:[^'\\\\]|\\\\.)*)'/u", $src, $capMatches);
 foreach ($capMatches[1] as $c) { $formTextsList[] = str_replace(["\\'", '\\\\'], ["'", '\\'], $c); }
-$IDENTICAL = ['Status', 'Position', 'Thermostat', '✅ %s: %s.'];   // in beiden Sprachen gleich, brauchen keinen Eintrag
+foreach (RAUMInventur::GEWERKE as $gewerk) { $formTextsList[] = $gewerk; }   // Auswahl „Trade“, wird ins Formular eingesetzt
+$IDENTICAL = ['Status', 'Position', 'Thermostat', 'Multimedia', '✅ %s: %s.'];   // in beiden Sprachen gleich, brauchen keinen Eintrag
 $allSources = array_values(array_unique(array_merge($codeTexts, $formTextsList)));
 $missing = array_values(array_filter($allSources, fn($t) => !isset($de[$t]) && !in_array($t, $IDENTICAL, true)));
 check('jeder Text im Code (' . count($codeTexts) . ' Aufrufe) steht in locale.json', !array_filter($codeTexts, fn($t) => !isset($de[$t]) && !in_array($t, $IDENTICAL, true)), implode(' | ', array_slice($missing, 0, 3)));
@@ -147,7 +148,7 @@ foreach (['de' => ['d.m.Y', '(Stand %s, %s Uhr).'], 'en' => ['Y-m-d', '(as of %s
 }
 check('Aufbau-Panel: Listenzeilen tragen die übersetzten Bereichsnamen', (function () use ($fEn, $fDe) {
     $names = function ($f) { foreach ($f['elements'] as $e) { foreach ($e['items'] ?? [] as $it) { if (($it['name'] ?? '') === 'FormLayout') { return array_column($it['values'], 'Panel'); } } } return []; };
-    return $names($fEn) === ['🔍 Structure read in', '🌡️ Rooms: sensors, window direction, room data', '🔥 Rooms: thermostats and further sensors', '🏗️ Create structure', '🏛️ Name check'] && $names($fDe) === ['🔍 Eingelesene Struktur', '🌡️ Räume: Fühler, Fensterrichtung, Raumdaten', '🔥 Räume: Thermostate und weitere Fühler', '🏗️ Struktur anlegen', '🏛️ Namensprüfung'];
+    return $names($fEn) === ['🔍 Structure read in', '🌡️ Rooms: sensors, window direction, room data', '🔥 Rooms: thermostats and further sensors', '🗂️ Inventory: room and trade of every device', '🏗️ Create structure', '🏛️ Name check'] && $names($fDe) === ['🔍 Eingelesene Struktur', '🌡️ Räume: Fühler, Fensterrichtung, Raumdaten', '🔥 Räume: Thermostate und weitere Fühler', '🗂️ Inventur: Raum und Gewerk je Gerät', '🏗️ Struktur anlegen', '🏛️ Namensprüfung'];
 })());
 
 // ---------------------------------------------------------------------------

@@ -100,9 +100,17 @@ Lesen in `heatingSurface()`, kein Schreiben der Eigenschaft). Außenbereiche (`Z
 Außenwert für Raumluft. Seit 0.9.0 (Vertrag 1.5) Panel `PanelThermostate`:
 angekreuzte Fundstellen in `RoomDevices` (Zeilen werden nur beim Öffnen eingesetzt, kein
 `UpdateFormField` auf diese Listen), eigene Zuordnungen in `RoomManual` (add/delete, lädt normal aus
-der Einstellung). Thermostat-Erkennung: `RAUMErkennung::istThermostat()`. Als Nächstes geplant
-(0.10, Vertrag 1.6): Gebäude als Ebene in EINER Instanz, Zähler je Gebäude/Etage/Raum
-(Dietmar 04./05.12.2026).
+der Einstellung). Thermostat-Erkennung: `RAUMErkennung::istThermostat()`. 
+
+## Ordnung im Objektbaum (seit 0.10.0, Dietmar 26.12.2026)
+
+Zielbild: Das Modul ist im Idealfall das erste auf einem neuen Symcon und ordnet von da an alles ein.
+Originale liegen nach Technik, die Visualisierung nach Räumen und Gewerken entsteht aus Verknüpfungen.
+Originale verschieben ist gewollt, **aber nur mit Vorschau und Rückgängig**; gelöscht wird nur
+einzeln bestätigt. Stufen: 1) Inventur mit Raum/Gewerk (0.10, `RAUMInventur.php`, Attribut
+`Assignments`, liest nur) 2) Ansichten aus Verknüpfungen erzeugen (nur eigene Links pflegen)
+3) Originale verschieben mit Journal 4) Aufräumliste. Gebäude und Zähler (bisher 0.10/Vertrag 1.6)
+kommen danach. Prüfstand: `php .tools/pruefstand-inventur.php`.
 
 ## Zweisprachigkeit (seit 0.7.0)
 

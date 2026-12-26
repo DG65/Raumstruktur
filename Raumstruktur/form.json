@@ -3,10 +3,14 @@
     {
       "type": "ExpansionPanel",
       "name": "NewsPanel",
-      "caption": "🆕 New in version 0.9.1",
+      "caption": "🆕 New in version 0.10.0",
       "expanded": true,
       "visible": true,
       "items": [
+        {
+          "type": "Label",
+          "caption": "🗂️ New: the inventory lists every device with a suggested room and trade, in the new section “🗂️ Inventory: room and trade of every device”. You confirm or correct; nothing in your object tree is changed."
+        },
         {
           "type": "Label",
           "caption": "🏷️ Fixed: the dialog “Edit list item” now shows which entry you are editing – room and floor, for found devices also type and device, for floors the category name."
@@ -456,6 +460,68 @@
     },
     {
       "type": "ExpansionPanel",
+      "name": "PanelInventur",
+      "caption": "🗂️ Inventory: room and trade of every device",
+      "expanded": false,
+      "items": [
+        {
+          "type": "Label",
+          "caption": "Every device gets a room and a trade. These are suggestions until you confirm them. Changes in this list are saved immediately, without “Apply”. Nothing in your object tree is changed."
+        },
+        {
+          "type": "Label",
+          "name": "InventorySummary",
+          "caption": ""
+        },
+        {
+          "type": "Button",
+          "caption": "✅ Confirm all suggestions",
+          "confirm": "Confirm all suggestions that are still open? You can change single entries afterwards.",
+          "onClick": "echo RAUM_ConfirmInventorySuggestions($id);"
+        },
+        {
+          "type": "Button",
+          "caption": "↩️ Remove all confirmations",
+          "confirm": "Remove all confirmed rooms and trades of this list?",
+          "onClick": "echo RAUM_ResetInventoryAssignments($id);"
+        },
+        {
+          "type": "Label",
+          "name": "InventoryResult",
+          "caption": ""
+        },
+        {
+          "type": "List",
+          "name": "Inventory",
+          "caption": "Devices",
+          "rowCount": 15,
+          "add": false,
+          "delete": false,
+          "loadValuesFromConfiguration": false,
+          "onEdit": "RAUM_SetInventoryAssignment($id, $Inventory['ObjectID'], $Inventory['Room'], $Inventory['Trade']);",
+          "form": [
+            {"type": "ValidationTextBox", "name": "Name", "caption": "Device", "enabled": false},
+            {"type": "ValidationTextBox", "name": "Art", "caption": "Type", "enabled": false},
+            {"type": "ValidationTextBox", "name": "Ort", "caption": "Current place", "enabled": false},
+            {"type": "ValidationTextBox", "name": "Grund", "caption": "Reason", "enabled": false},
+            {"type": "Select", "name": "Room", "caption": "Room", "options": []},
+            {"type": "Select", "name": "Trade", "caption": "Trade", "options": []}
+          ],
+          "columns": [
+            {"caption": "State", "name": "Status", "width": "130px", "add": ""},
+            {"caption": "Device", "name": "Name", "width": "260px", "add": ""},
+            {"caption": "Type", "name": "Art", "width": "170px", "add": ""},
+            {"caption": "Current place", "name": "Ort", "width": "auto", "add": ""},
+            {"caption": "Room", "name": "Room", "width": "210px", "add": 0, "edit": {"type": "Select", "options": []}},
+            {"caption": "Trade", "name": "Trade", "width": "190px", "add": "", "edit": {"type": "Select", "options": []}},
+            {"caption": "Reason", "name": "Grund", "width": "230px", "add": ""},
+            {"caption": "Object ID", "name": "ObjectID", "width": "0px", "visible": false, "add": 0}
+          ]
+        }
+      ]
+    },
+    {
+      "type": "ExpansionPanel",
       "name": "PanelAnlegen",
       "caption": "🏗️ Create structure",
       "expanded": false,
@@ -697,6 +763,13 @@
           "add": false,
           "delete": false,
           "loadValuesFromConfiguration": false,
+          "form": [
+            {"type": "ValidationTextBox", "name": "Objekt", "caption": "Object", "enabled": false},
+            {"type": "ValidationTextBox", "name": "Aktuell", "caption": "Current", "enabled": false},
+            {"type": "ValidationTextBox", "name": "Vorschlag", "caption": "Suggestion", "enabled": false},
+            {"type": "ValidationTextBox", "name": "Grund", "caption": "Reason", "enabled": false},
+            {"type": "CheckBox", "name": "Anwenden", "caption": "Accept"}
+          ],
           "columns": [
             {
               "caption": "Accept",
