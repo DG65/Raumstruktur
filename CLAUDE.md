@@ -107,7 +107,10 @@ der Einstellung). Thermostat-Erkennung: `RAUMErkennung::istThermostat()`.
 Zielbild: Das Modul ist im Idealfall das erste auf einem neuen Symcon und ordnet von da an alles ein.
 Originale liegen nach Technik, die Visualisierung nach Räumen und Gewerken entsteht aus Verknüpfungen.
 Originale verschieben ist gewollt, **aber nur mit Vorschau und Rückgängig**; gelöscht wird nur
-einzeln bestätigt. Stufen: 1) Inventur mit Raum/Gewerk (0.10, `RAUMInventur.php`, Attribut
+einzeln bestätigt. Dietmar: „Es geht hier nicht nur um unser SmartHome, wir programmieren ja auch für
+andere“ – Regeln generisch halten (deutsch und englisch, keine Namen aus einer Anlage). Ein Gerät kann
+zwei Zugänge haben (Steckdose und Cloud-Konto); beide sind gültig, die Ansichten in Stufe 2 müssen sie
+als ein Gerät zusammenfassen können. Stufen: 1) Inventur mit Raum/Gewerk (0.10, `RAUMInventur.php`, Attribut
 `Assignments`, liest nur) 2) Ansichten aus Verknüpfungen erzeugen (nur eigene Links pflegen)
 3) Originale verschieben mit Journal 4) Aufräumliste. Gebäude und Zähler (bisher 0.10/Vertrag 1.6)
 kommen danach. Prüfstand: `php .tools/pruefstand-inventur.php`.

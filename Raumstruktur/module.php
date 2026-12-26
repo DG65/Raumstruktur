@@ -1598,7 +1598,7 @@ class Raumstruktur extends IPSModule
                 continue;
             }
             $module  = (string) ($info['ModuleName'] ?? '');
-            $kind    = RAUMInventur::art($module);
+            $kind    = RAUMInventur::art($module, IPS_GetName($iid));
             $isKnown = isset($known['placed'][$iid]) || isset($known['confirmed'][$iid]) || isset($saved[$iid]);
             if ($kind === RAUMInventur::ANZEIGE || ($kind !== RAUMInventur::GERAET && !$isKnown)) {
                 $skipped[$kind]++;
@@ -1610,6 +1610,7 @@ class Raumstruktur extends IPSModule
             }
             $devices[] = $this->inventoryDevice($iid, $module, $rooms, $known, $saved[$iid] ?? null);
         }
+        $this->noteSameNames($devices);
         $order = ['suggestion' => 0, 'open' => 1, 'confirmed' => 2];
         usort($devices, fn($a, $b) => [$order[$a['state']], mb_strtolower($a['name']), $a['id']] <=> [$order[$b['state']], mb_strtolower($b['name']), $b['id']]);
         return [
@@ -1618,6 +1619,45 @@ class Raumstruktur extends IPSModule
             'skipped' => $skipped,
             'other'   => ['connections' => $connections, 'scripts' => count(IPS_GetScriptList()), 'events' => count(IPS_GetEventList())],
         ];
+    }
+
+    /**
+     * Ein Gerät kann mehrmals vorhanden sein: über zwei Zugänge (Steckdose und Cloud-Konto) oder als
+     * alte und neue Anbindung. Gleiche Namen werden genannt, entscheiden muss der Nutzer.
+     */
+    private function noteSameNames(array &$devices): void
+    {
+        $byName = [];
+        foreach ($devices as $i => $d) {
+            $byName[RAUMInventur::normal($d['name'])][] = $i;
+        }
+        foreach ($byName as $key => $group) {
+            if ($key === '' || count($group) < 2) {
+                continue;
+            }
+            foreach ($group as $i) {
+                $others = [];
+                foreach ($group as $j) {
+                    if ($j !== $i) {
+                        $others[$devices[$j]['module']] = true;
+                    }
+                }
+                $note = $this->t('same name also as: %s', implode(', ', array_keys($others)));
+                $devices[$i]['reason'] = $devices[$i]['reason'] === '' ? $note : $devices[$i]['reason'] . ' · ' . $note;
+            }
+        }
+    }
+
+    /** Zeitpunkt des neuesten Werts eines Geräts, 0 = noch nie */
+    private function lastValueAt(int $instanceID): int
+    {
+        $last = 0;
+        foreach (IPS_GetChildrenIDs($instanceID) as $cid) {
+            if (IPS_GetObject($cid)['ObjectType'] === OBJECTTYPE_VARIABLE) {
+                $last = max($last, (int) IPS_GetVariable($cid)['VariableUpdated']);
+            }
+        }
+        return $last;
     }
 
     private function inventoryDevice(int $iid, string $module, array $rooms, array $known, ?array $saved): array
@@ -1680,6 +1720,7 @@ class Raumstruktur extends IPSModule
                 'Name'     => $d['name'],
                 'Art'      => $d['module'],
                 'Ort'      => $d['path'],
+                'Last'     => ($at = $this->lastValueAt($d['id'])) > 0 ? date($this->t('Y-m-d') . ' H:i', $at) : '–',
                 'Room'     => $d['room'],
                 'Trade'    => $d['trade'],
                 'Grund'    => $d['reason'],

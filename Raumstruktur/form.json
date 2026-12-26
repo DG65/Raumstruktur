@@ -3,13 +3,17 @@
     {
       "type": "ExpansionPanel",
       "name": "NewsPanel",
-      "caption": "🆕 New in version 0.10.0",
+      "caption": "🆕 New in version 0.10.1",
       "expanded": true,
       "visible": true,
       "items": [
         {
           "type": "Label",
-          "caption": "🗂️ New: the inventory lists every device with a suggested room and trade, in the new section “🗂️ Inventory: room and trade of every device”. You confirm or correct; nothing in your object tree is changed."
+          "caption": "🗂️ Improved: the section is now called “🗂️ Assign devices: room and trade”. It shows when each device last sent a value and which names exist more than once. Appliances on a plug count as household appliances."
+        },
+        {
+          "type": "Label",
+          "caption": "🗂️ New: a list of all devices with a suggested room and trade, in the new section “🗂️ Assign devices: room and trade”. You confirm or correct; nothing in your object tree is changed."
         },
         {
           "type": "Label",
@@ -461,7 +465,7 @@
     {
       "type": "ExpansionPanel",
       "name": "PanelInventur",
-      "caption": "🗂️ Inventory: room and trade of every device",
+      "caption": "🗂️ Assign devices: room and trade",
       "expanded": false,
       "items": [
         {
@@ -503,6 +507,7 @@
             {"type": "ValidationTextBox", "name": "Name", "caption": "Device", "enabled": false},
             {"type": "ValidationTextBox", "name": "Art", "caption": "Type", "enabled": false},
             {"type": "ValidationTextBox", "name": "Ort", "caption": "Current place", "enabled": false},
+            {"type": "ValidationTextBox", "name": "Last", "caption": "Last value", "enabled": false},
             {"type": "ValidationTextBox", "name": "Grund", "caption": "Reason", "enabled": false},
             {"type": "Select", "name": "Room", "caption": "Room", "options": []},
             {"type": "Select", "name": "Trade", "caption": "Trade", "options": []}
@@ -512,6 +517,7 @@
             {"caption": "Device", "name": "Name", "width": "260px", "add": ""},
             {"caption": "Type", "name": "Art", "width": "170px", "add": ""},
             {"caption": "Current place", "name": "Ort", "width": "auto", "add": ""},
+            {"caption": "Last value", "name": "Last", "width": "150px", "add": ""},
             {"caption": "Room", "name": "Room", "width": "210px", "add": 0, "edit": {"type": "Select", "options": []}},
             {"caption": "Trade", "name": "Trade", "width": "190px", "add": "", "edit": {"type": "Select", "options": []}},
             {"caption": "Reason", "name": "Grund", "width": "230px", "add": ""},

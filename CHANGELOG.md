@@ -3,6 +3,24 @@
 Alle nennenswerten Änderungen an diesem Modul werden hier dokumentiert.
 Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.0.0/).
 
+## [0.10.1] - 2026-12-26
+
+### Changed
+- Der Bereich heißt jetzt **„🗂️ Geräte zuordnen: Raum und Gewerk“** (vorher „Inventur“).
+- Was an einer Steckdose hängt, zählt mehr als die Steckdose (Waschmaschine → Haushaltsgeräte,
+  Fernseher → Multimedia, Stehlampe → Licht).
+- Regeln für andere Anlagen verbreitert: englische Namen und Kategorien; ein MQTT-Gerät mit eigenem
+  Namen steht in der Liste (nur Topic-Namen mit „/“ gelten als Datenpunkt).
+
+### Added
+- Spalte **„Letzter Wert“**, um alte Anbindungen zu erkennen.
+- Gleiche Namen werden genannt, etwa ein Gerät über Steckdose und Cloud-Konto.
+- „Hauswirtschaft“ wird als Raum HWR erkannt.
+
+### Fixed
+- Teilfunktionen einer Kamera (ONVIF Ereignisse, Standbild, Digitaleingang) stehen nicht mehr einzeln
+  in der Liste.
+
 ## [0.10.0] - 2026-12-26
 
 ### Added

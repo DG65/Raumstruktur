@@ -47,33 +47,39 @@ class RAUMInventur
         '/meterhub|discovergy|inverter|goodwe|prognose|tibber|powerprice|awattar|boersenpreis|energy|^ems$|steuerbox|szenario|stromgedacht/' => 'energy',
     ];
 
-    // Name einer übergeordneten Kategorie (normalisiert) => Gewerk
+    // Name einer übergeordneten Kategorie (normalisiert) => Gewerk; deutsch und englisch,
+    // denn die Regeln gelten für jede Anlage, nicht nur für eine
     private const KATEGORIE_REGELN = [
-        '/licht|leuchte|lampe/'                                        => 'light',
-        '/steckdose/'                                                  => 'sockets',
-        '/jalousie|rollo|rolllad|rollladen|beschattung|markise/'       => 'shading',
-        '/oeffnung|kontakt|leckage|rauch|alarm|sicherheit|onvif|kamera|anwesenheit/' => 'security',
-        '/thermostat|heizung|waermepumpe/'                             => 'heating',
-        '/zaehler|messung|energie/'                                    => 'energy',
-        '/haushalt|saugroboter/'                                       => 'appliance',
-        '/bewaesserung|garten/'                                        => 'water',
-        '/stereo|multimedia/'                                          => 'media',
-        '/wallbox|fahrzeug/'                                           => 'vehicle',
-        '/lueftung|klima/'                                             => 'ventilation',
+        '/licht|leuchte|lampe|\blights?\b|lighting/'                             => 'light',
+        '/steckdose|\bsockets?\b|outlet|\bplugs?\b/'                             => 'sockets',
+        '/jalousie|rollo|rolllad|rollladen|beschattung|markise|\bblinds?\b|shutter|shading/' => 'shading',
+        '/oeffnung|kontakt|leckage|rauch|alarm|sicherheit|security|onvif|kamera|camera|anwesenheit/' => 'security',
+        '/thermostat|heizung|waermepumpe|heating|heat pump/'                     => 'heating',
+        '/zaehler|messung|energie|energy|\bmeters?\b/'                           => 'energy',
+        '/haushalt|saugroboter|appliance/'                                       => 'appliance',
+        '/bewaesserung|garten|garden|irrigation/'                                => 'water',
+        '/stereo|multimedia|\bmedia\b/'                                          => 'media',
+        '/wallbox|fahrzeug|vehicle|charging/'                                    => 'vehicle',
+        '/raumklima|temperatur|temperature|wetter|weather/'                      => 'climate',
+        '/lueftung|klima|ventilation/'                                           => 'ventilation',
     ];
 
     // Gerätename (normalisiert) => Gewerk
     private const NAMEN_REGELN = [
-        '/thermostat|heizkoerper/'                                                          => 'heating',
-        '/jalousie|rollo|rolllad|markise/'                                                  => 'shading',
-        '/rauch|leckage|wassermelder|fenster|tuer|kontakt|bewegung|anwesenheit|alarm|kamera|\bcam\b/' => 'security',
-        '/licht|lampe|leuchte|\bspots?\b/'                                                  => 'light',
-        '/luefter|lueftung|klimaanlage/'                                                    => 'ventilation',
-        '/bewaesserung|gartenschlauch|rasen/'                                               => 'water',
-        '/saugroboter|wischroboter|toaster|geschirr|mi[ck]rowelle|kuechenmaschine|waschmaschine|trockner|backofen|kuehlschrank/' => 'appliance',
-        '/temperatur|feuchte|\bco2\b|luftqualitaet|wetter/'                                 => 'climate',
-        '/steckdose|\bplug\b/'                                                              => 'sockets',
+        '/thermostat|heizkoerper|radiator/'                                      => 'heating',
+        '/jalousie|rollo|rolllad|markise|\bblinds?\b|awning/'                    => 'shading',
+        '/rauch|leckage|wassermelder|fenster|tuer|kontakt|bewegung|anwesenheit|alarm|kamera|\bcam\b|smoke|\bleak|window|\bdoor|motion|camera/' => 'security',
+        '/licht|lampe|leuchte|\bspots?\b|\blights?\b|\blamp\b/'                  => 'light',
+        '/luefter|lueftung|klimaanlage|ventilator|\bfan\b|air condition/'        => 'ventilation',
+        '/bewaesserung|beregnung|gartenschlauch|rasen|wasserpumpe|brunnen|irrigation|sprinkler/' => 'water',
+        '/fernseher|\btv\b|lautsprecher|stereo|receiver|speaker|television/'     => 'media',
+        '/saugroboter|wischroboter|staubsauger|va[ck]uumierer|toaster|geschirr|spuelmaschine|mi[ck]rowelle|kuechenmaschine|kaffee|waschmaschine|trockner|backofen|kuehlschrank|gefrier|buegeleisen|dishwasher|washing machine|\bwasher\b|\bdryer\b|\boven\b|fridge|freezer|microwave|coffee|vacuum|\biron\b/' => 'appliance',
+        '/temperatur|temperature|feuchte|humidity|\bco2\b|luftqualitaet|air quality|wetter|weather/' => 'climate',
+        '/steckdose|\bplugs?\b|\bsockets?\b|outlet/'                             => 'sockets',
     ];
+
+    // Was an einer Steckdose hängt, zählt mehr als die Steckdose
+    private const ANGESCHLOSSEN = ['appliance', 'media', 'light', 'water', 'ventilation'];
 
     // Raumname (normalisiert) => weitere Schreibweisen
     private const RAUM_SYNONYME = [
@@ -83,17 +89,25 @@ class RAUMInventur
         'bad'      => ['badezimmer'],
         'wc'       => ['toilette'],
         'flur'     => ['diele'],
-        'hwr'      => ['hauswirtschaftsraum'],
+        'hwr'      => ['hauswirtschaftsraum', 'hauswirtschaft'],
+        'hauswirtschaft'      => ['hwr', 'hauswirtschaftsraum'],
+        'hauswirtschaftsraum' => ['hwr', 'hauswirtschaft'],
         'treppe'   => ['treppenhaus'],
         'vorrat'   => ['speisekammer'],
         'heizen'   => ['heizraum', 'heizungsraum'],
     ];
 
-    public static function art(string $modul): string
+    public static function art(string $modul, string $name = ''): string
     {
         $m = mb_strtolower($modul);
-        if (preg_match('/^(mqtt (server|client) device|modbus address)$/', $m)) {
+        // MQTT: nur Instanzen, die wie ein Topic heißen, sind einzelne Datenpunkte; ein MQTT-Gerät mit
+        // eigenem Namen ist oft die einzige Darstellung eines echten Geräts
+        if ($m === 'modbus address' || (preg_match('/^mqtt (server|client) device$/', $m) && str_contains($name, '/'))) {
             return self::DATENPUNKT;
+        }
+        // Teilfunktionen einer Kamera; die Kamera selbst steht über ihren Bildstrom in der Liste
+        if (preg_match('/^onvif (events|image grabber|digital input|digital output|ptz)$/', $m)) {
+            return self::HILFE;
         }
         if (preg_match('/tile|kachel|nrgdashboard|popup module|hide control|user map|symconjslive/', $m)) {
             return self::ANZEIGE;
@@ -195,17 +209,27 @@ class RAUMInventur
             }
         }
         // Die eigene Ablage des Nutzers geht vor dem Gerätenamen
+        $ablage = '';
         foreach ($kategorien as $kategorie) {
-            $k = self::normal($kategorie);
-            foreach (self::KATEGORIE_REGELN as $muster => $gewerk) {
-                if (preg_match($muster, $k)) {
-                    return $gewerk;
-                }
+            $ablage = self::erster(self::KATEGORIE_REGELN, self::normal($kategorie));
+            if ($ablage !== '') {
+                break;
             }
         }
-        $n = self::normal($name);
-        foreach (self::NAMEN_REGELN as $muster => $gewerk) {
-            if (preg_match($muster, $n)) {
+        if ($ablage !== '' && $ablage !== 'sockets') {
+            return $ablage;
+        }
+        $nachName = self::erster(self::NAMEN_REGELN, self::normal($name));
+        if ($ablage === 'sockets') {
+            return in_array($nachName, self::ANGESCHLOSSEN, true) ? $nachName : 'sockets';
+        }
+        return $nachName;
+    }
+
+    private static function erster(array $regeln, string $text): string
+    {
+        foreach ($regeln as $muster => $gewerk) {
+            if (preg_match($muster, $text)) {
                 return $gewerk;
             }
         }

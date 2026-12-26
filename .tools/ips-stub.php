@@ -106,7 +106,7 @@ function IPS_VariableExists($id) { return ($GLOBALS['OBJ'][(int) $id]['type'] ??
 function IPS_GetVariable($id)
 {
     $o = $GLOBALS['OBJ'][(int) $id];
-    return ['VariableType' => $o['vartype'], 'VariableProfile' => $o['profile'], 'VariableCustomProfile' => ''];
+    return ['VariableUpdated' => $o['updated'] ?? 0, 'VariableType' => $o['vartype'], 'VariableProfile' => $o['profile'], 'VariableCustomProfile' => ''];
 }
 function IPS_GetInstanceListByModuleID($g) { return []; }
 function IPS_GetInstance($id) { return ['ModuleInfo' => ['ModuleName' => $GLOBALS['OBJ'][(int) $id]['module'] ?? '', 'ModuleType' => $GLOBALS['OBJ'][(int) $id]['moduletype'] ?? 3]]; }

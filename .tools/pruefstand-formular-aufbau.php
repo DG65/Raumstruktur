@@ -70,7 +70,7 @@ $pos = function (array $c, string $needle) { foreach ($c as $i => $x) { if (strp
 check('Position bringt „Namensprüfung“ an die erste Stelle der Fachpanels', $pos($c, 'Namensprüfung') < $pos($c, 'Eingelesene Struktur') && $pos($c, 'Eingelesene Struktur') < $pos($c, 'Struktur anlegen'));
 check('feste Panels bleiben oben und unten', array_slice($c, 0, 2) === array_slice($std, 0, 2) && end($c) === end($std));
 check('kein Panel geht verloren oder doppelt', count($c) === count($std) && count(array_unique($c)) === count($c) && !array_diff($std, $c));
-check('Aufbau-Panel bleibt nach den Fachpanels', $pos($c, 'Formular: Aufbau') > max($pos($c, 'Struktur anlegen'), $pos($c, 'Namensprüfung'), $pos($c, 'Inventur: Raum')));
+check('Aufbau-Panel bleibt nach den Fachpanels', $pos($c, 'Formular: Aufbau') > max($pos($c, 'Struktur anlegen'), $pos($c, 'Namensprüfung'), $pos($c, 'Geräte zuordnen')));
 $m = $new(json_encode([$row('anlegen', true, false, false, 2), $row('eingelesen', false, true, false, 1)]));
 check('„Aufgeklappt“ klappt auf', $panelByName($m, 'PanelAnlegen')['expanded'] === true);
 check('„Zugeklappt“ klappt zu', $panelByName($m, 'PanelEingelesen')['expanded'] === false);
@@ -159,7 +159,7 @@ $walk = function ($x) use (&$walk, &$lists): void {
 };
 $walk($fj);
 $walk($panelByName($new(), 'PanelAufbau'));
-foreach (['FormLayout' => ['Panel'], 'NamingFindings' => ['Objekt', 'Aktuell', 'Vorschlag', 'Grund'], 'Inventory' => ['Name', 'Art', 'Ort'], 'Levels' => ['Name'], 'RoomData' => ['Raum', 'Etage'], 'RoomDevices' => ['Raum', 'Art', 'Geraet']] as $name => $titel) {
+foreach (['FormLayout' => ['Panel'], 'NamingFindings' => ['Objekt', 'Aktuell', 'Vorschlag', 'Grund'], 'Inventory' => ['Name', 'Art', 'Ort', 'Last'], 'Levels' => ['Name'], 'RoomData' => ['Raum', 'Etage'], 'RoomDevices' => ['Raum', 'Art', 'Geraet']] as $name => $titel) {
     $dialog = array_column($lists[$name]['form'] ?? [], null, 'name');
     foreach ($titel as $feld) {
         check("$name: Fenster zeigt „{$feld}“ nur lesend", ($dialog[$feld]['enabled'] ?? true) === false);

@@ -148,7 +148,7 @@ foreach (['de' => ['d.m.Y', '(Stand %s, %s Uhr).'], 'en' => ['Y-m-d', '(as of %s
 }
 check('Aufbau-Panel: Listenzeilen tragen die übersetzten Bereichsnamen', (function () use ($fEn, $fDe) {
     $names = function ($f) { foreach ($f['elements'] as $e) { foreach ($e['items'] ?? [] as $it) { if (($it['name'] ?? '') === 'FormLayout') { return array_column($it['values'], 'Panel'); } } } return []; };
-    return $names($fEn) === ['🔍 Structure read in', '🌡️ Rooms: sensors, window direction, room data', '🔥 Rooms: thermostats and further sensors', '🗂️ Inventory: room and trade of every device', '🏗️ Create structure', '🏛️ Name check'] && $names($fDe) === ['🔍 Eingelesene Struktur', '🌡️ Räume: Fühler, Fensterrichtung, Raumdaten', '🔥 Räume: Thermostate und weitere Fühler', '🗂️ Inventur: Raum und Gewerk je Gerät', '🏗️ Struktur anlegen', '🏛️ Namensprüfung'];
+    return $names($fEn) === ['🔍 Structure read in', '🌡️ Rooms: sensors, window direction, room data', '🔥 Rooms: thermostats and further sensors', '🗂️ Assign devices: room and trade', '🏗️ Create structure', '🏛️ Name check'] && $names($fDe) === ['🔍 Eingelesene Struktur', '🌡️ Räume: Fühler, Fensterrichtung, Raumdaten', '🔥 Räume: Thermostate und weitere Fühler', '🗂️ Geräte zuordnen: Raum und Gewerk', '🏗️ Struktur anlegen', '🏛️ Namensprüfung'];
 })());
 
 // ---------------------------------------------------------------------------
