@@ -149,5 +149,29 @@ $src = file_get_contents($MODDIR . '/module.php');
 check('keine Mojibake-Reste in module.php und form.json', !preg_match('/Ã|â€/u', $src . $raw));
 check('Aufbau-Texte mit echten Umlauten (kein ae/oe/ue-Ersatz in sichtbaren Texten)', strpos(json_encode($aufbau, JSON_UNESCAPED_UNICODE), 'Übernehmen') !== false && strpos(json_encode($aufbau, JSON_UNESCAPED_UNICODE), 'Uebernehmen') === false);
 
+// ---------------------------------------------------------------------------
+echo "Block 7  Fenster „Listenelement bearbeiten“\n";
+$lists = [];
+$walk = function ($x) use (&$walk, &$lists): void {
+    if (!is_array($x)) { return; }
+    if (($x['type'] ?? '') === 'List') { $lists[$x['name']] = $x; }
+    foreach ($x as $v) { $walk($v); }
+};
+$walk($fj);
+foreach (['Levels' => ['Name'], 'RoomData' => ['Raum', 'Etage'], 'RoomDevices' => ['Raum', 'Art', 'Geraet']] as $name => $titel) {
+    $dialog = array_column($lists[$name]['form'] ?? [], null, 'name');
+    foreach ($titel as $feld) {
+        check("$name: Fenster zeigt „$feld“ nur lesend", ($dialog[$feld]['enabled'] ?? true) === false);
+    }
+    $abweichend = [];
+    foreach ($lists[$name]['columns'] as $col) {
+        if (!isset($col['edit'])) { continue; }
+        $el = $dialog[$col['name']] ?? [];
+        unset($el['name'], $el['caption']);
+        if ($el != $col['edit']) { $abweichend[] = $col['name']; }
+    }
+    check("$name: jedes Eingabefeld der Spalten steht gleich im Fenster", $abweichend === []);
+}
+
 echo "\n" . ($FAIL === 0 ? "ALLES BESTANDEN ($PASS Prüfungen)\n" : "$FAIL FEHLSCHLÄGE, $PASS bestanden\n");
 exit($FAIL === 0 ? 0 : 1);

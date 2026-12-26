@@ -3,6 +3,13 @@
 Alle nennenswerten Änderungen an diesem Modul werden hier dokumentiert.
 Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.0.0/).
 
+## [0.9.1] - 2026-12-26
+
+### Fixed
+- Das Fenster „Listenelement bearbeiten“ nennt jetzt den Eintrag: Raum und Etage (Raumangaben),
+  Raum, Art, Gerät und Hinweis (gefundene Thermostate und Fühler), Name der Kategorie (Etagen).
+  Vorher standen dort nur die Eingabefelder.
+
 ## [0.9.0] - 2026-12-05
 
 ### Added

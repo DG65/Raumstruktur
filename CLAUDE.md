@@ -89,7 +89,8 @@ Seit 0.7.1 steht ganz unten „🧡 Über dieses Modul“ (SUITE.md Formular-Opt
 ## Angaben je Raum (seit 0.8.0, Vertrag 1.2; Heizfläche seit 0.8.2, Vertrag 1.3; Außenbereiche seit 0.8.3, Vertrag 1.4)
 
 Eigenschaft `RoomData` (je Kategorie-ID), Liste im Panel `PanelRaeume`. Regeln: Im Vertrag steht
-nur Gespeichertes, Vorschläge gehen ausschließlich ins offene Formular, Zeilen zu Kategorien, die
+nur Gespeichertes (Listen ohne eigene Namensspalte im Bearbeiten-Fenster haben seit 0.9.1 ein `form`
+mit nur lesbaren Feldern; jedes Spalten-`edit` muss dort gleich stehen, Prüfstand Block 7), Vorschläge gehen ausschließlich ins offene Formular, Zeilen zu Kategorien, die
 gerade kein Raum sind, bleiben in der Liste (sonst Datenverlust beim „Übernehmen“). Erkennungsregeln
 ohne IPS-Aufrufe in `Raumstruktur/RAUMErkennung.php`; Fühlerkandidaten sind ALLE Variablen der
 Geräte eines Raums, auch wenn nur eine davon verlinkt ist. Prüfstand:

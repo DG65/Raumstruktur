@@ -3,10 +3,14 @@
     {
       "type": "ExpansionPanel",
       "name": "NewsPanel",
-      "caption": "🆕 New in version 0.9.0",
+      "caption": "🆕 New in version 0.9.1",
       "expanded": true,
       "visible": true,
       "items": [
+        {
+          "type": "Label",
+          "caption": "🏷️ Fixed: the dialog “Edit list item” now shows which entry you are editing – room and floor, for found devices also type and device, for floors the category name."
+        },
         {
           "type": "Label",
           "caption": "🔥 New: thermostats and several sensors per room, in the new section “🔥 Rooms: thermostats and further sensors”. The column “Orientation” is now called “Window direction(s)” – several directions are possible."
@@ -127,6 +131,10 @@
       "add": false,
       "delete": false,
       "loadValuesFromConfiguration": false,
+      "form": [
+        {"type": "ValidationTextBox", "name": "Name", "caption": "Category", "enabled": false},
+        {"type": "CheckBox", "name": "IsLevel", "caption": "Floor?"}
+      ],
       "columns": [
         {
           "caption": "Floor?",
@@ -266,6 +274,17 @@
           "add": false,
           "delete": false,
           "loadValuesFromConfiguration": false,
+          "form": [
+            {"type": "ValidationTextBox", "name": "Raum", "caption": "Room", "enabled": false},
+            {"type": "ValidationTextBox", "name": "Etage", "caption": "Floor", "enabled": false},
+            {"type": "Select", "name": "Zone", "caption": "Indoor/outdoor", "options": [{"caption": "not specified", "value": 0}, {"caption": "indoor", "value": 1}, {"caption": "outdoor area", "value": 2}]},
+            {"type": "SelectVariable", "name": "TemperatureID", "caption": "Temperature"},
+            {"type": "SelectVariable", "name": "HumidityID", "caption": "Humidity"},
+            {"type": "ValidationTextBox", "name": "Orientation", "caption": "Window direction(s)"},
+            {"type": "NumberSpinner", "name": "Area", "caption": "Area (m²)", "digits": 2, "minimum": 0, "maximum": 100000},
+            {"type": "NumberSpinner", "name": "Height", "caption": "Height (m)", "digits": 2, "minimum": 0, "maximum": 100},
+            {"type": "Select", "name": "HeatingSurface", "caption": "Heating surface", "options": [{"caption": "not specified", "value": 0}, {"caption": "underfloor heating", "value": 1}, {"caption": "radiator", "value": 2}, {"caption": "underfloor heating and radiator", "value": 3}, {"caption": "none of its own", "value": 4}, {"caption": "other / type not given", "value": 5}]}
+          ],
           "columns": [
             {"caption": "Room", "name": "Raum", "width": "150px", "add": ""},
             {"caption": "Floor", "name": "Etage", "width": "120px", "add": ""},
@@ -310,6 +329,13 @@
           "add": false,
           "delete": false,
           "loadValuesFromConfiguration": false,
+          "form": [
+            {"type": "ValidationTextBox", "name": "Raum", "caption": "Room", "enabled": false},
+            {"type": "ValidationTextBox", "name": "Art", "caption": "Type", "enabled": false},
+            {"type": "ValidationTextBox", "name": "Geraet", "caption": "Device or variable", "enabled": false},
+            {"type": "CheckBox", "name": "Use", "caption": "Use"},
+            {"type": "ValidationTextBox", "name": "Hinweis", "caption": "Value or note", "enabled": false}
+          ],
           "columns": [
             {
               "caption": "Room",
