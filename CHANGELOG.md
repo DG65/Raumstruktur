@@ -3,14 +3,20 @@
 Alle nennenswerten Änderungen an diesem Modul werden hier dokumentiert.
 Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.0.0/).
 
+## [0.10.2] - 2026-12-27
+
+### Fixed
+- Umbenannte MQTT-Einzelwerte (etwa einer Wallbox oder Wärmepumpe) standen als eigene Geräte in der
+  Liste. Entscheidend ist jetzt das Topic: Liegen weitere Instanzen im selben Zweig, ist es ein
+  Einzelwert; allein in seinem Zweig ist es ein eigenes Gerät.
+
 ## [0.10.1] - 2026-12-26
 
 ### Changed
 - Der Bereich heißt jetzt **„🗂️ Geräte zuordnen: Raum und Gewerk“** (vorher „Inventur“).
 - Was an einer Steckdose hängt, zählt mehr als die Steckdose (Waschmaschine → Haushaltsgeräte,
   Fernseher → Multimedia, Stehlampe → Licht).
-- Regeln für andere Anlagen verbreitert: englische Namen und Kategorien; ein MQTT-Gerät mit eigenem
-  Namen steht in der Liste (nur Topic-Namen mit „/“ gelten als Datenpunkt).
+- Regeln für andere Anlagen verbreitert: englische Namen und Kategorien, einzelne MQTT-Geräte.
 
 ### Added
 - Spalte **„Letzter Wert“**, um alte Anbindungen zu erkennen.

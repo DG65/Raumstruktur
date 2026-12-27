@@ -78,7 +78,7 @@ Each device shows when it last sent a value. Identical names are pointed out: on
 through two connections, for example a plug and a cloud account. What is plugged in counts more than
 the plug.
 
-Single data points (MQTT topics, Modbus addresses), tiles, helper instances and instances without variables
+Single data points (MQTT values sharing a topic branch with others, and Modbus addresses), tiles, helper instances and instances without variables
 are not listed. Demo and test objects get no suggestion.
 
 ## Contract `RAUM_GetStructure($id): string`

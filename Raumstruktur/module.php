@@ -1517,6 +1517,19 @@ class Raumstruktur extends IPSModule
         return $rooms;
     }
 
+    /** @return array<int, bool> MQTT-Instanzen, die nur einzelne Werte sind (RAUMInventur::mqttEinzelwerte) */
+    private function mqttSingleValues(): array
+    {
+        $topics = [];
+        foreach (IPS_GetInstanceList() as $iid) {
+            if (RAUMInventur::istMqtt((string) (IPS_GetInstance($iid)['ModuleInfo']['ModuleName'] ?? ''))) {
+                $config       = json_decode((string) IPS_GetConfiguration($iid), true);
+                $topics[$iid] = (string) ($config['Topic'] ?? '');
+            }
+        }
+        return RAUMInventur::mqttEinzelwerte($topics);
+    }
+
     private function inventoryRoomTitle(array $room): string
     {
         return $room['level'] !== '' ? $room['level'] . ' › ' . $room['label'] : $room['label'];
@@ -1589,6 +1602,7 @@ class Raumstruktur extends IPSModule
         $skipped   = [RAUMInventur::DATENPUNKT => 0, RAUMInventur::ANZEIGE => 0, RAUMInventur::HILFE => 0, 'empty' => 0];
         $connections = 0;
         $devices   = [];
+        $singleValues = $this->mqttSingleValues();
         foreach (IPS_GetInstanceList() as $iid) {
             $info = IPS_GetInstance($iid)['ModuleInfo'];
             $type = (int) ($info['ModuleType'] ?? 3);
@@ -1598,7 +1612,7 @@ class Raumstruktur extends IPSModule
                 continue;
             }
             $module  = (string) ($info['ModuleName'] ?? '');
-            $kind    = RAUMInventur::art($module, IPS_GetName($iid));
+            $kind    = RAUMInventur::art($module, isset($singleValues[$iid]));
             $isKnown = isset($known['placed'][$iid]) || isset($known['confirmed'][$iid]) || isset($saved[$iid]);
             if ($kind === RAUMInventur::ANZEIGE || ($kind !== RAUMInventur::GERAET && !$isKnown)) {
                 $skipped[$kind]++;

@@ -3,10 +3,14 @@
     {
       "type": "ExpansionPanel",
       "name": "NewsPanel",
-      "caption": "🆕 New in version 0.10.1",
+      "caption": "🆕 New in version 0.10.2",
       "expanded": true,
       "visible": true,
       "items": [
+        {
+          "type": "Label",
+          "caption": "🗂️ Fixed: single MQTT values of one device (for example of a wallbox or heat pump) no longer appear as devices of their own."
+        },
         {
           "type": "Label",
           "caption": "🗂️ Improved: the section is now called “🗂️ Assign devices: room and trade”. It shows when each device last sent a value and which names exist more than once. Appliances on a plug count as household appliances."

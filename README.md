@@ -81,7 +81,7 @@ Zu jedem Gerät steht, wann es zuletzt einen Wert geliefert hat. Gleiche Namen w
 Gerät kann über zwei Zugänge vorhanden sein, etwa Steckdose und Cloud-Konto. Was an einer Steckdose
 hängt, zählt mehr als die Steckdose.
 
-Nicht in der Liste stehen einzelne Datenpunkte (MQTT-Topics, Modbus-Adressen), Kacheln, Hilfsinstanzen und
+Nicht in der Liste stehen einzelne Datenpunkte (MQTT-Werte, die sich mit anderen einen Topic-Zweig teilen, und Modbus-Adressen), Kacheln, Hilfsinstanzen und
 Instanzen ohne Variablen. Demo- und Testobjekte bekommen keinen Vorschlag.
 
 ## Vertrag `RAUM_GetStructure($id): string`

@@ -97,12 +97,10 @@ class RAUMInventur
         'heizen'   => ['heizraum', 'heizungsraum'],
     ];
 
-    public static function art(string $modul, string $name = ''): string
+    public static function art(string $modul, bool $einzelwert = false): string
     {
         $m = mb_strtolower($modul);
-        // MQTT: nur Instanzen, die wie ein Topic heißen, sind einzelne Datenpunkte; ein MQTT-Gerät mit
-        // eigenem Namen ist oft die einzige Darstellung eines echten Geräts
-        if ($m === 'modbus address' || (preg_match('/^mqtt (server|client) device$/', $m) && str_contains($name, '/'))) {
+        if ($m === 'modbus address' || ($einzelwert && self::istMqtt($modul))) {
             return self::DATENPUNKT;
         }
         // Teilfunktionen einer Kamera; die Kamera selbst steht über ihren Bildstrom in der Liste
@@ -116,6 +114,48 @@ class RAUMInventur
             return self::HILFE;
         }
         return self::GERAET;
+    }
+
+    public static function istMqtt(string $modul): bool
+    {
+        return (bool) preg_match('/^mqtt (server|client) device$/i', $modul);
+    }
+
+    /**
+     * Welche MQTT-Instanzen nur einzelne Werte eines Geräts sind. Am Namen ist das nicht zu erkennen
+     * (Werte werden oft umbenannt), am Topic schon: Liegen weitere Instanzen im selben Zweig, ist es
+     * ein Wert unter vielen. Eine Instanz, die allein in ihrem Zweig liegt, gilt als eigenes Gerät.
+     *
+     * @param array<int, string> $topics Instanz-ID => Topic
+     * @return array<int, bool> Instanz-IDs der Einzelwerte
+     */
+    public static function mqttEinzelwerte(array $topics): array
+    {
+        $zweig = static function (string $t): string {
+            $p = strrpos($t, '/');
+            return $p === false ? '' : substr($t, 0, $p);
+        };
+        $anzahl = []; // Zweig => Instanzen direkt darin
+        $belegt = []; // Zweig => Instanzen darin oder darunter
+        foreach ($topics as $topic) {
+            $p = $zweig($topic);
+            $anzahl[$p] = ($anzahl[$p] ?? 0) + 1;
+            while ($p !== '') {
+                $belegt[$p] = ($belegt[$p] ?? 0) + 1;
+                $p = $zweig($p);
+            }
+        }
+        $einzel = [];
+        foreach ($topics as $id => $topic) {
+            $p = $zweig($topic);
+            $wert = $topic === ''
+                || isset($belegt[$topic])                                  // darunter liegen weitere
+                || ($p !== '' && ($anzahl[$p] > 1 || $belegt[$p] > 1));    // Geschwister im Zweig
+            if ($wert) {
+                $einzel[$id] = true;
+            }
+        }
+        return $einzel;
     }
 
     public static function istTest(string $pfad): bool
