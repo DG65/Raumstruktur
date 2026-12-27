@@ -84,6 +84,15 @@ hängt, zählt mehr als die Steckdose.
 Nicht in der Liste stehen einzelne Datenpunkte (MQTT-Werte, die sich mit anderen einen Topic-Zweig teilen, und Modbus-Adressen), Kacheln, Hilfsinstanzen und
 Instanzen ohne Variablen. Demo- und Testobjekte bekommen keinen Vorschlag.
 
+## Ansichten nach Räumen und Gewerken (seit 0.11.0)
+
+Aus den bestätigten Zuordnungen legt der Bereich „🧭 Ansichten“ Verknüpfungen an: in deinen
+Raum-Kategorien nur, was dort noch fehlt, und eine Gewerkeansicht als eigenen Baum (Gewerk › Raum).
+Zuerst zeigt „Vorschau“, was entstehen würde; erst danach legt „Ansichten anlegen“ es an. Das Modul
+ändert und entfernt ausschließlich selbst angelegte Verknüpfungen und Kategorien. Geänderte
+Zuordnungen ziehen beim nächsten Lauf mit, „Ansichten entfernen“ nimmt alles zurück. Deine Geräte
+werden nicht verschoben.
+
 ## Vertrag `RAUM_GetStructure($id): string`
 
 Rückgabe ist ein **JSON-STRING** (kein PHP-Array) — beim Aufrufer

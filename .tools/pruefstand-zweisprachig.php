@@ -26,7 +26,7 @@ function check(string $name, bool $ok, string $detail = ''): void
     if ($ok) { $PASS++; echo "  ok    $name\n"; } else { $FAIL++; echo "  FEHL  $name" . ($detail !== '' ? "  [$detail]" : '') . "\n"; }
 }
 
-$src = (string) file_get_contents($MODDIR . '/module.php');
+$src = (string) file_get_contents($MODDIR . '/module.php') . "\n" . preg_replace('/^<\\?php/', '', (string) file_get_contents($MODDIR . '/RAUMAnsicht.php'));
 $formRaw = (string) file_get_contents($MODDIR . '/form.json');
 $form = json_decode($formRaw, true);
 $localeFile = json_decode((string) file_get_contents($MODDIR . '/locale.json'), true);
@@ -148,7 +148,7 @@ foreach (['de' => ['d.m.Y', '(Stand %s, %s Uhr).'], 'en' => ['Y-m-d', '(as of %s
 }
 check('Aufbau-Panel: Listenzeilen tragen die übersetzten Bereichsnamen', (function () use ($fEn, $fDe) {
     $names = function ($f) { foreach ($f['elements'] as $e) { foreach ($e['items'] ?? [] as $it) { if (($it['name'] ?? '') === 'FormLayout') { return array_column($it['values'], 'Panel'); } } } return []; };
-    return $names($fEn) === ['🔍 Structure read in', '🌡️ Rooms: sensors, window direction, room data', '🔥 Rooms: thermostats and further sensors', '🗂️ Assign devices: room and trade', '🏗️ Create structure', '🏛️ Name check'] && $names($fDe) === ['🔍 Eingelesene Struktur', '🌡️ Räume: Fühler, Fensterrichtung, Raumdaten', '🔥 Räume: Thermostate und weitere Fühler', '🗂️ Geräte zuordnen: Raum und Gewerk', '🏗️ Struktur anlegen', '🏛️ Namensprüfung'];
+    return $names($fEn) === ['🔍 Structure read in', '🌡️ Rooms: sensors, window direction, room data', '🔥 Rooms: thermostats and further sensors', '🗂️ Assign devices: room and trade', '🧭 Views: rooms and trades', '🏗️ Create structure', '🏛️ Name check'] && $names($fDe) === ['🔍 Eingelesene Struktur', '🌡️ Räume: Fühler, Fensterrichtung, Raumdaten', '🔥 Räume: Thermostate und weitere Fühler', '🗂️ Geräte zuordnen: Raum und Gewerk', '🧭 Ansichten: Räume und Gewerke', '🏗️ Struktur anlegen', '🏛️ Namensprüfung'];
 })());
 
 // ---------------------------------------------------------------------------

@@ -19,9 +19,12 @@
 
 require_once __DIR__ . '/RAUMErkennung.php';
 require_once __DIR__ . '/RAUMInventur.php';
+require_once __DIR__ . '/RAUMAnsicht.php';
 
 class Raumstruktur extends IPSModule
 {
+    use RAUMAnsicht;
+
     private const CONTRACT_VERSION = '1.5';
 
     // Art eines Eintrags in der Liste „Gefundene Thermostate und weitere Fühler“
@@ -77,6 +80,14 @@ class Raumstruktur extends IPSModule
         // Attribut, weil die Liste sofort je Eintrag speichert; „Übernehmen“
         // ist dafür nicht nötig.
         $this->RegisterAttributeString('Assignments', '{}');
+
+        // Ansichten aus Verknüpfungen (0.11): Auswahl, Journal des Angelegten
+        // und Fingerabdruck der zuletzt gezeigten Vorschau
+        $this->RegisterPropertyBoolean('ViewRooms', true);
+        $this->RegisterPropertyBoolean('ViewTrades', true);
+        $this->RegisterPropertyInteger('TradeRootID', 0);
+        $this->RegisterAttributeString('ViewJournal', '{}');
+        $this->RegisterAttributeString('ViewPlanHash', '');
 
         $this->RegisterAttributeInteger('LastRefreshTs', 0);
 
@@ -671,6 +682,7 @@ class Raumstruktur extends IPSModule
         'raeume'         => 'PanelRaeume',
         'thermostate'    => 'PanelThermostate',
         'inventur'       => 'PanelInventur',
+        'ansichten'      => 'PanelAnsichten',
         'anlegen'        => 'PanelAnlegen',
         'namenspruefung' => 'PanelNamenspruefung',
     ];
@@ -1432,6 +1444,67 @@ class Raumstruktur extends IPSModule
         if ($el !== null) {
             $el['values'] = $this->roomDataRows($this->buildStructure());
         }
+    }
+
+    // -----------------------------------------------------------------
+    // Ansichten aus Verknüpfungen (0.11), Arbeit in RAUMAnsicht.php
+    // -----------------------------------------------------------------
+
+    /** RAUM_PreviewViews($id, $Rooms, $Trades, $TradeRootID): string — zeigt, was angelegt würde */
+    public function PreviewViews(bool $Rooms, bool $Trades, int $TradeRootID): string
+    {
+        $plan = $this->planViews($Rooms, $Trades, $TradeRootID);
+        if ($plan['error'] !== '') {
+            $this->WriteAttributeString('ViewPlanHash', '');
+            return $this->showViewResult($plan['error']);
+        }
+        $this->UpdateFormField('ViewPreview', 'values', json_encode($this->viewPreviewRows($plan), JSON_UNESCAPED_UNICODE));
+        $this->WriteAttributeString('ViewPlanHash', $this->viewPlanHash($plan, $TradeRootID));
+        if ($plan['confirmed'] === 0) {
+            return $this->showViewResult($this->t('ℹ️ No confirmed assignments yet. Confirm rooms and trades first.'));
+        }
+        $text = $plan['add'] || $plan['remove']
+            ? $this->t('🔍 %d link(s) would be created, %d removed. Nothing has been changed yet.', count($plan['add']), count($plan['remove']))
+            : $this->t('✅ The views are up to date.');
+        if ($plan['moved'] > 0) {
+            $text .= ' ' . $this->t('%d link(s) you moved yourself stay where they are.', $plan['moved']);
+        }
+        return $this->showViewResult($text);
+    }
+
+    /** RAUM_BuildViews($id, $Rooms, $Trades, $TradeRootID): string — legt an, was die Vorschau gezeigt hat */
+    public function BuildViews(bool $Rooms, bool $Trades, int $TradeRootID): string
+    {
+        $plan = $this->planViews($Rooms, $Trades, $TradeRootID);
+        if ($plan['error'] !== '') {
+            return $this->showViewResult($plan['error']);
+        }
+        if ($this->ReadAttributeString('ViewPlanHash') !== $this->viewPlanHash($plan, $TradeRootID)) {
+            return $this->showViewResult($this->t('⛔ Please click “Preview” first: something has changed since the last preview, or there was none.'));
+        }
+        $done = $this->applyViews($plan, $TradeRootID);
+        $this->WriteAttributeString('ViewPlanHash', '');
+        $this->UpdateFormField('ViewPreview', 'values', '[]');
+        return $this->showViewResult($this->t('✅ %d link(s) and %d category(ies) created, %d link(s) removed.', $done['links'], $done['cats'], $done['removed']));
+    }
+
+    /** RAUM_RemoveViews($id): string — entfernt nur, was das Modul selbst angelegt hat */
+    public function RemoveViews(): string
+    {
+        $r = $this->deleteViews();
+        $this->WriteAttributeString('ViewPlanHash', '');
+        $this->UpdateFormField('ViewPreview', 'values', '[]');
+        $text = $this->t('✅ %d link(s) and %d category(ies) removed.', $r['removed'], $r['cats']);
+        if ($r['kept'] > 0) {
+            $text .= ' ' . $this->t('%d link(s) you moved yourself stay where they are.', $r['kept']);
+        }
+        return $this->showViewResult($text);
+    }
+
+    private function showViewResult(string $text): string
+    {
+        $this->UpdateFormField('ViewResult', 'caption', $text);
+        return $text;
     }
 
     // -----------------------------------------------------------------
@@ -2440,10 +2513,17 @@ class Raumstruktur extends IPSModule
     // Instanz-Elternteil (kein sinnvolles Ziel, wird ignoriert).
     private function resolveRoomDevices(int $categoryID): array
     {
-        $ids = [];
+        $ids    = [];
+        $groups = $this->ownGroupCategories();
         foreach (IPS_GetChildrenIDs($categoryID) as $cid) {
             $obj = IPS_GetObject($cid);
             switch ($obj['ObjectType']) {
+                case OBJECTTYPE_CATEGORY:
+                    // eigene Sammelkategorie (mehrere Zugänge eines Geräts) zählt zum Raum
+                    if (isset($groups[$cid])) {
+                        $ids = array_merge($ids, $this->resolveRoomDevices($cid));
+                    }
+                    break;
                 case OBJECTTYPE_INSTANCE:
                     $ids[] = $cid;
                     break;

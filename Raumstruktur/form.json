@@ -3,10 +3,14 @@
     {
       "type": "ExpansionPanel",
       "name": "NewsPanel",
-      "caption": "🆕 New in version 0.10.2",
+      "caption": "🆕 New in version 0.11.0",
       "expanded": true,
       "visible": true,
       "items": [
+        {
+          "type": "Label",
+          "caption": "🧭 New: views by rooms and trades, created as links from your confirmed assignments, in the new section “🧭 Views: rooms and trades”. You see a preview first and can remove everything again."
+        },
         {
           "type": "Label",
           "caption": "🗂️ Fixed: single MQTT values of one device (for example of a wallbox or heat pump) no longer appear as devices of their own."
@@ -528,6 +532,40 @@
             {"caption": "Object ID", "name": "ObjectID", "width": "0px", "visible": false, "add": 0}
           ]
         }
+      ]
+    },
+    {
+      "type": "ExpansionPanel",
+      "name": "PanelAnsichten",
+      "caption": "🧭 Views: rooms and trades",
+      "expanded": false,
+      "items": [
+        {
+          "type": "Label",
+          "caption": "From your confirmed assignments the module creates links for the visualization. Your devices stay where they are. Only links and categories are created, and only the module’s own ones are ever changed or removed."
+        },
+        {"type": "CheckBox", "name": "ViewRooms", "caption": "Room view: add missing links to your room categories"},
+        {"type": "CheckBox", "name": "ViewTrades", "caption": "Trade view: build a separate tree of links"},
+        {"type": "SelectCategory", "name": "TradeRootID", "caption": "Category for the trade view (empty = new category “Trades” at the top level)"},
+        {"type": "Button", "caption": "🔍 Preview", "onClick": "echo RAUM_PreviewViews($id, $ViewRooms, $ViewTrades, $TradeRootID);"},
+        {
+          "type": "List",
+          "name": "ViewPreview",
+          "caption": "Preview",
+          "rowCount": 10,
+          "add": false,
+          "delete": false,
+          "loadValuesFromConfiguration": false,
+          "columns": [
+            {"caption": "Action", "name": "Aktion", "width": "140px", "add": ""},
+            {"caption": "View", "name": "Ansicht", "width": "110px", "add": ""},
+            {"caption": "Place", "name": "Ort", "width": "320px", "add": ""},
+            {"caption": "Link", "name": "Verknuepfung", "width": "auto", "add": ""}
+          ]
+        },
+        {"type": "Label", "name": "ViewResult", "caption": ""},
+        {"type": "Button", "caption": "✅ Create views", "confirm": "Create the links shown in the preview?", "onClick": "echo RAUM_BuildViews($id, $ViewRooms, $ViewTrades, $TradeRootID);"},
+        {"type": "Button", "caption": "↩️ Remove views", "confirm": "Remove all links and empty categories the module has created?", "onClick": "echo RAUM_RemoveViews($id);"}
       ]
     },
     {

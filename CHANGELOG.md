@@ -3,6 +3,18 @@
 Alle nennenswerten Änderungen an diesem Modul werden hier dokumentiert.
 Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.0.0/).
 
+## [0.11.0] - 2026-12-27
+
+### Added
+- Panel **„🧭 Ansichten: Räume und Gewerke“**: aus den bestätigten Zuordnungen entstehen
+  Verknüpfungen. Die Raumansicht ergänzt nur fehlende in den vorhandenen Raum-Kategorien, die
+  Gewerkeansicht ist ein eigener Baum (Gewerk › Raum). Vorschau vor dem Anlegen; „Ansichten
+  entfernen“ nimmt alles zurück, was das Modul angelegt hat. Originale bleiben unberührt, selbst
+  verschobene Verknüpfungen bleiben stehen.
+- Mehrere Zugänge eines Geräts (gleicher Name) stehen in einer gemeinsamen Kategorie, wenn dort noch
+  keiner davon vorhanden ist; `RAUM_GetStructure` zählt diese zum Raum.
+- Neue Funktionen `RAUM_PreviewViews`, `RAUM_BuildViews`, `RAUM_RemoveViews`.
+
 ## [0.10.2] - 2026-12-27
 
 ### Fixed

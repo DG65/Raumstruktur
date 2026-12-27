@@ -115,6 +115,12 @@ als ein Gerät zusammenfassen können. Stufen: 1) Inventur mit Raum/Gewerk (0.10
 3) Originale verschieben mit Journal 4) Aufräumliste. Gebäude und Zähler (bisher 0.10/Vertrag 1.6)
 kommen danach. Prüfstand: `php .tools/pruefstand-inventur.php`.
 
+Stufe 2 (seit 0.11.0, `RAUMAnsicht.php`, Panel `PanelAnsichten`): Attribut `ViewJournal` hält alles selbst
+Angelegte; geändert/entfernt wird ausschließlich das, selbst Verschobenes bleibt. Anlegen nur nach
+passender Vorschau (`ViewPlanHash`). Eigene Sammelkategorien (Journal-Schlüssel `G|…`) zählen in
+`resolveRoomDevices()` zum Raum. Noch offen: je Gewerk wählen, welche Variablen erscheinen (bisher wird
+die Instanz verlinkt). Prüfstand: `php .tools/pruefstand-ansichten.php`.
+
 ## Zweisprachigkeit (seit 0.7.0)
 
 Quelltexte im Code und in `form.json` sind Englisch, die deutsche Fassung steht in `locale.json`

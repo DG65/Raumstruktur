@@ -81,6 +81,14 @@ the plug.
 Single data points (MQTT values sharing a topic branch with others, and Modbus addresses), tiles, helper instances and instances without variables
 are not listed. Demo and test objects get no suggestion.
 
+## Views by rooms and trades (since 0.11.0)
+
+From the confirmed assignments the section “🧭 Views” creates links: in your room categories only what
+is missing there, and a trade view as a separate tree (trade › room). “Preview” shows what would be
+created; only then “Create views” creates it. The module changes and removes only links and categories
+it created itself. Changed assignments are applied on the next run, “Remove views” takes everything
+back. Your devices are not moved.
+
 ## Contract `RAUM_GetStructure($id): string`
 
 The return value is a **JSON STRING** (not a PHP array) — the caller uses

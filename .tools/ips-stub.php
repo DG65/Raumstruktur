@@ -112,6 +112,10 @@ function IPS_GetInstanceListByModuleID($g) { return []; }
 function IPS_GetInstance($id) { return ['ModuleInfo' => ['ModuleName' => $GLOBALS['OBJ'][(int) $id]['module'] ?? '', 'ModuleType' => $GLOBALS['OBJ'][(int) $id]['moduletype'] ?? 3]]; }
 function IPS_GetInstanceList() { return array_keys(array_filter($GLOBALS['OBJ'], static fn($o) => $o['type'] === OBJECTTYPE_INSTANCE)); }
 function IPS_GetConfiguration($id) { return json_encode(['Topic' => $GLOBALS['OBJ'][(int) $id]['topic'] ?? '']); }
+function IPS_CreateLink() { $id = ++$GLOBALS['NEXT_ID']; mklink($id, '', 0, 0); return $id; }
+function IPS_SetLinkTargetID($id, $t) { $GLOBALS['OBJ'][(int) $id]['target'] = (int) $t; return true; }
+function IPS_DeleteLink($id) { unset($GLOBALS['OBJ'][(int) $id]); return true; }
+function IPS_DeleteCategory($id) { unset($GLOBALS['OBJ'][(int) $id]); return true; }
 function IPS_GetScriptList() { return []; }
 function IPS_GetEventList() { return []; }
 function GetValueFormatted($id) { return $GLOBALS['OBJ'][(int) $id]['value'] ?? ''; }
