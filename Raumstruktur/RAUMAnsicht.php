@@ -142,13 +142,15 @@ trait RAUMAnsicht
                 'norm'   => RAUMInventur::normal($name),
                 'module' => (string) (IPS_GetInstance($iid)['ModuleInfo']['ModuleName'] ?? ''),
                 'room'   => isset($roomInfo[$room]) ? $room : 0,
-                'trade'  => isset(RAUMInventur::GEWERKE[$trade]) ? $trade : '',
+                'trade'  => $this->isTrade($trade) ? $trade : '',
             ];
         }
         $sameName = array_count_values(array_filter(array_column($devices, 'norm')));
         $title    = fn(int $room): string => ($labels[$roomInfo[$room]['label']] ?? 0) > 1 && $roomInfo[$room]['level'] !== ''
             ? $roomInfo[$room]['label'] . ' (' . $roomInfo[$room]['level'] . ')'
             : $roomInfo[$room]['label'];
+
+        $tradeNames = $this->tradeLabels();
 
         // Soll: Schlüssel => [Ansicht, Gerät, Kategorienkette ab Wurzel, Ortstext]
         $wanted  = [];
@@ -159,8 +161,8 @@ trait RAUMAnsicht
                 $present[$d['room']] ??= array_flip($this->presentWithoutViews($d['room'], $journal['links'], $ownGroups));
             }
             if ($trades && $d['trade'] !== '') {
-                $label = $this->t(RAUMInventur::GEWERKE[$d['trade']]);
-                $path  = [['key' => 'T|' . $d['trade'], 'name' => $label, 'pos' => (int) array_search($d['trade'], array_keys(RAUMInventur::GEWERKE), true)]];
+                $label = $tradeNames[$d['trade']];
+                $path  = [['key' => 'T|' . $d['trade'], 'name' => $label, 'pos' => (int) array_search($d['trade'], array_keys($tradeNames), true)]];
                 $place = $label;
                 if ($d['room'] > 0) {
                     $path[] = ['key' => 'T|' . $d['trade'] . '|' . $d['room'], 'name' => $title($d['room']), 'pos' => (int) array_search($d['room'], array_keys($roomInfo), true)];

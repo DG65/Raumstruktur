@@ -30,15 +30,31 @@ trait RAUMKachel
         if (!is_array($d)) {
             return;
         }
-        $action = (string) ($d['a'] ?? '');
+        $action  = (string) ($d['a'] ?? '');
+        $message = '';
+        $done    = false; // Eingabezeile für Neues schließen
         if ($action === 'refresh') {
             $this->mqttSingleValues(); // neu ermitteln: nur hier, nie beim Laden der Kachel
         } elseif ($action === 'undo') {
-            $this->tileUndo();
+            $message = $this->tileUndo();
+        } elseif ($action === 'addRoom' || $action === 'addTrade') {
+            $new = $action === 'addRoom'
+                ? $this->createRoom((string) ($d['name'] ?? ''), (int) ($d['level'] ?? 0))
+                : $this->createTrade((string) ($d['name'] ?? ''));
+            $message = $new['message'];
+            $made    = $action === 'addRoom' ? $new['id'] : $new['key'];
+            if ($made) {
+                $done = true;
+                $this->WriteAttributeString('TileUndo', (string) json_encode([$action === 'addRoom' ? 'room' : 'trade' => $made]));
+            }
+        } elseif ($action === 'removeTrade') {
+            $message = $this->RemoveTrade((string) ($d['key'] ?? ''));
+            $this->WriteAttributeString('TileUndo', '{}'); // sonst nähme „zurück“ etwas Älteres zurück
         } else {
             $this->tileChange($action, (array) ($d['ids'] ?? []), $d['v'] ?? null);
         }
-        $this->UpdateVisualizationValue((string) json_encode($this->tilePayload(), JSON_UNESCAPED_UNICODE));
+        $payload = ['message' => $message, 'done' => $done] + $this->tilePayload();
+        $this->UpdateVisualizationValue((string) json_encode($payload, JSON_UNESCAPED_UNICODE));
         $this->refreshInventoryFields(); // falls das Formular gerade offen ist
     }
 
@@ -54,7 +70,7 @@ trait RAUMKachel
             }
         } elseif ($action === 'trade') {
             $value = (string) $value;
-            if ($value !== RAUMInventur::KEIN_GEWERK && !isset(RAUMInventur::GEWERKE[$value])) {
+            if ($value !== RAUMInventur::KEIN_GEWERK && !$this->isTrade($value)) {
                 return;
             }
         } elseif ($action !== 'confirm' && $action !== 'reset') {
@@ -90,18 +106,26 @@ trait RAUMKachel
             return;
         }
         $this->WriteAttributeString('Assignments', (string) json_encode($all));
-        $this->WriteAttributeString('TileUndo', (string) json_encode($undo));
+        $this->WriteAttributeString('TileUndo', (string) json_encode(['assign' => $undo]));
     }
 
     /** Stellt den Stand vor der letzten Änderung aus der Kachel wieder her */
-    private function tileUndo(): void
+    private function tileUndo(): string
     {
         $undo = json_decode((string) $this->ReadAttributeString('TileUndo'), true);
         if (!is_array($undo) || !$undo) {
-            return;
+            return '';
+        }
+        $this->WriteAttributeString('TileUndo', '{}');
+        if (isset($undo['room'])) {
+            return $this->removeNewRoom((int) $undo['room']);
+        }
+        if (isset($undo['trade'])) {
+            $this->RemoveTrade((string) $undo['trade']);
+            return '';
         }
         $all = $this->assignments();
-        foreach ($undo as $id => $before) {
+        foreach ($undo['assign'] ?? [] as $id => $before) {
             if ($before === null) {
                 unset($all[(int) $id]);
             } else {
@@ -109,7 +133,7 @@ trait RAUMKachel
             }
         }
         $this->WriteAttributeString('Assignments', (string) json_encode($all));
-        $this->WriteAttributeString('TileUndo', '{}');
+        return '';
     }
 
     private function tilePayload(): array
@@ -132,15 +156,23 @@ trait RAUMKachel
             $rooms[] = ['id' => $id, 'label' => $room['label'], 'level' => $room['level']];
         }
         $trades = [];
-        foreach (RAUMInventur::GEWERKE as $key => $label) {
-            $trades[] = ['key' => $key, 'label' => $this->t($label)];
+        $own    = $this->customTrades();
+        foreach ($this->tradeLabels() as $key => $label) {
+            $trades[] = ['key' => $key, 'label' => $label] + (isset($own[$key]) ? ['own' => true] : []);
         }
+        $levels = [];
+        foreach ($this->buildStructure()['levels'] as $level) {
+            $levels[] = ['id' => $level['categoryID'], 'label' => $level['label']];
+        }
+        $root = $this->ReadPropertyInteger('RootCategoryID');
         $undo = json_decode((string) $this->ReadAttributeString('TileUndo'), true);
 
         return [
             'devices' => $devices,
             'rooms'   => $rooms,
             'trades'  => $trades,
+            'levels'  => $levels,
+            'canAddRoom' => $root > 0 && $this->isCategory($root),
             'undo'    => is_array($undo) && $undo !== [],
             'refresh' => $this->ReadAttributeString('MqttSingle') === '', // noch nie ermittelt
             'text'    => [
@@ -162,6 +194,14 @@ trait RAUMKachel
                 'selected'  => $this->t('%d selected'),
                 'confirmAll' => $this->t('Confirm all suggestions in this field'),
                 'hint'      => $this->t('Drag a card onto a field, or tap cards and then the field. That confirms room and trade as shown on the card. Dashed: suggestion, ✓: confirmed.'),
+                'addRoom'   => $this->t('+ Room'),
+                'addTrade'  => $this->t('+ Trade'),
+                'roomName'  => $this->t('Name of the new room'),
+                'tradeName' => $this->t('Name of the new trade'),
+                'noLevel'   => $this->t('without floor'),
+                'create'    => $this->t('Add'),
+                'remove'    => $this->t('Remove trade'),
+                'really'    => $this->t('Remove?'),
                 'noRooms'   => $this->t('No rooms found yet. Choose the root category in the instance settings first.'),
             ],
         ];

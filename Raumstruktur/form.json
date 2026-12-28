@@ -3,10 +3,14 @@
     {
       "type": "ExpansionPanel",
       "name": "NewsPanel",
-      "caption": "🆕 New in version 0.12.0",
+      "caption": "🆕 New in version 0.13.0",
       "expanded": true,
       "visible": true,
       "items": [
+        {
+          "type": "Label",
+          "caption": "➕ New: add your own rooms and trades, directly in the assignment tile (“+ Room”, “+ Trade”). Own trades can also be added in the section “🗂️ Assign devices”."
+        },
         {
           "type": "Label",
           "caption": "🖱️ New: assignment tile in the tile visualization. Drag devices onto rooms or trades, or tap them and then the field. Enlarge the tile in “Edit layout” to work with it."
@@ -507,6 +511,11 @@
           "name": "InventoryResult",
           "caption": ""
         },
+        {"type": "Label", "caption": "Own trades: add what is missing in your house (for example aquarium or pool). Rooms are added in the tile or in the section “Create structure”."},
+        {"type": "ValidationTextBox", "name": "NewTradeName", "caption": "New trade"},
+        {"type": "Button", "caption": "➕ Add trade", "onClick": "echo RAUM_AddTrade($id, $NewTradeName);"},
+        {"type": "Select", "name": "CustomTrade", "caption": "Own trade", "options": [{"caption": "– choose –", "value": ""}]},
+        {"type": "Button", "caption": "🗑️ Remove own trade", "confirm": "Remove this trade? Its devices then have no trade.", "onClick": "echo RAUM_RemoveTrade($id, $CustomTrade);"},
         {
           "type": "List",
           "name": "Inventory",

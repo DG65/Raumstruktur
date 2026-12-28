@@ -25,6 +25,8 @@
     .z-count { opacity: .7; font-size: .92em; }
     .z-hint { opacity: .65; font-size: .88em; line-height: 1.35; }
     .z-sel { border: 1px solid var(--z-accent); border-radius: 8px; padding: 4px 8px; }
+    .z-message { font-size: .92em; line-height: 1.35; }
+    select.z-btn option { color: #000; }
     .z-main { flex: 1; min-height: 0; display: flex; gap: 6px; }
     .z-side { width: 230px; flex: none; overflow-y: auto; }
     .z-grid { flex: 1; min-width: 0; overflow-y: auto; display: grid; gap: 6px; align-content: start; grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)); }
@@ -56,6 +58,8 @@
     var zScroll = null;
     var zSkipClick = false;
     var zAsked = false;
+    var zNew = null;
+    var zAskRemove = '';
     try { zView = localStorage.getItem('dg65.raum.tile.view') === 'trade' ? 'trade' : 'room'; } catch (e) {}
 
     function zEl(tag, cls, text) {
@@ -108,6 +112,7 @@
         }
         var head = zEl('div', 'z-title');
         var name = zEl('span', null, title);
+        var own = zView === 'trade' && Z.trades.some(function (t) { return t.own && t.key === drop; });
         name.appendChild(zEl('span', 'n', String(list.length)));
         head.appendChild(name);
         var open = list.filter(function (d) { return d.s === 's'; }).map(function (d) { return d.i; });
@@ -116,9 +121,45 @@
             all.title = zT('confirmAll');
             head.appendChild(all);
         }
+        if (own) {
+            var remove = zButton(zAskRemove === drop ? zT('really') : '✕', false, function () {
+                if (zAskRemove === drop) { zAskRemove = ''; zSend({ a: 'removeTrade', key: drop }); } else { zAskRemove = drop; zRender(); }
+            }, 'z-all');
+            remove.title = zT('remove');
+            head.appendChild(remove);
+        }
         box.appendChild(head);
         list.forEach(function (d) { box.appendChild(zCard(d, subOf(d))); });
         return box;
+    }
+
+    function zNewRow() {
+        var row = zEl('div', 'z-bar z-sel');
+        var field = zEl('input', 'z-search z-name');
+        var send = function () {
+            if (!zNew.name.trim()) { field.focus(); return; }
+            zSend(zView === 'room' ? { a: 'addRoom', name: zNew.name, level: zNew.level } : { a: 'addTrade', name: zNew.name });
+        };
+        field.placeholder = zT(zView === 'room' ? 'roomName' : 'tradeName');
+        field.maxLength = 40;
+        field.value = zNew.name;
+        field.oninput = function () { zNew.name = field.value; };
+        field.onkeydown = function (ev) { if (ev.key === 'Enter') { send(); } };
+        row.appendChild(field);
+        if (zView === 'room' && Z.levels.length) {
+            var select = zEl('select', 'z-btn');
+            Z.levels.concat([{ id: 0, label: zT('noLevel') }]).forEach(function (l) {
+                var o = zEl('option', null, l.label);
+                o.value = String(l.id);
+                o.selected = l.id === zNew.level;
+                select.appendChild(o);
+            });
+            select.onchange = function () { zNew.level = Number(select.value); };
+            row.appendChild(select);
+        }
+        row.appendChild(zButton(zT('create'), false, send));
+        row.appendChild(zButton('✕', false, function () { zNew = null; zRender(); }));
+        return row;
     }
 
     function zRender() {
@@ -126,16 +167,25 @@
         var oldGrid = root.querySelector('.z-grid'), oldSide = root.querySelector('.z-side'), old = document.activeElement;
         var gridTop = oldGrid ? oldGrid.scrollTop : 0, sideTop = oldSide ? oldSide.scrollTop : 0;
         var typing = old && old.className === 'z-search';
+        var naming = old && old.className === 'z-search z-name';
         root.textContent = '';
 
         var bar = zEl('div', 'z-bar');
         [['room', 'rooms'], ['trade', 'trades']].forEach(function (v) {
             bar.appendChild(zButton(zT(v[1]), zView === v[0], function () {
-                zView = v[0]; zSel = {};
+                zView = v[0]; zSel = {}; zNew = null; zAskRemove = ''; Z.message = '';
                 try { localStorage.setItem('dg65.raum.tile.view', zView); } catch (e) {}
                 zRender();
             }));
         });
+        if (zView === 'trade' || Z.canAddRoom) {
+            bar.appendChild(zButton(zT(zView === 'room' ? 'addRoom' : 'addTrade'), zNew !== null, function () {
+                zNew = zNew ? null : { name: '', level: Z.levels.length ? Z.levels[0].id : 0 };
+                zRender();
+                var field = document.querySelector('.z-name');
+                if (field) { field.focus(); }
+            }));
+        }
         var search = zEl('input', 'z-search');
         search.placeholder = zT('search');
         search.value = zQuery;
@@ -161,6 +211,9 @@
         } else {
             root.appendChild(zEl('div', 'z-hint', Z.rooms.length ? zT('hint') : zT('noRooms')));
         }
+
+        if (zNew) { root.appendChild(zNewRow()); }
+        if (Z.message) { root.appendChild(zEl('div', 'z-message', Z.message)); }
 
         var q = zQuery.trim().toLowerCase();
         var shown = Z.devices.filter(function (d) { return !q || (d.n + ' ' + (d.m || '')).toLowerCase().indexOf(q) >= 0; });
@@ -202,6 +255,7 @@
         grid.scrollTop = gridTop;
         side.scrollTop = sideTop;
         if (typing) { search.focus(); search.setSelectionRange(zQuery.length, zQuery.length); }
+        if (naming && zNew) { root.querySelector('.z-name').focus(); }
     }
 
     function zTarget(x, y) {
@@ -253,6 +307,7 @@
         var data = (typeof payload === 'string') ? JSON.parse(payload) : payload;
         if (!data || !data.devices) { return; }
         Z = data;
+        if (data.done) { zNew = null; }
         var known = {};
         Z.devices.forEach(function (d) { known[d.i] = true; });
         Object.keys(zSel).forEach(function (id) { if (!known[id]) { delete zSel[id]; } });

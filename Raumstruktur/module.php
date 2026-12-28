@@ -21,11 +21,13 @@ require_once __DIR__ . '/RAUMErkennung.php';
 require_once __DIR__ . '/RAUMInventur.php';
 require_once __DIR__ . '/RAUMAnsicht.php';
 require_once __DIR__ . '/RAUMKachel.php';
+require_once __DIR__ . '/RAUMEigene.php';
 
 class Raumstruktur extends IPSModule
 {
     use RAUMAnsicht;
     use RAUMKachel;
+    use RAUMEigene;
 
     private const CONTRACT_VERSION = '1.5';
 
@@ -94,6 +96,7 @@ class Raumstruktur extends IPSModule
         // Zuordnungs-Kachel (0.12): letzte Änderung zum Zurücknehmen und die
         // gemerkten MQTT-Einzelwerte (beim Laden der Kachel nie neu ermitteln)
         $this->RegisterAttributeString('TileUndo', '{}');
+        $this->RegisterAttributeString('CustomTrades', '{}'); // eigene Gewerke (0.13)
         $this->RegisterAttributeString('MqttSingle', '');
         $this->enableTile();
 
@@ -1542,7 +1545,7 @@ class Raumstruktur extends IPSModule
             $this->UpdateFormField('InventoryResult', 'caption', $this->t('⛔ This device no longer exists.'));
             return;
         }
-        if ($Trade !== '' && $Trade !== RAUMInventur::KEIN_GEWERK && !isset(RAUMInventur::GEWERKE[$Trade])) {
+        if ($Trade !== '' && $Trade !== RAUMInventur::KEIN_GEWERK && !$this->isTrade($Trade)) {
             $Trade = '';
         }
         $all = $this->assignments();
@@ -1812,7 +1815,7 @@ class Raumstruktur extends IPSModule
                 break;
             }
         }
-        $device['trade'] = RAUMInventur::gewerk($module, $name, $parents);
+        $device['trade'] = $this->customTradeOf($name, $parents) ?: RAUMInventur::gewerk($module, $name, $parents);
         if ($device['room'] > 0 || $device['trade'] !== '') {
             $device['state'] = 'suggestion';
         }
@@ -1872,6 +1875,14 @@ class Raumstruktur extends IPSModule
         foreach (RAUMInventur::GEWERKE as $key => $label) {
             $tradeOptions[] = ['caption' => $label, 'value' => $key];
         }
+        foreach ($this->customTrades() as $key => $label) {
+            $tradeOptions[] = ['caption' => $label, 'value' => $key];
+        }
+        $remove = &$this->findFormElementByName($form['elements'], 'CustomTrade');
+        if ($remove !== null) {
+            $remove['options'] = $this->customTradeOptions();
+        }
+        unset($remove);
         $options = ['Room' => $roomOptions, 'Trade' => $tradeOptions];
         foreach (['columns', 'form'] as $part) {
             foreach ($list[$part] as &$el) {

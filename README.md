@@ -94,6 +94,14 @@ so bestätigt, wie sie auf der Karte stehen. „✓“ am Feld bestätigt alle V
 Ziehe sie unter „Layout bearbeiten“ groß; die maximierte Ansicht einer Kachel zeigt bei Symcon nicht
 die eigene Oberfläche.
 
+## Eigene Räume und Gewerke (seit 0.13.0)
+
+Fehlt etwas, ergänzt du es in der Kachel: „+ Raum“ legt unter der gewählten Etage eine Raum-Kategorie
+an, „+ Gewerk“ ein eigenes Gewerk (zum Beispiel Aquarium oder Pool). Eigene Gewerke gehen auch im
+Formular. Sie werden vorgeschlagen, wenn eine Ablage so heißt oder der Gerätename sie nennt, und sie
+erscheinen in der Gewerkeansicht. Entfernst du eines, haben seine Geräte wieder kein Gewerk. Ein eben
+angelegter, noch leerer Raum lässt sich mit „Letzte Änderung zurück“ wieder entfernen.
+
 ## Ansichten nach Räumen und Gewerken (seit 0.11.0)
 
 Aus den bestätigten Zuordnungen legt der Bereich „🧭 Ansichten“ Verknüpfungen an: in deinen

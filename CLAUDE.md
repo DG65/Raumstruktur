@@ -126,6 +126,11 @@ letzten Schritt. In Kachel-Wegen nie andere Instanzen befragen (`inventory(true)
 MQTT-Einzelwerte, Attribut `MqttSingle`). Das Maximieren zeigt nicht die eigene Kachel. Prüfstand
 `php .tools/pruefstand-kachel.php`; Bedienung im Browser mit `.tools/kachel-vorschau.php`.
 
+Eigene Räume und Gewerke (seit 0.13.0, `RAUMEigene.php`): Räume sind Kategorien wie aus „Struktur
+anlegen“ (Ident `strukt_…`), eigene Gewerke nur im Attribut `CustomTrades` (Schlüssel `own<n>`, nie
+wiederverwendet). Alle Gewerke-Stellen gehen über `tradeLabels()`/`isTrade()`, nie direkt über
+`RAUMInventur::GEWERKE`.
+
 ## Zweisprachigkeit (seit 0.7.0)
 
 Quelltexte im Code und in `form.json` sind Englisch, die deutsche Fassung steht in `locale.json`

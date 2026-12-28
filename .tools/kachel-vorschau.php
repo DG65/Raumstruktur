@@ -25,14 +25,20 @@ foreach (['Stehlampe', 'Stehlampe Büro', 'Deckenlicht Küche', 'Waschmaschine',
 $m = new Raumstruktur(1); $m->Create();
 $m->props['RootCategoryID'] = 100;
 $m->props['Levels'] = json_encode([['CategoryID' => 110, 'Name' => 'Erdgeschoss', 'IsLevel' => true], ['CategoryID' => 120, 'Name' => 'Obergeschoss', 'IsLevel' => true]]);
+$GLOBALS['NEXT_ID'] = 2000;
 
 $state = sys_get_temp_dir() . '/raum-kachel-vorschau.json';
 if (isset($_GET['reset'])) { @unlink($state); }
-if (is_file($state)) { $m->attrs = array_merge($m->attrs, json_decode(file_get_contents($state), true)); }
+if (is_file($state)) {
+    $saved      = json_decode(file_get_contents($state), true);
+    $m->attrs   = array_merge($m->attrs, $saved['attrs']);
+    $GLOBALS['OBJ'] = $saved['objects'];
+    $GLOBALS['NEXT_ID'] = $saved['next'];
+}
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $m->RequestAction('tile', (string) file_get_contents('php://input'));
-    file_put_contents($state, json_encode($m->attrs));
+    file_put_contents($state, json_encode(['attrs' => $m->attrs, 'objects' => $GLOBALS['OBJ'], 'next' => $GLOBALS['NEXT_ID']]));
     header('Content-Type: application/json');
     echo end($m->visuValues);
     return;

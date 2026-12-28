@@ -90,6 +90,14 @@ tablet or phone you tap cards and then the field. That confirms room and trade a
 changes nothing on the objects themselves. Enlarge it in “Edit layout”; Symcon’s maximized view of a
 tile does not show the module’s own interface.
 
+## Own rooms and trades (since 0.13.0)
+
+If something is missing, add it in the tile: “+ Room” creates a room category under the chosen floor,
+“+ Trade” a trade of your own (for example aquarium or pool). Own trades can also be added in the form.
+They are suggested when a category has that name or the device name mentions it, and they appear in the
+trade view. Removing one leaves its devices without a trade. A room just added and still empty can be
+taken back with “Undo last change”.
+
 ## Views by rooms and trades (since 0.11.0)
 
 From the confirmed assignments the section “🧭 Views” creates links: in your room categories only what

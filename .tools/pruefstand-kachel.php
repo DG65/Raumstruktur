@@ -64,5 +64,39 @@ try { $m->RequestAction('x', 1); } catch (Exception $e) { $thrown = true; }
 check('unbekannter Ident wird abgelehnt', $thrown);
 check('an den Objekten ändert die Kachel nichts', $GLOBALS['OBJ'] === $objects);
 
+echo "Block 4  Eigene Räume und Gewerke\n";
+send($m, ['a' => 'reset', 'ids' => [501]]);
+$p = send($m, ['a' => 'addRoom', 'name' => '  Werkstatt ', 'level' => 110]);
+$room = array_values(array_filter($p['rooms'], fn($r) => $r['label'] === 'Werkstatt'))[0] ?? null;
+check('Raum unter der Etage angelegt', $room !== null && IPS_GetParent($room['id']) === 110 && $p['done'] === true && $p['undo'] === true);
+$p = send($m, ['a' => 'addRoom', 'name' => 'werkstatt', 'level' => 110]);
+check('gleicher Name wird nicht doppelt angelegt', $p['done'] === false && count($p['rooms']) === 3 && $p['message'] !== '');
+check('fremde Etage und leerer Name werden abgelehnt', send($m, ['a' => 'addRoom', 'name' => 'X', 'level' => 200])['done'] === false && send($m, ['a' => 'addRoom', 'name' => ' ', 'level' => 110])['done'] === false);
+send($m, ['a' => 'addRoom', 'name' => 'Schuppen', 'level' => 0]);
+$p = send($m, ['a' => 'undo']);
+check('Rückgängig entfernt den leeren neuen Raum', count($p['rooms']) === 3);
+send($m, ['a' => 'addRoom', 'name' => 'Lager', 'level' => 110]);
+$lager = array_values(array_filter(payload($m)['rooms'], fn($r) => $r['label'] === 'Lager'))[0]['id'];
+$m->attrs['Assignments'] = json_encode([501 => ['room' => $lager, 'trade' => '']]);
+$p = send($m, ['a' => 'undo']);
+check('ein benutzter Raum bleibt', IPS_ObjectExists($lager) && $p['message'] !== '');
+$m->attrs['Assignments'] = '{}';
+
+$p = send($m, ['a' => 'addTrade', 'name' => 'Aquarium']);
+$own = array_values(array_filter($p['trades'], fn($t) => !empty($t['own'])));
+check('eigenes Gewerk ergänzt', count($own) === 1 && $own[0]['label'] === 'Aquarium');
+check('doppelt (auch gegen mitgelieferte) abgelehnt', send($m, ['a' => 'addTrade', 'name' => 'aquarium'])['done'] === false && send($m, ['a' => 'addTrade', 'name' => 'Licht'])['done'] === false && send($m, ['a' => 'addTrade', 'name' => 'Lighting'])['done'] === false);
+mkinst(505, 'Pumpe Aquarium', 200, 'ShellyDevice'); mkvar(605, 'Status', 505, 0);
+$p = send($m, ['a' => 'trade', 'ids' => [501], 'v' => $own[0]['key']]);
+check('Zuordnen zum eigenen Gewerk und Vorschlag aus dem Namen', saved($m)[501]['trade'] === $own[0]['key'] && device($p, 505)['t'] === $own[0]['key']);
+$m->PreviewViews(false, true, 0); $m->BuildViews(false, true, 0);
+$names = array_column(array_filter($GLOBALS['OBJ'], fn($o) => $o['type'] === OBJECTTYPE_CATEGORY), 'name');
+check('die Gewerkeansicht kennt das eigene Gewerk', in_array('Aquarium', $names, true));
+$m->RemoveViews();
+$p = send($m, ['a' => 'removeTrade', 'key' => $own[0]['key']]);
+check('Entfernen gibt die Geräte frei', array_filter($p['trades'], fn($t) => !empty($t['own'])) === [] && saved($m)[501] === ['room' => 111, 'trade' => '']);
+check('Schlüssel wird nicht wiederverwendet', send($m, ['a' => 'addTrade', 'name' => 'Pool']) && array_column(payload($m)['trades'], 'key', 'label')['Pool'] !== $own[0]['key']);
+check('mitgelieferte Gewerke lassen sich nicht entfernen', str_contains($m->RemoveTrade('light'), '⛔'));
+
 echo "\n" . ($FAIL === 0 ? "ALLES BESTANDEN ($PASS Prüfungen)" : "$FAIL FEHLGESCHLAGEN, $PASS bestanden") . "\n";
 exit($FAIL === 0 ? 0 : 1);

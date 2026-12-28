@@ -3,6 +3,14 @@
 Alle nennenswerten Änderungen an diesem Modul werden hier dokumentiert.
 Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.0.0/).
 
+## [0.13.0] - 2026-12-28
+
+### Added
+- **Eigene Räume und Gewerke:** In der Zuordnungs-Kachel legen „+ Raum“ (unter der gewählten Etage)
+  und „+ Gewerk“ Fehlendes an. Eigene Gewerke gibt es auch im Formular; sie gelten in Liste, Kachel,
+  Vorschlägen und Ansichten und lassen sich wieder entfernen.
+- Neue Funktionen `RAUM_AddRoom`, `RAUM_AddTrade`, `RAUM_RemoveTrade`.
+
 ## [0.12.0] - 2026-12-28
 
 ### Added
