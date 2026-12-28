@@ -1,0 +1,169 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * Zuordnungs-Kachel (0.12): Geräte per Ziehen oder Antippen einem Raum oder Gewerk zuordnen.
+ * Die Kachel schreibt nur die Zuordnungen dieser Instanz (Attribut „Assignments“) – an den
+ * Objekten selbst ändert sie nichts.
+ */
+trait RAUMKachel
+{
+    public function RequestAction($Ident, $Value)
+    {
+        if ((string) $Ident !== 'tile') {
+            throw new Exception('Unknown ident: ' . $Ident);
+        }
+        $this->tileAction((string) $Value);
+    }
+
+    public function GetVisualizationTile()
+    {
+        $flags = JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS;
+        return file_get_contents(__DIR__ . '/module.html')
+            . '<script>handleMessage(' . json_encode($this->tilePayload(), $flags) . ');</script>';
+    }
+
+    private function tileAction(string $json): void
+    {
+        $d = json_decode($json, true);
+        if (!is_array($d)) {
+            return;
+        }
+        $action = (string) ($d['a'] ?? '');
+        if ($action === 'refresh') {
+            $this->mqttSingleValues(); // neu ermitteln: nur hier, nie beim Laden der Kachel
+        } elseif ($action === 'undo') {
+            $this->tileUndo();
+        } else {
+            $this->tileChange($action, (array) ($d['ids'] ?? []), $d['v'] ?? null);
+        }
+        $this->UpdateVisualizationValue((string) json_encode($this->tilePayload(), JSON_UNESCAPED_UNICODE));
+        $this->refreshInventoryFields(); // falls das Formular gerade offen ist
+    }
+
+    /** @param array<int, mixed> $ids */
+    private function tileChange(string $action, array $ids, mixed $value): void
+    {
+        $inventory = $this->inventory(true);
+        $devices   = array_column($inventory['devices'], null, 'id');
+        if ($action === 'room') {
+            $value = (int) $value;
+            if ($value !== -1 && !isset($inventory['rooms'][$value])) {
+                return;
+            }
+        } elseif ($action === 'trade') {
+            $value = (string) $value;
+            if ($value !== RAUMInventur::KEIN_GEWERK && !isset(RAUMInventur::GEWERKE[$value])) {
+                return;
+            }
+        } elseif ($action !== 'confirm' && $action !== 'reset') {
+            return;
+        }
+
+        $all  = $this->assignments();
+        $undo = [];
+        foreach ($ids as $id) {
+            $id = (int) $id;
+            if (!isset($devices[$id])) {
+                continue; // nur Geräte aus der Liste, keine beliebigen Objekte
+            }
+            $device = $devices[$id];
+            $before = $all[$id] ?? null;
+            if ($action === 'reset') {
+                unset($all[$id]);
+            } elseif ($action === 'confirm') {
+                if ($device['state'] !== 'suggestion') {
+                    continue;
+                }
+                $all[$id] = ['room' => $device['room'], 'trade' => $device['trade']];
+            } else {
+                $entry           = ['room' => $device['room'], 'trade' => $device['trade']];
+                $entry[$action]  = $value;
+                $all[$id]        = $entry;
+            }
+            if (($all[$id] ?? null) !== $before) {
+                $undo[$id] = $before;
+            }
+        }
+        if (!$undo) {
+            return;
+        }
+        $this->WriteAttributeString('Assignments', (string) json_encode($all));
+        $this->WriteAttributeString('TileUndo', (string) json_encode($undo));
+    }
+
+    /** Stellt den Stand vor der letzten Änderung aus der Kachel wieder her */
+    private function tileUndo(): void
+    {
+        $undo = json_decode((string) $this->ReadAttributeString('TileUndo'), true);
+        if (!is_array($undo) || !$undo) {
+            return;
+        }
+        $all = $this->assignments();
+        foreach ($undo as $id => $before) {
+            if ($before === null) {
+                unset($all[(int) $id]);
+            } else {
+                $all[(int) $id] = $before;
+            }
+        }
+        $this->WriteAttributeString('Assignments', (string) json_encode($all));
+        $this->WriteAttributeString('TileUndo', '{}');
+    }
+
+    private function tilePayload(): array
+    {
+        $inventory = $this->inventory(true);
+        $names     = array_count_values(array_map(fn($d) => RAUMInventur::normal($d['name']), $inventory['devices']));
+        $states    = ['suggestion' => 's', 'open' => 'o', 'confirmed' => 'c'];
+        $devices   = [];
+        foreach ($inventory['devices'] as $d) {
+            $device = ['i' => $d['id'], 'n' => $d['name'], 'r' => $d['room'], 't' => $d['trade'], 's' => $states[$d['state']]];
+            if (($names[RAUMInventur::normal($d['name'])] ?? 0) > 1) {
+                $device['m'] = $d['module'];
+            }
+            $devices[] = $device;
+        }
+        usort($devices, static fn($a, $b) => [mb_strtolower($a['n']), $a['i']] <=> [mb_strtolower($b['n']), $b['i']]);
+
+        $rooms = [];
+        foreach ($inventory['rooms'] as $id => $room) {
+            $rooms[] = ['id' => $id, 'label' => $room['label'], 'level' => $room['level']];
+        }
+        $trades = [];
+        foreach (RAUMInventur::GEWERKE as $key => $label) {
+            $trades[] = ['key' => $key, 'label' => $this->t($label)];
+        }
+        $undo = json_decode((string) $this->ReadAttributeString('TileUndo'), true);
+
+        return [
+            'devices' => $devices,
+            'rooms'   => $rooms,
+            'trades'  => $trades,
+            'undo'    => is_array($undo) && $undo !== [],
+            'refresh' => $this->ReadAttributeString('MqttSingle') === '', // noch nie ermittelt
+            'text'    => [
+                'rooms'     => $this->t('Rooms'),
+                'trades'    => $this->t('Trades'),
+                'search'    => $this->t('Search device'),
+                'confirmed' => $this->t('%d confirmed'),
+                'suggested' => $this->t('%d suggestions'),
+                'open'      => $this->t('%d open'),
+                'unplaced'  => $this->t('Not assigned yet'),
+                'central'   => $this->t('no room (central or whole building)'),
+                'hidden'    => $this->t('do not show'),
+                'noRoom'    => $this->t('no room yet'),
+                'noTrade'   => $this->t('no trade yet'),
+                'confirm'   => $this->t('✓ Confirm'),
+                'reset'     => $this->t('↩ Remove confirmation'),
+                'undo'      => $this->t('↩️ Undo last change'),
+                'refresh'   => $this->t('🔄 Refresh'),
+                'selected'  => $this->t('%d selected'),
+                'confirmAll' => $this->t('Confirm all suggestions in this field'),
+                'hint'      => $this->t('Drag a card onto a field, or tap cards and then the field. That confirms room and trade as shown on the card. Dashed: suggestion, ✓: confirmed.'),
+                'noRooms'   => $this->t('No rooms found yet. Choose the root category in the instance settings first.'),
+            ],
+        ];
+    }
+}

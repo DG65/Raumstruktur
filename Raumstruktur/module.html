@@ -1,0 +1,262 @@
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+    /* Own colours instead of the host's: readable on light and dark backgrounds. */
+    html, body { margin: 0; padding: 0; height: 100%; }
+    .z-wrap {
+        --z-bg: #2b2d31; --z-text: #e8eaed; --z-el: rgba(255,255,255,.06); --z-el2: rgba(255,255,255,.13);
+        --z-line: rgba(255,255,255,.18); --z-accent: #4fc3f7; --z-ok: #81c784;
+        display: flex; flex-direction: column; gap: 6px; height: 100vh; box-sizing: border-box; padding: 8px;
+        background: var(--z-bg); color: var(--z-text); border-radius: 12px; overflow: hidden;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-size: 13px;
+        user-select: none; -webkit-user-select: none;
+    }
+    @media (prefers-color-scheme: light) {
+        .z-wrap { --z-bg: #f4f5f7; --z-text: #1f2328; --z-el: rgba(0,0,0,.05); --z-el2: rgba(0,0,0,.11);
+                  --z-line: rgba(0,0,0,.22); --z-accent: #0277bd; --z-ok: #2e7d32; }
+    }
+    .z-wrap * { box-sizing: border-box; }
+    .z-wrap button, .z-wrap input { font: inherit; color: inherit; }
+    .z-bar { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+    .z-btn { background: var(--z-el); border: 1px solid transparent; border-radius: 999px; padding: 4px 11px; cursor: pointer; }
+    .z-btn:hover { background: var(--z-el2); }
+    .z-btn.on { border-color: var(--z-accent); }
+    .z-btn:disabled { opacity: .4; cursor: default; }
+    .z-search { flex: 1; min-width: 110px; background: var(--z-el); border: 0; border-radius: 999px; padding: 5px 11px; user-select: text; -webkit-user-select: text; }
+    .z-count { opacity: .7; font-size: .92em; }
+    .z-hint { opacity: .65; font-size: .88em; line-height: 1.35; }
+    .z-sel { border: 1px solid var(--z-accent); border-radius: 8px; padding: 4px 8px; }
+    .z-main { flex: 1; min-height: 0; display: flex; gap: 6px; }
+    .z-side { width: 230px; flex: none; overflow-y: auto; }
+    .z-grid { flex: 1; min-width: 0; overflow-y: auto; display: grid; gap: 6px; align-content: start; grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)); }
+    .z-level { grid-column: 1 / -1; font-size: .78em; text-transform: uppercase; letter-spacing: .06em; opacity: .6; margin-top: 2px; }
+    .z-box { background: var(--z-el); border: 2px solid transparent; border-radius: 10px; padding: 5px; }
+    .z-box.over { border-color: var(--z-accent); background: var(--z-el2); }
+    .z-box.target { border-color: var(--z-line); cursor: pointer; }
+    .z-title { display: flex; justify-content: space-between; align-items: center; gap: 4px; font-weight: 600; padding: 1px 3px 4px; }
+    .z-title .n { opacity: .5; font-weight: 400; margin-left: 4px; }
+    .z-all { white-space: nowrap; flex: none; background: none; border: 1px solid var(--z-line); border-radius: 999px; padding: 0 7px; cursor: pointer; font-size: .85em; }
+    .z-card { border: 1px dashed var(--z-line); border-radius: 7px; padding: 3px 7px; margin-top: 3px; cursor: grab; line-height: 1.3; overflow-wrap: anywhere; }
+    .z-card.c { border-style: solid; border-color: var(--z-ok); }
+    .z-card.o { border-style: solid; }
+    .z-card.sel { outline: 2px solid var(--z-accent); background: var(--z-el2); }
+    .z-sub { opacity: .6; font-size: .82em; }
+    .z-ghost { position: fixed; z-index: 9; pointer-events: none; background: var(--z-accent); color: #000; border-radius: 7px; padding: 4px 9px; font: 13px -apple-system, "Segoe UI", sans-serif; box-shadow: 0 4px 14px rgba(0,0,0,.4); }
+    @media (max-width: 560px) {
+        .z-main { flex-direction: column; }
+        .z-side { width: auto; max-height: 35%; }
+    }
+</style>
+<div class="z-wrap" id="z-root"></div>
+<script>
+    var Z = null;
+    var zView = 'room';
+    var zQuery = '';
+    var zSel = {};
+    var zDrag = null;
+    var zScroll = null;
+    var zSkipClick = false;
+    var zAsked = false;
+    try { zView = localStorage.getItem('dg65.raum.tile.view') === 'trade' ? 'trade' : 'room'; } catch (e) {}
+
+    function zEl(tag, cls, text) {
+        var e = document.createElement(tag);
+        if (cls) { e.className = cls; }
+        if (text !== undefined && text !== null) { e.textContent = text; }
+        return e;
+    }
+    function zT(key, n) { var t = Z.text[key] || key; return n === undefined ? t : t.replace('%d', String(n)); }
+    function zSend(obj) { requestAction('tile', JSON.stringify(obj)); }
+    function zSelected() { return Object.keys(zSel).map(Number); }
+    function zMove(ids, target) {
+        if (!ids.length) { return; }
+        zSel = {};
+        zSend({ a: zView, ids: ids, v: zView === 'room' ? Number(target) : target });
+    }
+
+    function zButton(label, on, click, cls) {
+        var b = zEl('button', (cls || 'z-btn') + (on ? ' on' : ''), label);
+        b.type = 'button';
+        b.onclick = function (ev) { ev.stopPropagation(); click(); };
+        return b;
+    }
+
+    function zCard(d, sub) {
+        var c = zEl('div', 'z-card ' + d.s + (zSel[d.i] ? ' sel' : ''));
+        c.appendChild(zEl('div', null, (d.s === 'c' ? '✓ ' : '') + d.n));
+        c.appendChild(zEl('div', 'z-sub', d.m ? sub + ' · ' + d.m : sub));
+        c.onclick = function (ev) {
+            ev.stopPropagation();
+            if (zSkipClick) { return; }
+            if (zSel[d.i]) { delete zSel[d.i]; } else { zSel[d.i] = true; }
+            zRender();
+        };
+        // Dragging with mouse or pen; on touch screens cards are tapped, so that the list still scrolls.
+        c.onpointerdown = function (ev) {
+            if (ev.pointerType === 'touch' || ev.button !== 0) { return; }
+            zDrag = { id: d.i, name: d.n, x: ev.clientX, y: ev.clientY, ghost: null };
+            ev.preventDefault();
+        };
+        return c;
+    }
+
+    function zBox(title, drop, list, subOf) {
+        var box = zEl('div', 'z-box');
+        if (drop !== null) {
+            box.setAttribute('data-drop', String(drop));
+            if (zSelected().length) { box.className += ' target'; }
+            box.onclick = function () { if (!zSkipClick) { zMove(zSelected(), String(drop)); } };
+        }
+        var head = zEl('div', 'z-title');
+        var name = zEl('span', null, title);
+        name.appendChild(zEl('span', 'n', String(list.length)));
+        head.appendChild(name);
+        var open = list.filter(function (d) { return d.s === 's'; }).map(function (d) { return d.i; });
+        if (drop !== null && open.length) {
+            var all = zButton('✓ ' + open.length, false, function () { zSend({ a: 'confirm', ids: open }); }, 'z-all');
+            all.title = zT('confirmAll');
+            head.appendChild(all);
+        }
+        box.appendChild(head);
+        list.forEach(function (d) { box.appendChild(zCard(d, subOf(d))); });
+        return box;
+    }
+
+    function zRender() {
+        var root = document.getElementById('z-root');
+        var oldGrid = root.querySelector('.z-grid'), oldSide = root.querySelector('.z-side'), old = document.activeElement;
+        var gridTop = oldGrid ? oldGrid.scrollTop : 0, sideTop = oldSide ? oldSide.scrollTop : 0;
+        var typing = old && old.className === 'z-search';
+        root.textContent = '';
+
+        var bar = zEl('div', 'z-bar');
+        [['room', 'rooms'], ['trade', 'trades']].forEach(function (v) {
+            bar.appendChild(zButton(zT(v[1]), zView === v[0], function () {
+                zView = v[0]; zSel = {};
+                try { localStorage.setItem('dg65.raum.tile.view', zView); } catch (e) {}
+                zRender();
+            }));
+        });
+        var search = zEl('input', 'z-search');
+        search.placeholder = zT('search');
+        search.value = zQuery;
+        search.oninput = function () { zQuery = search.value; zRender(); };
+        bar.appendChild(search);
+        var n = { c: 0, s: 0, o: 0 };
+        Z.devices.forEach(function (d) { n[d.s]++; });
+        bar.appendChild(zEl('span', 'z-count', zT('confirmed', n.c) + ' · ' + zT('suggested', n.s) + ' · ' + zT('open', n.o)));
+        var undo = zButton(zT('undo'), false, function () { zSend({ a: 'undo' }); });
+        undo.disabled = !Z.undo;
+        bar.appendChild(undo);
+        bar.appendChild(zButton(zT('refresh'), false, function () { zSend({ a: 'refresh' }); }));
+        root.appendChild(bar);
+
+        var ids = zSelected();
+        if (ids.length) {
+            var sel = zEl('div', 'z-bar z-sel');
+            sel.appendChild(zEl('span', null, zT('selected', ids.length)));
+            sel.appendChild(zButton(zT('confirm'), false, function () { zSel = {}; zSend({ a: 'confirm', ids: ids }); }));
+            sel.appendChild(zButton(zT('reset'), false, function () { zSel = {}; zSend({ a: 'reset', ids: ids }); }));
+            sel.appendChild(zButton('✕', false, function () { zSel = {}; zRender(); }));
+            root.appendChild(sel);
+        } else {
+            root.appendChild(zEl('div', 'z-hint', Z.rooms.length ? zT('hint') : zT('noRooms')));
+        }
+
+        var q = zQuery.trim().toLowerCase();
+        var shown = Z.devices.filter(function (d) { return !q || (d.n + ' ' + (d.m || '')).toLowerCase().indexOf(q) >= 0; });
+        var roomName = {}, tradeName = { none: zT('hidden') };
+        Z.rooms.forEach(function (r) { roomName[r.id] = r.label; });
+        roomName[-1] = zT('central');
+        Z.trades.forEach(function (t) { tradeName[t.key] = t.label; });
+        var subOf = zView === 'room'
+            ? function (d) { return tradeName[d.t] || zT('noTrade'); }
+            : function (d) { return roomName[d.r] || zT('noRoom'); };
+        var group = {};
+        shown.forEach(function (d) {
+            var key = zView === 'room' ? (roomName[d.r] === undefined ? 0 : d.r) : (tradeName[d.t] === undefined ? '' : d.t);
+            (group[key] = group[key] || []).push(d);
+        });
+
+        var main = zEl('div', 'z-main');
+        var side = zEl('div', 'z-side z-scroll');
+        side.appendChild(zBox(zT('unplaced'), null, group[zView === 'room' ? 0 : ''] || [], subOf));
+        main.appendChild(side);
+        var grid = zEl('div', 'z-grid z-scroll');
+        if (zView === 'room') {
+            var level = null;
+            Z.rooms.forEach(function (r) {
+                if (r.level !== level) {
+                    level = r.level;
+                    if (level) { grid.appendChild(zEl('div', 'z-level', level)); }
+                }
+                grid.appendChild(zBox(r.label, r.id, group[r.id] || [], subOf));
+            });
+            grid.appendChild(zEl('div', 'z-level', ''));
+            grid.appendChild(zBox(zT('central'), -1, group[-1] || [], subOf));
+        } else {
+            Z.trades.forEach(function (t) { grid.appendChild(zBox(t.label, t.key, group[t.key] || [], subOf)); });
+            grid.appendChild(zBox(zT('hidden'), 'none', group.none || [], subOf));
+        }
+        main.appendChild(grid);
+        root.appendChild(main);
+        grid.scrollTop = gridTop;
+        side.scrollTop = sideTop;
+        if (typing) { search.focus(); search.setSelectionRange(zQuery.length, zQuery.length); }
+    }
+
+    function zTarget(x, y) {
+        var e = document.elementFromPoint(x, y);
+        return e ? e.closest('[data-drop]') : null;
+    }
+    function zEndDrag() {
+        if (zScroll) { clearInterval(zScroll); zScroll = null; }
+        if (zDrag && zDrag.ghost) { zDrag.ghost.remove(); }
+        Array.prototype.forEach.call(document.querySelectorAll('.z-box.over'), function (b) { b.classList.remove('over'); });
+        zDrag = null;
+    }
+    document.addEventListener('pointermove', function (ev) {
+        if (!zDrag) { return; }
+        if (!zDrag.ghost) {
+            if (Math.abs(ev.clientX - zDrag.x) + Math.abs(ev.clientY - zDrag.y) < 6) { return; }
+            var count = zSel[zDrag.id] ? zSelected().length : 1;
+            zDrag.ghost = zEl('div', 'z-ghost', count > 1 ? zDrag.name + ' +' + (count - 1) : zDrag.name);
+            document.body.appendChild(zDrag.ghost);
+        }
+        zDrag.ghost.style.left = (ev.clientX + 12) + 'px';
+        zDrag.ghost.style.top = (ev.clientY + 8) + 'px';
+        Array.prototype.forEach.call(document.querySelectorAll('.z-box.over'), function (b) { b.classList.remove('over'); });
+        var box = zTarget(ev.clientX, ev.clientY);
+        if (box) { box.classList.add('over'); }
+        // scroll while dragging close to the upper or lower edge
+        if (zScroll) { clearInterval(zScroll); zScroll = null; }
+        var under = document.elementFromPoint(ev.clientX, ev.clientY);
+        var pane = under ? under.closest('.z-scroll') : null;
+        if (pane) {
+            var r = pane.getBoundingClientRect();
+            var step = ev.clientY < r.top + 45 ? -12 : (ev.clientY > r.bottom - 45 ? 12 : 0);
+            if (step) { zScroll = setInterval(function () { pane.scrollTop += step; }, 30); }
+        }
+    });
+    document.addEventListener('pointerup', function (ev) {
+        if (!zDrag) { return; }
+        var drag = zDrag, box = zTarget(ev.clientX, ev.clientY);
+        var dragged = !!drag.ghost;
+        zEndDrag();
+        if (!dragged) { return; }
+        zSkipClick = true;
+        setTimeout(function () { zSkipClick = false; }, 0);
+        if (box) { zMove(zSel[drag.id] ? zSelected() : [drag.id], box.getAttribute('data-drop')); }
+    });
+    document.addEventListener('pointercancel', zEndDrag);
+
+    function handleMessage(payload) {
+        var data = (typeof payload === 'string') ? JSON.parse(payload) : payload;
+        if (!data || !data.devices) { return; }
+        Z = data;
+        var known = {};
+        Z.devices.forEach(function (d) { known[d.i] = true; });
+        Object.keys(zSel).forEach(function (id) { if (!known[id]) { delete zSel[id]; } });
+        zRender();
+        if (Z.refresh && !zAsked) { zAsked = true; zSend({ a: 'refresh' }); }
+    }
+</script>

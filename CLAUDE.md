@@ -121,6 +121,11 @@ passender Vorschau (`ViewPlanHash`). Eigene Sammelkategorien (Journal-Schlüssel
 `resolveRoomDevices()` zum Raum. Noch offen: je Gewerk wählen, welche Variablen erscheinen (bisher wird
 die Instanz verlinkt). Prüfstand: `php .tools/pruefstand-ansichten.php`.
 
+Zuordnungs-Kachel (seit 0.12.0, `RAUMKachel.php` + `module.html`): Ziehen/Antippen, Rückgängig für den
+letzten Schritt. In Kachel-Wegen nie andere Instanzen befragen (`inventory(true)` nutzt die gemerkten
+MQTT-Einzelwerte, Attribut `MqttSingle`). Das Maximieren zeigt nicht die eigene Kachel. Prüfstand
+`php .tools/pruefstand-kachel.php`; Bedienung im Browser mit `.tools/kachel-vorschau.php`.
+
 ## Zweisprachigkeit (seit 0.7.0)
 
 Quelltexte im Code und in `form.json` sind Englisch, die deutsche Fassung steht in `locale.json`

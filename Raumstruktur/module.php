@@ -20,10 +20,12 @@
 require_once __DIR__ . '/RAUMErkennung.php';
 require_once __DIR__ . '/RAUMInventur.php';
 require_once __DIR__ . '/RAUMAnsicht.php';
+require_once __DIR__ . '/RAUMKachel.php';
 
 class Raumstruktur extends IPSModule
 {
     use RAUMAnsicht;
+    use RAUMKachel;
 
     private const CONTRACT_VERSION = '1.5';
 
@@ -89,6 +91,12 @@ class Raumstruktur extends IPSModule
         $this->RegisterAttributeString('ViewJournal', '{}');
         $this->RegisterAttributeString('ViewPlanHash', '');
 
+        // Zuordnungs-Kachel (0.12): letzte Änderung zum Zurücknehmen und die
+        // gemerkten MQTT-Einzelwerte (beim Laden der Kachel nie neu ermitteln)
+        $this->RegisterAttributeString('TileUndo', '{}');
+        $this->RegisterAttributeString('MqttSingle', '');
+        $this->enableTile();
+
         $this->RegisterAttributeInteger('LastRefreshTs', 0);
 
         // Persistente Key-Zuordnung categoryID -> key (EIN gemeinsamer
@@ -116,6 +124,7 @@ class Raumstruktur extends IPSModule
     public function ApplyChanges()
     {
         parent::ApplyChanges();
+        $this->enableTile();
 
         if ($this->ReadPropertyInteger('RootCategoryID') <= 0) {
             $this->SetStatus(104);
@@ -648,6 +657,13 @@ class Raumstruktur extends IPSModule
         }
         $out = @vsprintf($text, array_map(fn($a) => is_scalar($a) || $a === null ? (string) $a : (string) json_encode($a), $args));
         return $out === false ? $text : $out;
+    }
+
+    private function enableTile(): void
+    {
+        if (method_exists($this, 'SetVisualizationType')) {
+            $this->SetVisualizationType(1); // eigene Kachel, ab Symcon 7.1
+        }
     }
 
     public function GetConfigurationForm()
@@ -1567,7 +1583,7 @@ class Raumstruktur extends IPSModule
 
     private function refreshInventoryFields(): void
     {
-        $inventory = $this->inventory();
+        $inventory = $this->inventory(true);
         $this->UpdateFormField('Inventory', 'values', json_encode($this->inventoryRows($inventory), JSON_UNESCAPED_UNICODE));
         $this->UpdateFormField('InventorySummary', 'caption', $this->inventorySummary($inventory));
     }
@@ -1600,7 +1616,9 @@ class Raumstruktur extends IPSModule
                 $topics[$iid] = (string) ($config['Topic'] ?? '');
             }
         }
-        return RAUMInventur::mqttEinzelwerte($topics);
+        $single = RAUMInventur::mqttEinzelwerte($topics);
+        $this->WriteAttributeString('MqttSingle', (string) json_encode(array_keys($single)));
+        return $single;
     }
 
     private function inventoryRoomTitle(array $room): string
@@ -1666,8 +1684,10 @@ class Raumstruktur extends IPSModule
     /**
      * @return array{rooms: array, devices: array<int, array>, skipped: array<string, int>, other: array<string, int>}
      */
-    private function inventory(): array
+    private function inventory(bool $cached = false): array
     {
+        // $cached: in Kachel-Wegen keine anderen Instanzen befragen, sie könnten dabei belegt sein
+        // (SUITE.md, Instanzen blockieren sich)
         $structure = $this->buildStructure();
         $rooms     = $this->inventoryRooms($structure);
         $known     = $this->knownRooms($structure);
@@ -1675,7 +1695,9 @@ class Raumstruktur extends IPSModule
         $skipped   = [RAUMInventur::DATENPUNKT => 0, RAUMInventur::ANZEIGE => 0, RAUMInventur::HILFE => 0, 'empty' => 0];
         $connections = 0;
         $devices   = [];
-        $singleValues = $this->mqttSingleValues();
+        $singleValues = $cached
+            ? array_fill_keys((array) json_decode($this->ReadAttributeString('MqttSingle'), true), true)
+            : $this->mqttSingleValues();
         foreach (IPS_GetInstanceList() as $iid) {
             $info = IPS_GetInstance($iid)['ModuleInfo'];
             $type = (int) ($info['ModuleType'] ?? 3);

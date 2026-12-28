@@ -69,6 +69,10 @@ class IPSModule
     public function WriteAttributeInteger($n, $v) { $this->attrs[$n] = $v; }
     public function WriteAttributeBoolean($n, $v) { $this->attrs[$n] = $v; }
     public function SetStatus($s) {}
+    public $visuType = 0;
+    public $visuValues = [];
+    public function SetVisualizationType($t) { $this->visuType = $t; }
+    public function UpdateVisualizationValue($v) { $this->visuValues[] = $v; }
     public function UpdateFormField($name, $param, $value) { $this->fieldUpdates[] = [$name, $param, $value]; }
     public function Translate($text)
     {

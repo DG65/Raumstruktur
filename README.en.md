@@ -81,6 +81,15 @@ the plug.
 Single data points (MQTT values sharing a topic branch with others, and Modbus addresses), tiles, helper instances and instances without variables
 are not listed. Demo and test objects get no suggestion.
 
+## Assigning by drag and drop (since 0.12.0)
+
+The instance has its own tile in the tile visualization (Symcon 7.1 and later). Every room – or every
+trade – is a field, the devices are cards in it. With the mouse you drag a card to another field; on a
+tablet or phone you tap cards and then the field. That confirms room and trade as shown on the card.
+“✓” on a field confirms all suggestions in it, “Undo last change” takes back the last step. The tile
+changes nothing on the objects themselves. Enlarge it in “Edit layout”; Symcon’s maximized view of a
+tile does not show the module’s own interface.
+
 ## Views by rooms and trades (since 0.11.0)
 
 From the confirmed assignments the section “🧭 Views” creates links: in your room categories only what

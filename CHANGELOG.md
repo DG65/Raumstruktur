@@ -3,6 +3,14 @@
 Alle nennenswerten Änderungen an diesem Modul werden hier dokumentiert.
 Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.0.0/).
 
+## [0.12.0] - 2026-12-28
+
+### Added
+- **Zuordnungs-Kachel** in der Kachel-Visualisierung: Geräte mit der Maus auf Räume oder Gewerke
+  ziehen, oder (Tablet, Handy) antippen und dann das Zielfeld. Vorschläge lassen sich je Feld
+  bestätigen, die letzte Änderung lässt sich zurücknehmen. Die Kachel ändert nur die Zuordnungen der
+  Instanz, keine Objekte. Zum Arbeiten unter „Layout bearbeiten“ groß ziehen.
+
 ## [0.11.0] - 2026-12-27
 
 ### Added

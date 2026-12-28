@@ -84,6 +84,16 @@ hängt, zählt mehr als die Steckdose.
 Nicht in der Liste stehen einzelne Datenpunkte (MQTT-Werte, die sich mit anderen einen Topic-Zweig teilen, und Modbus-Adressen), Kacheln, Hilfsinstanzen und
 Instanzen ohne Variablen. Demo- und Testobjekte bekommen keinen Vorschlag.
 
+## Zuordnen per Ziehen (seit 0.12.0)
+
+Die Instanz hat eine eigene Kachel in der Kachel-Visualisierung (ab Symcon 7.1). Jeder Raum – oder
+jedes Gewerk – ist ein Feld, die Geräte sind Karten darin. Mit der Maus ziehst du eine Karte in ein
+anderes Feld; am Tablet oder Handy tippst du Karten an und dann das Feld. Damit sind Raum und Gewerk
+so bestätigt, wie sie auf der Karte stehen. „✓“ am Feld bestätigt alle Vorschläge darin, „Letzte
+Änderung zurück“ nimmt den letzten Schritt zurück. An den Objekten selbst ändert die Kachel nichts.
+Ziehe sie unter „Layout bearbeiten“ groß; die maximierte Ansicht einer Kachel zeigt bei Symcon nicht
+die eigene Oberfläche.
+
 ## Ansichten nach Räumen und Gewerken (seit 0.11.0)
 
 Aus den bestätigten Zuordnungen legt der Bereich „🧭 Ansichten“ Verknüpfungen an: in deinen

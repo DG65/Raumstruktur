@@ -3,10 +3,14 @@
     {
       "type": "ExpansionPanel",
       "name": "NewsPanel",
-      "caption": "🆕 New in version 0.11.0",
+      "caption": "🆕 New in version 0.12.0",
       "expanded": true,
       "visible": true,
       "items": [
+        {
+          "type": "Label",
+          "caption": "🖱️ New: assignment tile in the tile visualization. Drag devices onto rooms or trades, or tap them and then the field. Enlarge the tile in “Edit layout” to work with it."
+        },
         {
           "type": "Label",
           "caption": "🧭 New: views by rooms and trades, created as links from your confirmed assignments, in the new section “🧭 Views: rooms and trades”. You see a preview first and can remove everything again."
@@ -476,6 +480,7 @@
       "caption": "🗂️ Assign devices: room and trade",
       "expanded": false,
       "items": [
+        {"type": "Label", "caption": "Easier: the instance has its own tile in the tile visualization. Drag devices there onto rooms and trades."},
         {
           "type": "Label",
           "caption": "Every device gets a room and a trade. These are suggestions until you confirm them. Changes in this list are saved immediately, without “Apply”. Nothing in your object tree is changed."
