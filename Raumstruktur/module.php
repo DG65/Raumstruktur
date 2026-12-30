@@ -22,12 +22,14 @@ require_once __DIR__ . '/RAUMInventur.php';
 require_once __DIR__ . '/RAUMAnsicht.php';
 require_once __DIR__ . '/RAUMKachel.php';
 require_once __DIR__ . '/RAUMEigene.php';
+require_once __DIR__ . '/RAUMAssistent.php';
 
 class Raumstruktur extends IPSModule
 {
     use RAUMAnsicht;
     use RAUMKachel;
     use RAUMEigene;
+    use RAUMAssistent;
 
     private const CONTRACT_VERSION = '1.5';
 
@@ -98,6 +100,7 @@ class Raumstruktur extends IPSModule
         $this->RegisterAttributeString('TileUndo', '{}');
         $this->RegisterAttributeString('CustomTrades', '{}'); // eigene Gewerke (0.13)
         $this->RegisterAttributeString('MqttSingle', '');
+        $this->RegisterAttributeString('AssistentEntwurf', '{}'); // Einrichtungsassistent (0.14)
         $this->enableTile();
 
         $this->RegisterAttributeInteger('LastRefreshTs', 0);
@@ -606,8 +609,8 @@ class Raumstruktur extends IPSModule
             IPS_SetParent($catID, $parentID);
             IPS_SetIdent($catID, $ident);
             IPS_SetPosition($catID, $position);
+            IPS_SetName($catID, $name); // Vorhandene behalten den Namen, den der Nutzer ihnen gegeben hat
         }
-        IPS_SetName($catID, $name);
         return $catID;
     }
 
@@ -665,7 +668,8 @@ class Raumstruktur extends IPSModule
     private function enableTile(): void
     {
         if (method_exists($this, 'SetVisualizationType')) {
-            $this->SetVisualizationType(1); // eigene Kachel, ab Symcon 7.1
+            // eigene Kachel ab 7.1, ab 9.1 dieselbe auch im Vollbild
+            $this->SetVisualizationType(defined('INSTANCE_VISUALIZATION_TYPE_HTML_FULLSCREEN') ? INSTANCE_VISUALIZATION_TYPE_HTML_FULLSCREEN : 1);
         }
     }
 
@@ -682,6 +686,7 @@ class Raumstruktur extends IPSModule
         $this->injectRoomDevices($form);
         $this->injectInventory($form);
         $this->injectNamenspruefungValues($form);
+        $this->injectAssistant($form);
         $this->applyFormLayout($form);
 
         return json_encode($form);
@@ -879,10 +884,11 @@ class Raumstruktur extends IPSModule
     // $forceLevelIDs erzwingt IsLevel=true für bestimmte categoryIDs, unabhängig
     // von der gespeicherten Auswahl — genutzt von der v0.2-Strukturanlage, um
     // frisch angelegte Etagen-Kategorien direkt vorzuhäkeln.
-    private function buildLevelsRows(array $forceLevelIDs = []): array
+    // $root/$flags: der Einrichtungsassistent füllt das Formular, bevor die Werte gespeichert sind
+    private function buildLevelsRows(array $forceLevelIDs = [], int $root = 0, array $flags = []): array
     {
-        $root  = $this->ReadPropertyInteger('RootCategoryID');
-        $prev  = $this->levelFlags();
+        $root  = $root > 0 ? $root : $this->ReadPropertyInteger('RootCategoryID');
+        $prev  = $flags + $this->levelFlags();
         $force = array_flip($forceLevelIDs);
 
         $rows = [];

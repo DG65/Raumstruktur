@@ -34,6 +34,12 @@ class RAUMErkennung
 
     private const THERMOSTAT = '/(thermostat|\btrv\b|heating ?control|heizungsregler|heizk(ö|oe)rperregler)/iu';
 
+    /** Klingt der Name (als Slug) nach einer Etage? Nur ein Vorschlag, der Nutzer kreuzt an. */
+    public static function siehtNachEtageAus(string $slug): bool
+    {
+        return preg_match('/_(eg|og|ug|dg|kg|\d+_og|og_\d+|erdgeschoss|obergeschoss|untergeschoss|dachgeschoss|kellergeschoss|etage|etage_\d+|geschoss|floor|floor_\d+|ground_floor|first_floor|upper_floor|basement_floor)_/', '_' . $slug . '_') === 1;
+    }
+
     /**
      * Raumthermostat bzw. Raumregler: am Namen (Instanz oder Modul) erkennbar
      * oder an einer Soll-Temperatur.

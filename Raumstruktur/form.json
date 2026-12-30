@@ -3,10 +3,18 @@
     {
       "type": "ExpansionPanel",
       "name": "NewsPanel",
-      "caption": "🆕 New in version 0.13.0",
+      "caption": "🆕 New in version 0.14.0",
       "expanded": true,
       "visible": true,
       "items": [
+        {
+          "type": "Label",
+          "caption": "🧭 New (Symcon 9.1 and later): a setup assistant in three steps for floors and rooms. It opens by itself on a fresh instance; on an existing one with the button “🧭 Setup assistant”."
+        },
+        {
+          "type": "Label",
+          "caption": "🖱️ New (Symcon 9.1 and later): the assignment tile can also be shown full screen."
+        },
         {
           "type": "Label",
           "caption": "➕ New: add your own rooms and trades, directly in the assignment tile (“+ Room”, “+ Trade”). Own trades can also be added in the section “🗂️ Assign devices”."
@@ -141,6 +149,12 @@
           "caption": "Name check (panel further down): “Check structure” shows flagged names (number position, capitalization, duplicates, cryptic names) — purely descriptive based on your own majority, no fixed rule. Only rows ticked under “Accept” are actually renamed by “Accept selected”."
         }
       ]
+    },
+    {
+      "type": "Button",
+      "name": "AssistantButton",
+      "caption": "🧭 Setup assistant",
+      "onClick": "RAUM_AssistantOpen($id);"
     },
     {
       "type": "SelectCategory",

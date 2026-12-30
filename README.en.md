@@ -43,6 +43,14 @@ of building their own heuristics.
   duplicate and very short/cryptic names. It shows suggested corrections but renames **only** the rows you ticked
   (`IPS_SetName()`) — nothing happens automatically.
 
+## Setup assistant (since 0.14.0, Symcon 9.1 and later)
+
+On a fresh instance the assistant opens by itself, otherwise use “🧭 Setup assistant” at the top of the
+form. 1. Choose the category that holds your rooms, or enter a name for a new one. 2. Tick the existing
+floors, or enter floors and rooms line by line, for example “Ground floor: Kitchen, Living room,
+Bathroom”. 3. Check the summary. Only “OK” creates the missing categories and fills in the form;
+“Apply changes” saves it. Existing categories are not changed.
+
 ## Details per room (since 0.8.0)
 
 Panel “🌡️ Rooms: sensors, window direction, room data”: per room a temperature sensor, a humidity
@@ -87,8 +95,8 @@ The instance has its own tile in the tile visualization (Symcon 7.1 and later). 
 trade – is a field, the devices are cards in it. With the mouse you drag a card to another field; on a
 tablet or phone you tap cards and then the field. That confirms room and trade as shown on the card.
 “✓” on a field confirms all suggestions in it, “Undo last change” takes back the last step. The tile
-changes nothing on the objects themselves. Enlarge it in “Edit layout”; Symcon’s maximized view of a
-tile does not show the module’s own interface.
+changes nothing on the objects themselves. With Symcon 9.1 and later it can also be opened full screen
+(since 0.14.0); before that, enlarge it in “Edit layout”.
 
 ## Own rooms and trades (since 0.13.0)
 

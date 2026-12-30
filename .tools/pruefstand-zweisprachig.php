@@ -26,7 +26,7 @@ function check(string $name, bool $ok, string $detail = ''): void
     if ($ok) { $PASS++; echo "  ok    $name\n"; } else { $FAIL++; echo "  FEHL  $name" . ($detail !== '' ? "  [$detail]" : '') . "\n"; }
 }
 
-$src = (string) file_get_contents($MODDIR . '/module.php') . "\n" . preg_replace('/^<\\?php/', '', (string) file_get_contents($MODDIR . '/RAUMAnsicht.php')) . "\n" . preg_replace('/^<\\?php/', '', (string) file_get_contents($MODDIR . '/RAUMKachel.php')) . "\n" . preg_replace('/^<\\?php/', '', (string) file_get_contents($MODDIR . '/RAUMEigene.php'));
+$src = (string) file_get_contents($MODDIR . '/module.php') . "\n" . preg_replace('/^<\\?php/', '', (string) file_get_contents($MODDIR . '/RAUMAnsicht.php')) . "\n" . preg_replace('/^<\\?php/', '', (string) file_get_contents($MODDIR . '/RAUMKachel.php')) . "\n" . preg_replace('/^<\\?php/', '', (string) file_get_contents($MODDIR . '/RAUMEigene.php')) . "\n" . preg_replace('/^<\\?php/', '', (string) file_get_contents($MODDIR . '/RAUMAssistent.php'));
 $formRaw = (string) file_get_contents($MODDIR . '/form.json');
 $form = json_decode($formRaw, true);
 $localeFile = json_decode((string) file_get_contents($MODDIR . '/locale.json'), true);

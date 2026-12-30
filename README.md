@@ -45,6 +45,15 @@ Heuristiken zu bauen.
   Namen. Zeigt Korrekturvorschläge, benennt aber **nur** die vom Nutzer angehakten Zeilen
   tatsächlich um (`IPS_SetName()`) — nichts geschieht automatisch.
 
+## Einrichtungsassistent (seit 0.14.0, ab Symcon 9.1)
+
+Bei einer frischen Instanz öffnet sich der Assistent von selbst, sonst über „🧭 Einrichtungsassistent“
+oben im Formular. 1. Die Kategorie wählen, in der deine Räume liegen, oder einen Namen für eine neue
+eingeben. 2. Vorhandene Etagen ankreuzen oder Etagen und Räume als Zeilen eingeben, zum Beispiel
+„Erdgeschoss: Küche, Wohnzimmer, Bad“. 3. Zusammenfassung prüfen. Erst „OK“ legt die fehlenden
+Kategorien an und füllt das Formular; gespeichert wird mit „Änderungen übernehmen“. Vorhandene
+Kategorien werden nicht geändert.
+
 ## Angaben je Raum (seit 0.8.0)
 
 Panel „🌡️ Räume: Fühler, Fensterrichtung, Raumdaten“: je Raum Temperaturfühler, Feuchtefühler,
@@ -91,8 +100,8 @@ jedes Gewerk – ist ein Feld, die Geräte sind Karten darin. Mit der Maus ziehs
 anderes Feld; am Tablet oder Handy tippst du Karten an und dann das Feld. Damit sind Raum und Gewerk
 so bestätigt, wie sie auf der Karte stehen. „✓“ am Feld bestätigt alle Vorschläge darin, „Letzte
 Änderung zurück“ nimmt den letzten Schritt zurück. An den Objekten selbst ändert die Kachel nichts.
-Ziehe sie unter „Layout bearbeiten“ groß; die maximierte Ansicht einer Kachel zeigt bei Symcon nicht
-die eigene Oberfläche.
+Ab Symcon 9.1 lässt sie sich auch im Vollbild öffnen (seit 0.14.0); darunter ziehst du sie unter
+„Layout bearbeiten“ groß.
 
 ## Eigene Räume und Gewerke (seit 0.13.0)
 

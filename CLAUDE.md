@@ -123,13 +123,19 @@ die Instanz verlinkt). Prüfstand: `php .tools/pruefstand-ansichten.php`.
 
 Zuordnungs-Kachel (seit 0.12.0, `RAUMKachel.php` + `module.html`): Ziehen/Antippen, Rückgängig für den
 letzten Schritt. In Kachel-Wegen nie andere Instanzen befragen (`inventory(true)` nutzt die gemerkten
-MQTT-Einzelwerte, Attribut `MqttSingle`). Das Maximieren zeigt nicht die eigene Kachel. Prüfstand
+MQTT-Einzelwerte, Attribut `MqttSingle`). Das Maximieren zeigt ab 9.1 (Typ 2) die eigene Kachel, darunter nicht. Prüfstand
 `php .tools/pruefstand-kachel.php`; Bedienung im Browser mit `.tools/kachel-vorschau.php`.
 
 Eigene Räume und Gewerke (seit 0.13.0, `RAUMEigene.php`): Räume sind Kategorien wie aus „Struktur
 anlegen“ (Ident `strukt_…`), eigene Gewerke nur im Attribut `CustomTrades` (Schlüssel `own<n>`, nie
 wiederverwendet). Alle Gewerke-Stellen gehen über `tradeLabels()`/`isTrade()`, nie direkt über
 `RAUMInventur::GEWERKE`.
+
+Einrichtungsassistent (seit 0.14.0, `RAUMAssistent.php`, nur ab 9.1): feste Seitenfolge, Entwurf im
+Attribut `AssistentEntwurf`, Seitenskripte nur mit Feldern der eigenen Seite und allen Parametern
+(SUITE.md „Einrichtungsassistent“). Eigenschaften schreibt er nie, nur `UpdateFormField`. Kategorien:
+nur fehlende anlegen, Vorhandene (auch am Ident erkannte, umbenannte) nie ändern. Prüfstand
+`php .tools/pruefstand-assistent.php`.
 
 ## Zweisprachigkeit (seit 0.7.0)
 

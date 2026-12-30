@@ -3,6 +3,19 @@
 Alle nennenswerten Änderungen an diesem Modul werden hier dokumentiert.
 Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.0.0/).
 
+## [0.14.0] - 2026-12-30
+
+### Added
+- **Einrichtungsassistent** (ab Symcon 9.1): drei Seiten für Haus-Kategorie, Etagen und Räume, mit
+  Zusammenfassung vor dem Anlegen. Öffnet sich bei einer frischen Instanz selbst, sonst über den
+  Knopf oben im Formular. Er legt nur fehlende Kategorien an und füllt das Formular; gespeichert wird
+  mit „Änderungen übernehmen“.
+- **Kachel im Vollbild** (ab Symcon 9.1).
+
+### Fixed
+- „Struktur anlegen“ benennt vorhandene Kategorien nicht mehr zurück, wenn du sie inzwischen
+  umbenannt hast.
+
 ## [0.13.0] - 2026-12-28
 
 ### Added
