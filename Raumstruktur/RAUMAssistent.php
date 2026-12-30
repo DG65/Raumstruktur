@@ -5,8 +5,8 @@ declare(strict_types=1);
 /**
  * Einrichtungsassistent (0.14, ab Symcon 9.1: PopupAlert mit mehreren Seiten).
  *
- * Feste Seitenfolge: Haus-Kategorie, Etagen und Räume, Zusammenfassung. Die
- * Werte einer Seite wandern beim „Weiter“ in das Attribut „AssistentEntwurf“;
+ * Feste Seitenfolge: Haus-Kategorie, Etagen (ankreuzen), Räume (Tabelle: je Raum
+ * die Etage ankreuzen), Zusammenfassung. Die Werte einer Seite wandern beim „Weiter“ in das Attribut „AssistentEntwurf“;
  * die Folgeseiten bauen sich daraus auf. Angelegt wird erst mit „OK“ auf der
  * letzten Seite, und zwar nur Kategorien. Eigenschaften schreibt der Assistent
  * nie selbst: er füllt das Formular, der Nutzer bestätigt mit „Änderungen
@@ -54,9 +54,9 @@ trait RAUMAssistent
         $root = $this->ReadPropertyInteger('RootCategoryID');
         $pages = [
             [
-                'name' => 'house', 'caption' => $this->t('Step 1 of 3 · Your house'),
+                'name' => 'house', 'caption' => $this->t('Step 1 of 4 · Your house'),
                 'items' => [
-                    ['type' => 'Label', 'caption' => $this->t('This assistant prepares Raumstruktur in three steps: choose the category your rooms belong to, check floors and rooms, done. Nothing is created before “OK” on the last page.')],
+                    ['type' => 'Label', 'caption' => $this->t('This assistant prepares Raumstruktur in four steps: choose the category your rooms belong to, tick your floors, tick your rooms, done. Nothing is created before “OK” on the last page.')],
                     ['type' => 'SelectCategory', 'name' => 'AssRoot', 'caption' => $this->t('Category that contains (or shall contain) your floors and rooms'), 'value' => $this->assistantIsCategory($root) ? $root : 0],
                     ['type' => 'Label', 'caption' => $this->t('There is no such category yet? Leave the field empty and enter a name here; the category is then created at the top of the object tree.')],
                     ['type' => 'ValidationTextBox', 'name' => 'AssNewName', 'caption' => $this->t('Name of the new category (only if none is selected above)'), 'value' => ''],
@@ -66,13 +66,19 @@ trait RAUMAssistent
                 'onUndo'    => '// Nothing to undo: only the draft was noted',
             ],
             [
-                'name' => 'rooms', 'caption' => $this->t('Step 2 of 3 · Floors and rooms'),
-                'items'     => 'return json_decode(RAUM_AssistantRoomsPage($id), true);',
-                'onConfirm' => 'RAUM_AssistantKeepRooms($id, $AssFloors, (string) $AssText);',
+                'name' => 'floors', 'caption' => $this->t('Step 2 of 4 · Floors'),
+                'items'     => 'return json_decode(RAUM_AssistantFloorsPage($id), true);',
+                'onConfirm' => 'RAUM_AssistantKeepFloors($id, $AssFloors);',
                 'onUndo'    => '// Nothing to undo: only the draft was noted',
             ],
             [
-                'name' => 'done', 'caption' => $this->t('Step 3 of 3 · Check and create'),
+                'name' => 'rooms', 'caption' => $this->t('Step 3 of 4 · Rooms'),
+                'items'     => 'return json_decode(RAUM_AssistantRoomsPage($id), true);',
+                'onConfirm' => 'RAUM_AssistantKeepRooms($id, $AssRooms);',
+                'onUndo'    => '// Nothing to undo: only the draft was noted',
+            ],
+            [
+                'name' => 'done', 'caption' => $this->t('Step 4 of 4 · Check and create'),
                 'items'     => 'return json_decode(RAUM_AssistantSummaryPage($id), true);',
                 'nextPage'  => -1,
                 'onConfirm' => 'echo RAUM_AssistantApply($id);',
@@ -105,128 +111,222 @@ trait RAUMAssistent
         $d = $this->assistantDraft();
         $root = $this->assistantIsCategory($Root) ? $Root : 0;
         if (($d['root'] ?? null) !== $root) {
-            unset($d['floors'], $d['text']); // andere Kategorie: alte Eingaben passen nicht mehr
+            unset($d['floorRows'], $d['roomNames'], $d['rooms']); // andere Kategorie: alte Auswahl passt nicht mehr
         }
         $d['root'] = $root;
         $d['newName'] = $root === 0 ? $this->cleanName($NewName) : '';
         $this->writeAssistantDraft($d);
     }
 
-    /** Unterkategorien der gewählten Kategorie, mit Vorschlag „ist eine Etage“. */
-    private function assistantChildRows(int $root, array $kept): array
+    /** Gängige Etagen mit den Kurzformen, an denen eine vorhandene erkannt wird. */
+    private function assistantStandardFloors(): array
     {
-        if (!$this->assistantIsCategory($root)) {
-            return [];
+        return [
+            [$this->t('Basement'), ['keller', 'kg', 'ug', 'kellergeschoss', 'untergeschoss', 'basement']],
+            [$this->t('Ground floor'), ['eg', 'erdgeschoss', 'ground_floor']],
+            [$this->t('Upper floor'), ['og', '1_og', 'og_1', 'obergeschoss', 'upper_floor', 'first_floor']],
+            [$this->t('Attic'), ['dg', 'dachgeschoss', 'attic']],
+        ];
+    }
+
+    private function assistantStandardRooms(): array
+    {
+        return [
+            $this->t('Kitchen'), $this->t('Living room'), $this->t('Dining room'), $this->t('Bedroom'), $this->t('Children\'s room'),
+            $this->t('Bathroom'), $this->t('Toilet'), $this->t('Hallway'), $this->t('Office'), $this->t('Utility room'),
+            $this->t('Storage room'), $this->t('Pantry'), $this->t('Technical room'), $this->t('Workshop'), $this->t('Stairs'),
+            $this->t('Garage'), $this->t('Carport'), $this->t('Terrace'), $this->t('Balcony'), $this->t('Garden'),
+            $this->t('Meeting room'), $this->t('Reception'),
+        ];
+    }
+
+    private function assistantSubCategories(int $parent): array
+    {
+        return $parent > 0 ? array_values(array_filter(IPS_GetChildrenIDs($parent), fn($c) => $this->isCategory($c))) : [];
+    }
+
+    /** Zeilen der Etagenliste: vorhandene Kategorien und gängige Etagen, die noch fehlen. */
+    private function assistantFloorRows(array $d): array
+    {
+        if (isset($d['floorRows'])) {
+            return $d['floorRows'];
         }
+        $root = (int) ($d['root'] ?? 0);
         $flags = $this->levelFlags();
         $rows = [];
-        foreach (IPS_GetChildrenIDs($root) as $cid) {
-            if (!$this->isCategory($cid)) {
-                continue;
-            }
-            $sub = count(array_filter(IPS_GetChildrenIDs($cid), fn($g) => $this->isCategory($g)));
+        $names = [];
+        foreach ($this->assistantSubCategories($this->assistantIsCategory($root) ? $root : 0) as $cid) {
             $name = IPS_GetName($cid);
+            $slug = $this->slugify($name, '');
+            $names[] = $slug;
             $rows[] = [
-                'IsLevel'    => $kept[$cid] ?? $flags[$cid] ?? ($sub > 0 || RAUMErkennung::siehtNachEtageAus($this->slugify($name, ''))),
-                'CategoryID' => $cid,
+                'IsLevel'    => $flags[$cid] ?? ($this->assistantSubCategories($cid) !== [] || RAUMErkennung::siehtNachEtageAus($slug)),
                 'Name'       => $name,
-                'Sub'        => $sub,
+                'State'      => $this->t('already there'),
+                'CategoryID' => $cid,
             ];
         }
+        $empty = $rows === [];
+        foreach ($this->assistantStandardFloors() as $i => [$label, $short]) {
+            if (array_intersect($names, $short) === [] && !in_array($this->slugify($label, ''), $names, true)) {
+                $rows[] = ['IsLevel' => $empty && $i === 1, 'Name' => $label, 'State' => $this->t('new'), 'CategoryID' => 0];
+            }
+        }
         return $rows;
+    }
+
+    public function AssistantFloorsPage(): string
+    {
+        $rows = $this->assistantFloorRows($this->assistantDraft());
+        return json_encode([
+            ['type' => 'Label', 'caption' => $this->t('Tick your floors. Another floor is added with “+”. If there are no floors, tick nothing. Unticking deletes nothing.')],
+            [
+                'type' => 'List', 'name' => 'AssFloors', 'add' => true, 'delete' => false, 'rowCount' => max(5, min(12, count($rows) + 1)),
+                'columns' => [
+                    ['caption' => $this->t('Floor'), 'name' => 'IsLevel', 'width' => '80px', 'add' => true, 'edit' => ['type' => 'CheckBox']],
+                    ['caption' => $this->t('Name'), 'name' => 'Name', 'width' => 'auto', 'add' => '', 'edit' => ['type' => 'ValidationTextBox']],
+                    ['caption' => $this->t('State'), 'name' => 'State', 'width' => '160px', 'add' => $this->t('new')],
+                    ['caption' => $this->t('Object ID'), 'name' => 'CategoryID', 'width' => '90px', 'add' => 0],
+                ],
+                'values' => $rows,
+            ],
+        ]);
+    }
+
+    public function AssistantKeepFloors(mixed $Floors): void
+    {
+        $d = $this->assistantDraft();
+        $rows = [];
+        foreach ($this->normalizeFormList($Floors) as $row) {
+            $id = (int) ($row['CategoryID'] ?? 0);
+            $id = $this->assistantIsCategory($id) ? $id : 0;
+            $name = $id > 0 ? IPS_GetName($id) : $this->cleanName((string) ($row['Name'] ?? ''));
+            if ($name !== '') {
+                $rows[] = ['IsLevel' => !empty($row['IsLevel']), 'Name' => $name, 'State' => $id > 0 ? $this->t('already there') : $this->t('new'), 'CategoryID' => $id];
+            }
+        }
+        $d['floorRows'] = $rows;
+        $this->writeAssistantDraft($d);
+    }
+
+    /** Die angekreuzten Etagen in Listenreihenfolge: je eine Spalte der Raumtabelle. */
+    private function assistantFloors(array $d): array
+    {
+        $floors = [];
+        foreach ($this->assistantFloorRows($d) as $row) {
+            if (!empty($row['IsLevel'])) {
+                $id = (int) $row['CategoryID'];
+                if ($id === 0 && $this->assistantIsCategory((int) ($d['root'] ?? 0))) {
+                    $id = $this->assistantChild((int) $d['root'], $row['Name'], 'etage');
+                }
+                $floors[mb_strtolower($row['Name'])] = ['label' => $row['Name'], 'id' => $id];
+            }
+        }
+        return array_values($floors);
     }
 
     public function AssistantRoomsPage(): string
     {
         $d = $this->assistantDraft();
-        $rows = $this->assistantChildRows((int) ($d['root'] ?? 0), $d['floors'] ?? []);
-        $existing = $rows !== [];
-        $items = [];
-        $items[] = ['type' => 'Label', 'caption' => $existing
-            ? $this->t('These categories are already there. Tick the ones that are floors; all others count as rooms.')
-            : $this->t('No categories here yet. Enter your floors and rooms, one floor per line; they are created on the last page.')];
-        $items[] = [
-            'type' => 'List', 'name' => 'AssFloors', 'visible' => $existing, 'add' => false, 'delete' => false,
-            'rowCount' => max(3, min(10, count($rows))), 'caption' => $this->t('Categories found'),
-            'columns' => [
-                ['caption' => $this->t('Floor'), 'name' => 'IsLevel', 'width' => '80px', 'edit' => ['type' => 'CheckBox']],
-                ['caption' => $this->t('Name'), 'name' => 'Name', 'width' => 'auto'],
-                ['caption' => $this->t('Categories inside'), 'name' => 'Sub', 'width' => '160px'],
-                ['caption' => $this->t('Object ID'), 'name' => 'CategoryID', 'width' => '80px'],
-            ],
-            'values' => $rows,
+        $root = (int) ($d['root'] ?? 0);
+        $root = $this->assistantIsCategory($root) ? $root : 0;
+        $floors = $this->assistantFloors($d);
+
+        // Spalte => Etage ('' = ohne Etage) und ihre Kategorie, falls schon da
+        $columns = [];
+        foreach ($floors as $i => $f) {
+            $columns['F' . $i] = [$f['label'], $f['id']];
+        }
+        $columns['X'] = ['', $root];
+
+        $chosen = null;
+        if (isset($d['rooms'])) {
+            $chosen = [];
+            foreach ($d['rooms'] as $r) {
+                $chosen[mb_strtolower($r['level'] . "\n" . $r['label'])] = true;
+            }
+        }
+        $names = $d['roomNames'] ?? $this->assistantStandardRooms();
+        $rows = [];
+        $found = [];
+        foreach ($names as $name) {
+            $row = ['Name' => $name];
+            foreach ($columns as $key => [$level, $parent]) {
+                $id = $parent > 0 ? $this->assistantChild($parent, $name, 'raum') : 0;
+                $found[$id] = true;
+                $row[$key] = $chosen === null ? $id > 0 : isset($chosen[mb_strtolower($level . "\n" . $name)]);
+            }
+            $rows[] = $row;
+        }
+
+        $others = [];
+        $floorIDs = array_column($floors, 'id');
+        foreach ($columns as [$level, $parent]) {
+            foreach ($this->assistantSubCategories($parent) as $cid) {
+                if (!isset($found[$cid]) && !in_array($cid, $floorIDs, true)) {
+                    $others[] = $level === '' ? IPS_GetName($cid) : $level . ' / ' . IPS_GetName($cid);
+                }
+            }
+        }
+
+        $listColumns = [['caption' => $this->t('Room'), 'name' => 'Name', 'width' => 'auto', 'add' => '', 'edit' => ['type' => 'ValidationTextBox']]];
+        foreach ($columns as $key => [$level, $parent]) {
+            $caption = $level !== '' ? $level : ($floors === [] ? $this->t('Use') : $this->t('Without floor'));
+            $listColumns[] = ['caption' => $caption, 'name' => $key, 'width' => '130px', 'add' => false, 'edit' => ['type' => 'CheckBox']];
+        }
+        $items = [
+            ['type' => 'Label', 'caption' => $this->t('Tick for each room where it is. A further room (for example a second children\'s room) is added with “+”. Unticking deletes nothing.')],
+            ['type' => 'List', 'name' => 'AssRooms', 'add' => true, 'delete' => false, 'rowCount' => 14, 'columns' => $listColumns, 'values' => $rows],
         ];
-        $items[] = ['type' => 'Label', 'caption' => $existing
-            ? $this->t('Rooms still missing? Enter them here (optional), e.g. “Ground floor: Pantry, Office”.')
-            : $this->t('Example: “Ground floor: Kitchen, Living room, Bathroom”. A line without a colon creates rooms directly in the house, e.g. “Garden, Garage”. May stay empty.')];
-        $items[] = ['type' => 'ValidationTextBox', 'name' => 'AssText', 'multiline' => true, 'width' => '600px', 'caption' => $this->t('Floors and rooms'), 'value' => (string) ($d['text'] ?? '')];
+        if ($others !== []) {
+            $items[] = ['type' => 'Label', 'caption' => $this->t('Also there already: %s', implode(', ', $others))];
+        }
         return json_encode($items);
     }
 
-    public function AssistantKeepRooms(mixed $Floors, string $Text): void
+    public function AssistantKeepRooms(mixed $Rooms): void
     {
         $d = $this->assistantDraft();
-        $d['floors'] = [];
-        foreach ($this->normalizeFormList($Floors) as $row) {
-            $id = (int) ($row['CategoryID'] ?? 0);
-            if ($id > 1) {
-                $d['floors'][$id] = !empty($row['IsLevel']);
+        $floors = $this->assistantFloors($d);
+        $names = [];
+        $rooms = [];
+        foreach ($this->normalizeFormList($Rooms) as $row) {
+            $name = $this->cleanName((string) ($row['Name'] ?? ''));
+            if ($name === '' || isset($names[mb_strtolower($name)])) {
+                continue;
+            }
+            $names[mb_strtolower($name)] = $name;
+            foreach ($floors as $i => $f) {
+                if (!empty($row['F' . $i])) {
+                    $rooms[] = ['label' => $name, 'level' => $f['label']];
+                }
+            }
+            if (!empty($row['X'])) {
+                $rooms[] = ['label' => $name, 'level' => ''];
             }
         }
-        $d['text'] = $Text;
+        $d['roomNames'] = array_values($names);
+        $d['rooms'] = $rooms;
         $this->writeAssistantDraft($d);
     }
 
-    /** Textzeilen „Etage: Raum, Raum“ in die Zeilen der Strukturanlage übersetzen. */
-    private function assistantParseText(string $text): array
-    {
-        $levels = [];
-        $rooms = [];
-        $seen = [];
-        foreach (preg_split('/\r\n|\r|\n/', $text) as $line) {
-            $level = '';
-            $colon = strpos($line, ':');
-            if ($colon !== false) {
-                $level = $this->cleanName(substr($line, 0, $colon));
-                $line = substr($line, $colon + 1);
-                if ($level !== '' && !isset($seen[mb_strtolower($level)])) {
-                    $seen[mb_strtolower($level)] = true;
-                    $levels[] = ['Label' => $level];
-                }
-            }
-            foreach (preg_split('/[,;]/', $line) as $room) {
-                $room = $this->cleanName($room);
-                $key = mb_strtolower($level . "\n" . $room);
-                if ($room !== '' && !isset($seen[$key])) {
-                    $seen[$key] = true;
-                    $rooms[] = ['Label' => $room, 'LevelLabel' => $level];
-                }
-            }
-        }
-        return [$levels, $rooms];
-    }
-
-    /**
-     * Was „OK“ tun würde. Eine schon vorhandene Etage wird über ihren Namen wiedererkannt
-     * (auch wenn sie von Hand angelegt wurde), ein vorhandener Raum ebenso.
-     */
+    /** Was „OK“ tun würde; Vorhandenes hat eine ID, Neues 0. */
     private function assistantPlan(array $d): array
     {
         $root = (int) ($d['root'] ?? 0);
         $root = $this->assistantIsCategory($root) ? $root : 0;
-        [$levels, $rooms] = $this->assistantParseText((string) ($d['text'] ?? ''));
-
-        $plan = ['root' => $root, 'newName' => $root === 0 ? (string) ($d['newName'] ?? '') : '', 'levels' => [], 'rooms' => []];
+        $plan = ['root' => $root, 'newName' => $root === 0 ? (string) ($d['newName'] ?? '') : '', 'levels' => $this->assistantFloors($d), 'rooms' => []];
         $levelByName = [];
-        foreach ($levels as $l) {
-            $id = $root > 0 ? $this->assistantChild($root, $l['Label'], 'etage') : 0;
-            $levelByName[mb_strtolower($l['Label'])] = $id;
-            $plan['levels'][] = ['label' => $l['Label'], 'id' => $id];
+        foreach ($plan['levels'] as $l) {
+            $levelByName[mb_strtolower($l['label'])] = $l['id'];
         }
-        foreach ($rooms as $r) {
-            $parent = $r['LevelLabel'] === '' ? $root : ($levelByName[mb_strtolower($r['LevelLabel'])] ?? 0);
-            $id = $parent > 0 ? $this->assistantChild($parent, $r['Label'], 'raum') : 0;
-            $plan['rooms'][] = ['label' => $r['Label'], 'level' => $r['LevelLabel'], 'id' => $id];
+        foreach ($d['rooms'] ?? [] as $r) {
+            $parent = $r['level'] === '' ? $root : ($levelByName[mb_strtolower($r['level'])] ?? null);
+            if ($parent === null) {
+                continue; // Etage inzwischen abgewählt
+            }
+            $id = $parent > 0 ? $this->assistantChild($parent, $r['label'], 'raum') : 0;
+            $plan['rooms'][] = ['label' => $r['label'], 'level' => $r['level'], 'id' => $id];
         }
         return $plan;
     }
@@ -236,6 +336,15 @@ trait RAUMAssistent
         foreach (IPS_GetChildrenIDs($parent) as $cid) {
             if ($this->isCategory($cid) && mb_strtolower(trim(IPS_GetName($cid))) === mb_strtolower($name)) {
                 return $cid;
+            }
+        }
+        // mit Raumnummer („101 Küche“): gilt als vorhanden, sofern der gesuchte Name keine Nummer hat
+        if (!preg_match('/\d/', $name)) {
+            foreach (IPS_GetChildrenIDs($parent) as $cid) {
+                $plain = trim((string) preg_replace('/^[\d.]+\s+|\s+[\d.]+$/', '', trim(IPS_GetName($cid))));
+                if ($this->isCategory($cid) && mb_strtolower($plain) === mb_strtolower($name)) {
+                    return $cid;
+                }
             }
         }
         // umbenannt: am Ident wiedererkennen, der Name bleibt wie er ist
@@ -252,9 +361,8 @@ trait RAUMAssistent
         } else {
             $lines[] = $this->t('Your house: %s', IPS_GetName($plan['root']));
         }
-        $floors = count(array_filter($d['floors'] ?? []));
-        if ($floors > 0) {
-            $lines[] = $this->t('Ticked as floors: %d', $floors);
+        if ($plan['levels'] !== []) {
+            $lines[] = $this->t('Floors: %s', implode(', ', array_column($plan['levels'], 'label')));
         }
         foreach ($plan['levels'] as $l) {
             if ($l['id'] === 0) {
@@ -314,9 +422,11 @@ trait RAUMAssistent
             }
         }
 
-        foreach (($d['floors'] ?? []) as $id => $isFloor) {
-            if ($isFloor) {
-                $levelIDs[] = (int) $id;
+        // Haken der vorhandenen Kategorien fürs Formular (abgewählt = Raum)
+        $flags = [];
+        foreach ($this->assistantFloorRows($d) as $row) {
+            if ((int) $row['CategoryID'] > 0) {
+                $flags[(int) $row['CategoryID']] = !empty($row['IsLevel']);
             }
         }
         // Ein zweiter Durchlauf derselben Kategorie findet sie wieder
@@ -324,7 +434,7 @@ trait RAUMAssistent
         $this->writeAssistantDraft($d);
 
         $this->UpdateFormField('RootCategoryID', 'value', $root);
-        $this->UpdateFormField('Levels', 'values', json_encode($this->buildLevelsRows($levelIDs, $root, $d['floors'] ?? [])));
+        $this->UpdateFormField('Levels', 'values', json_encode($this->buildLevelsRows($levelIDs, $root, $flags)));
 
         return $this->t('✅ %d categories created. Check that “%s” is selected as root category and the floors are ticked, then click “Apply changes”.', $created, IPS_GetName($root));
     }

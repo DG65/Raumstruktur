@@ -78,7 +78,7 @@ check('keine verwaisten Einträge in locale.json', !$stale, implode(' | ', array
 check('englische Quelltexte (Code, Formular) ohne deutsche Wörter/Umlaute', !array_filter($allSources, 'hasGerman'), implode(' | ', array_slice(array_filter($allSources, 'hasGerman'), 0, 3)));
 $badSpec = array_filter(array_keys($de), fn($k) => specs($k) !== specs($de[$k]));
 check('Platzhalter (%s/%d) in Quelltext und deutscher Fassung gleich', !$badSpec, implode(' | ', array_slice($badSpec, 0, 2)));
-check('deutsche Fassungen sind nicht leer und nicht der Quelltext', !array_filter($de, fn($v, $k) => trim($v) === '' || $v === $k, ARRAY_FILTER_USE_BOTH));
+check('deutsche Fassungen sind nicht leer und nicht der Quelltext', !array_filter($de, fn($v, $k) => trim($v) === '' || ($v === $k && !in_array($k, ['Garage', 'Carport'], true)), ARRAY_FILTER_USE_BOTH));
 check('deutsche Fassungen ohne ASCII-Ersatz für Umlaute (ae/oe/ue/ss) in bekannten Wörtern', !array_filter($de, fn($v) => preg_match('/\b(Aenderung|Raeume|Geraete|fuer|ueber|Groesse|Praefix)\b/u', $v)));
 // kein deutscher Text mehr als Zeichenkette im Code (Kommentare zählen nicht)
 $germanLiterals = [];

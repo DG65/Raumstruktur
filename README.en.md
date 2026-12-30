@@ -46,10 +46,10 @@ of building their own heuristics.
 ## Setup assistant (since 0.14.0, Symcon 9.1 and later)
 
 On a fresh instance the assistant opens by itself, otherwise use “🧭 Setup assistant” at the top of the
-form. 1. Choose the category that holds your rooms, or enter a name for a new one. 2. Tick the existing
-floors, or enter floors and rooms line by line, for example “Ground floor: Kitchen, Living room,
-Bathroom”. 3. Check the summary. Only “OK” creates the missing categories and fills in the form;
-“Apply changes” saves it. Existing categories are not changed.
+form. 1. Choose the category that holds your rooms, or enter a name for a new one. 2. Tick your floors.
+3. In the table, tick for each room the floor it is on. A further floor or room is added with “+”; what
+is already there is ticked. 4. Check the summary. Only “OK” creates the missing categories and fills in
+the form; “Apply changes” saves it. Existing categories are not changed, unticking deletes nothing.
 
 ## Details per room (since 0.8.0)
 

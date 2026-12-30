@@ -3,6 +3,13 @@
 Alle nennenswerten Änderungen an diesem Modul werden hier dokumentiert.
 Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.0.0/).
 
+## [0.14.1] - 2026-12-30
+
+### Changed
+- **Einrichtungsassistent: ankreuzen statt schreiben.** Eine Seite für die Etagen (vorhandene und
+  gängige zum Ankreuzen), eine Tabelle für die Räume: je Raum die Etage ankreuzen. Eigenes kommt mit
+  „+“ dazu. Vorhandene Räume sind schon angekreuzt, auch mit Raumnummer („101 Küche“).
+
 ## [0.14.0] - 2026-12-30
 
 ### Added

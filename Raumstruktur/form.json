@@ -3,13 +3,13 @@
     {
       "type": "ExpansionPanel",
       "name": "NewsPanel",
-      "caption": "🆕 New in version 0.14.0",
+      "caption": "🆕 New in version 0.14.1",
       "expanded": true,
       "visible": true,
       "items": [
         {
           "type": "Label",
-          "caption": "🧭 New (Symcon 9.1 and later): a setup assistant in three steps for floors and rooms. It opens by itself on a fresh instance; on an existing one with the button “🧭 Setup assistant”."
+          "caption": "🧭 New (Symcon 9.1 and later): a setup assistant in which you simply tick your floors and rooms. It opens by itself on a fresh instance; on an existing one with the button “🧭 Setup assistant”."
         },
         {
           "type": "Label",

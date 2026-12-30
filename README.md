@@ -49,10 +49,10 @@ Heuristiken zu bauen.
 
 Bei einer frischen Instanz öffnet sich der Assistent von selbst, sonst über „🧭 Einrichtungsassistent“
 oben im Formular. 1. Die Kategorie wählen, in der deine Räume liegen, oder einen Namen für eine neue
-eingeben. 2. Vorhandene Etagen ankreuzen oder Etagen und Räume als Zeilen eingeben, zum Beispiel
-„Erdgeschoss: Küche, Wohnzimmer, Bad“. 3. Zusammenfassung prüfen. Erst „OK“ legt die fehlenden
-Kategorien an und füllt das Formular; gespeichert wird mit „Änderungen übernehmen“. Vorhandene
-Kategorien werden nicht geändert.
+eingeben. 2. Die Etagen ankreuzen. 3. In der Tabelle je Raum die Etage ankreuzen. Eine weitere Etage
+oder einen weiteren Raum legst du mit „+“ an; Vorhandenes ist schon angekreuzt. 4. Zusammenfassung
+prüfen. Erst „OK“ legt die fehlenden Kategorien an und füllt das Formular; gespeichert wird mit
+„Änderungen übernehmen“. Vorhandene Kategorien werden nicht geändert, Abwählen löscht nichts.
 
 ## Angaben je Raum (seit 0.8.0)
 
