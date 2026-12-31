@@ -13,6 +13,10 @@
         },
         {
           "type": "Label",
+          "caption": "🗄️ New: sort devices, modules, scripts, charts and views into a fixed structure, always simulated first and reversible, in the new section “🗄️ Sort the originals”. Automatic sorting of new objects is off until you switch it on."
+        },
+        {
+          "type": "Label",
           "caption": "🖼️ New: your own logo at the top of the assignment tile, chosen in the section “🖼️ Logo in the tile”."
         },
         {
@@ -602,6 +606,147 @@
         {"type": "Label", "name": "ViewResult", "caption": ""},
         {"type": "Button", "caption": "✅ Create views", "confirm": "Create the links shown in the preview?", "onClick": "echo RAUM_BuildViews($id, $ViewRooms, $ViewTrades, $TradeRootID);"},
         {"type": "Button", "caption": "↩️ Remove views", "confirm": "Remove all links and empty categories the module has created?", "onClick": "echo RAUM_RemoveViews($id);"}
+      ]
+    },
+    {
+      "type": "ExpansionPanel",
+      "name": "PanelOriginale",
+      "caption": "🗄️ Sort the originals",
+      "expanded": false,
+      "items": [
+        {
+          "type": "Label",
+          "caption": "Moves devices, modules, scripts, charts and IPSView views into a fixed structure: Devices, Modules and services, Controls, Visualization. Only what is recognized for certain is moved. Object IDs stay the same."
+        },
+        {
+          "type": "SelectCategory",
+          "name": "SortRootID",
+          "caption": "Category for the structure (empty = top level)"
+        },
+        {
+          "type": "List",
+          "name": "SortSources",
+          "caption": "Also sort these folders (loose objects on the top level are always checked)",
+          "rowCount": 3,
+          "add": true,
+          "delete": true,
+          "columns": [
+            {
+              "caption": "Folder",
+              "name": "CategoryID",
+              "width": "auto",
+              "add": 0,
+              "edit": {
+                "type": "SelectCategory"
+              }
+            }
+          ]
+        },
+        {
+          "type": "Button",
+          "caption": "🔍 Suggest and simulate",
+          "onClick": "echo RAUM_SortSuggest($id, $SortRootID, $SortSources);"
+        },
+        {
+          "type": "List",
+          "name": "SortList",
+          "caption": "Suggestion",
+          "rowCount": 10,
+          "add": false,
+          "delete": false,
+          "loadValuesFromConfiguration": false,
+          "columns": [
+            {
+              "caption": "Move",
+              "name": "Anwenden",
+              "width": "70px",
+              "add": "",
+              "edit": {
+                "type": "CheckBox"
+              }
+            },
+            {
+              "caption": "Object ID",
+              "name": "ObjectID",
+              "width": "70px",
+              "add": ""
+            },
+            {
+              "caption": "Name",
+              "name": "Name",
+              "width": "220px",
+              "add": ""
+            },
+            {
+              "caption": "From",
+              "name": "Von",
+              "width": "220px",
+              "add": ""
+            },
+            {
+              "caption": "To",
+              "name": "Nach",
+              "width": "220px",
+              "add": ""
+            },
+            {
+              "caption": "Note",
+              "name": "Hinweis",
+              "width": "auto",
+              "add": ""
+            }
+          ]
+        },
+        {
+          "type": "Button",
+          "caption": "🌳 Simulate my selection",
+          "onClick": "echo RAUM_SortSimulate($id, $SortRootID, $SortSources, $SortList);"
+        },
+        {
+          "type": "Tree",
+          "name": "SortTree",
+          "caption": "Simulation: this is how the result would look",
+          "rowCount": 15,
+          "add": false,
+          "delete": false,
+          "loadValuesFromConfiguration": false,
+          "columns": [
+            {
+              "caption": "Object",
+              "name": "Name",
+              "width": "auto",
+              "add": ""
+            },
+            {
+              "caption": "Origin",
+              "name": "Info",
+              "width": "420px",
+              "add": ""
+            }
+          ]
+        },
+        {
+          "type": "Button",
+          "caption": "✅ Execute",
+          "confirm": "Move the ticked objects as shown in the simulation? Please create a Symcon backup before the first time.",
+          "onClick": "echo RAUM_SortExecute($id, $SortRootID, $SortSources, $SortList);"
+        },
+        {
+          "type": "Button",
+          "caption": "↩️ Undo last sorting",
+          "confirm": "Move everything from the last sorting back to where it was?",
+          "onClick": "echo RAUM_SortUndo($id);"
+        },
+        {
+          "type": "CheckBox",
+          "name": "AutoSort",
+          "caption": "Sort new objects automatically (hourly)"
+        },
+        {
+          "type": "Label",
+          "name": "AutoSortState",
+          "caption": ""
+        }
       ]
     },
     {

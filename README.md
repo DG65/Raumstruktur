@@ -124,6 +124,36 @@ Zuerst zeigt „Vorschau“, was entstehen würde; erst danach legt „Ansichten
 Zuordnungen ziehen beim nächsten Lauf mit, „Ansichten entfernen“ nimmt alles zurück. Deine Geräte
 werden nicht verschoben.
 
+## Originale einsortieren (seit 0.15.0)
+
+Der Abschnitt „🗄️ Originale einsortieren“ verschiebt die Objekte selbst in eine feste Ordnung:
+
+```
+Geräte              nach Technik: Z-Wave, Shelly, Zigbee, Matter, Modbus …
+Module und Dienste  Berechnungen, Prognosen, Werkzeuge
+Steuerungen         Ablaufpläne · Logikpläne · PHP-Skripte
+Visualisierung      Kacheln · IPSView (Ansichten, Vorlagen) · Diagramme
+```
+
+1. „🔍 Vorschlagen und simulieren“ listet, was sicher erkannt ist, und zeigt das Ergebnis als Baum.
+2. Haken ändern und „🌳 Meine Auswahl simulieren“.
+3. „✅ Ausführen“ verschiebt genau die simulierte Auswahl. Vorher eine Symcon-Sicherung anlegen.
+4. „↩️ Letzte Einsortierung zurücknehmen“ legt alles aus dem letzten Lauf zurück.
+
+Geprüft werden die losen Objekte der obersten Ebene, weitere Ordner wählst du dazu. Liegen bleiben
+alles, was zu einer Instanz oder Variable gehört, Anbindungen, Kern- und Dummy-Instanzen, Objekte mit
+Ident sowie Bilder, Töne und Dokumente. Kommt ein Objekt aus einem Raum, bleibt dort eine
+Verknüpfung.
+
+Die Objekt-IDs ändern sich nicht. **Skripte, die nach Namen oder Ort suchen, können aber ins Leere
+greifen.** Sucht ein Skript einen Namen wörtlich oder nutzt es seinen eigenen Platz im Baum, ist das
+Objekt nicht angehakt. Skripte, die alle Kinder eines Ordners durchgehen oder den Namen erst
+zusammensetzen, erkennt das Modul nicht.
+
+„Neue Objekte selbstständig einsortieren“ (ab Werk aus) arbeitet stündlich, erst nachdem du einmal
+mit denselben Einstellungen simuliert und ausgeführt hast, und nur mit Objekten, die neu sind.
+Abgewähltes und Zurückgenommenes fasst es nicht an.
+
 ## Vertrag `RAUM_GetStructure($id): string`
 
 Rückgabe ist ein **JSON-STRING** (kein PHP-Array) — beim Aufrufer

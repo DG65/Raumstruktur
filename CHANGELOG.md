@@ -6,6 +6,11 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.0.0/).
 ## [0.15.0] - 2026-12-31
 
 ### Added
+- **Originale einsortieren** (Abschnitt „🗄️ Originale einsortieren“): Geräte, Module, Skripte,
+  Diagramme und IPSView-Ansichten in eine feste Ordnung verschieben. Immer erst als Ergebnisbaum
+  simuliert, je Zeile abwählbar, der letzte Lauf lässt sich zurücknehmen. Auf Wunsch (ab Werk aus)
+  werden neu hinzugekommene Objekte selbstständig einsortiert. Neue Funktionen `RAUM_SortSuggest`,
+  `RAUM_SortSimulate`, `RAUM_SortExecute`, `RAUM_SortUndo`, `RAUM_AutoSort`.
 - **Gewerke im Vertrag** (`RAUM_GetStructure`, `contractVersion` 1.6, nur ergänzt): `trades`, je
   Raum `tradeDevices` und `centralDevices` – ausschließlich bestätigte Zuordnungen.
 - **Eigenes Logo in der Zuordnungs-Kachel:** im Abschnitt „🖼️ Logo in der Kachel“ ein Bild wählen

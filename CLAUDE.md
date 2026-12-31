@@ -137,6 +137,13 @@ Attribut `AssistentEntwurf`, Seitenskripte nur mit Feldern der eigenen Seite und
 nur fehlende anlegen, Vorhandene (auch am Ident erkannte, umbenannte) nie ändern. Prüfstand
 `php .tools/pruefstand-assistent.php`.
 
+Originale einsortieren (seit 0.15.0, `RAUMOriginale.php`, Regeln in `RAUMOrdnung.php`, Panel
+`PanelOriginale`): verschiebt fremde Objekte – nur nach Simulation genau dieser Auswahl (Fingerabdruck
+`SortSimulated`), jede Verschiebung im `SortJournal`, selbstständig erst nach einer Ausführung mit
+denselben Einstellungen und nur für neue Objekte (Dietmar 31.12.2026: Schalter + Simulation vor der
+Ausführung). Was zu Instanzen/Variablen gehört oder einen Ident hat, nie anfassen. Prüfstand:
+`php .tools/pruefstand-originale.php`.
+
 Gewerke im Vertrag (seit 0.15.0, Vertrag 1.6): `trades`, `rooms[].tradeDevices`, `centralDevices` –
 nur aus dem Attribut `Assignments` (Bestätigtes); beim Abfragen keine anderen Instanzen befragen.
 

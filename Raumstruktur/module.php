@@ -23,6 +23,8 @@ require_once __DIR__ . '/RAUMAnsicht.php';
 require_once __DIR__ . '/RAUMKachel.php';
 require_once __DIR__ . '/RAUMEigene.php';
 require_once __DIR__ . '/RAUMAssistent.php';
+require_once __DIR__ . '/RAUMOrdnung.php';
+require_once __DIR__ . '/RAUMOriginale.php';
 
 class Raumstruktur extends IPSModule
 {
@@ -30,6 +32,7 @@ class Raumstruktur extends IPSModule
     use RAUMKachel;
     use RAUMEigene;
     use RAUMAssistent;
+    use RAUMOriginale;
 
     private const CONTRACT_VERSION = '1.6';
 
@@ -105,6 +108,7 @@ class Raumstruktur extends IPSModule
         // Eigenes Logo in der Kachel (0.15): SelectFile liefert den Inhalt base64-kodiert
         $this->RegisterPropertyString('Logo', '');
         $this->RegisterPropertyBoolean('LogoPlate', true);
+        $this->registerSort();
         $this->enableTile();
 
         $this->RegisterAttributeInteger('LastRefreshTs', 0);
@@ -136,6 +140,7 @@ class Raumstruktur extends IPSModule
         parent::ApplyChanges();
         $this->enableTile();
         $this->pushLogo();
+        $this->applySortTimer();
 
         if ($this->ReadPropertyInteger('RootCategoryID') <= 0) {
             $this->SetStatus(104);
@@ -709,6 +714,7 @@ class Raumstruktur extends IPSModule
         $this->injectNamenspruefungValues($form);
         $this->injectAssistant($form);
         $this->injectLogoWarning($form);
+        $this->injectSort($form);
         $this->applyFormLayout($form);
 
         return json_encode($form);
@@ -729,6 +735,7 @@ class Raumstruktur extends IPSModule
         'thermostate'    => 'PanelThermostate',
         'inventur'       => 'PanelInventur',
         'ansichten'      => 'PanelAnsichten',
+        'originale'      => 'PanelOriginale',
         'logo'           => 'PanelLogo',
         'anlegen'        => 'PanelAnlegen',
         'namenspruefung' => 'PanelNamenspruefung',

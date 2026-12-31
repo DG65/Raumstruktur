@@ -208,6 +208,33 @@ area), `false` (indoor) or `null`. If `true`, `temperatureID`/`humidityID` are `
 `heatingSurface` is `"none"` and the sensors are in `outdoorTemperatureID`/`outdoorHumidityID`
 (otherwise `0`). The variables are not checked for freshness.
 
+## Sorting the originals (since 0.15.0)
+
+The section “🗄️ Sort the originals” moves the objects themselves into a fixed structure:
+
+```
+Devices               by technology: Z-Wave, Shelly, Zigbee, Matter, Modbus …
+Modules and services  calculations, forecasts, tools
+Controls              flow plans · logic plans · PHP scripts
+Visualization         tiles · IPSView (views, templates) · charts
+```
+
+1. “🔍 Suggest and simulate” lists what is recognized for certain and shows the result as a tree.
+2. Change the ticks and use “🌳 Simulate my selection”.
+3. “✅ Execute” moves exactly the simulated selection. Create a Symcon backup first.
+4. “↩️ Undo last sorting” puts everything from the last run back.
+
+Loose objects on the top level are checked, further folders can be added. Left alone: everything that
+belongs to an instance or variable, connections, core and dummy instances, objects with an identifier,
+images, sounds and documents. An object taken from a room leaves a link there.
+
+Object IDs do not change. **Scripts that search by name or place may no longer find things.** If a
+script searches for a name literally or uses its own place in the tree, the object is not ticked.
+Scripts that walk all children of a folder or build the name at runtime are not detected.
+
+“Sort new objects automatically” (off by default) runs hourly, only after you have simulated and
+executed once with the same settings, and only for new objects. Deselected and undone ones stay.
+
 ## Multiple instances
 
 Several Raumstruktur instances are explicitly allowed (e.g. main house + outbuilding with a separate root

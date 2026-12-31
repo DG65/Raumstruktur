@@ -26,7 +26,7 @@ function check(string $name, bool $ok, string $detail = ''): void
     if ($ok) { $PASS++; echo "  ok    $name\n"; } else { $FAIL++; echo "  FEHL  $name" . ($detail !== '' ? "  [$detail]" : '') . "\n"; }
 }
 
-$src = (string) file_get_contents($MODDIR . '/module.php') . "\n" . preg_replace('/^<\\?php/', '', (string) file_get_contents($MODDIR . '/RAUMAnsicht.php')) . "\n" . preg_replace('/^<\\?php/', '', (string) file_get_contents($MODDIR . '/RAUMKachel.php')) . "\n" . preg_replace('/^<\\?php/', '', (string) file_get_contents($MODDIR . '/RAUMEigene.php')) . "\n" . preg_replace('/^<\\?php/', '', (string) file_get_contents($MODDIR . '/RAUMAssistent.php'));
+$src = (string) file_get_contents($MODDIR . '/module.php') . "\n" . preg_replace('/^<\\?php/', '', (string) file_get_contents($MODDIR . '/RAUMAnsicht.php')) . "\n" . preg_replace('/^<\\?php/', '', (string) file_get_contents($MODDIR . '/RAUMKachel.php')) . "\n" . preg_replace('/^<\\?php/', '', (string) file_get_contents($MODDIR . '/RAUMEigene.php')) . "\n" . preg_replace('/^<\\?php/', '', (string) file_get_contents($MODDIR . '/RAUMAssistent.php')) . "\n" . preg_replace('/^<\\?php/', '', (string) file_get_contents($MODDIR . '/RAUMOriginale.php'));
 $formRaw = (string) file_get_contents($MODDIR . '/form.json');
 $form = json_decode($formRaw, true);
 $localeFile = json_decode((string) file_get_contents($MODDIR . '/locale.json'), true);
@@ -65,6 +65,7 @@ $formTextsList = []; formTexts($form, $formTextsList);
 preg_match_all("/'caption'\\s*=>\\s*'((?:[^'\\\\]|\\\\.)*)'/u", $src, $capMatches);
 foreach ($capMatches[1] as $c) { $formTextsList[] = str_replace(["\\'", '\\\\'], ["'", '\\'], $c); }
 foreach (RAUMInventur::GEWERKE as $gewerk) { $formTextsList[] = $gewerk; }   // Auswahl „Trade“, wird ins Formular eingesetzt
+foreach (RAUMOrdnung::ORDNER as [$ordner]) { $formTextsList[] = $ordner; }   // Ordnernamen, übersetzt beim Anlegen
 $IDENTICAL = ['Status', 'Position', 'Thermostat', 'Multimedia', '✅ %s: %s.'];   // in beiden Sprachen gleich, brauchen keinen Eintrag
 $allSources = array_values(array_unique(array_merge($codeTexts, $formTextsList)));
 $missing = array_values(array_filter($allSources, fn($t) => !isset($de[$t]) && !in_array($t, $IDENTICAL, true)));
@@ -78,7 +79,7 @@ check('keine verwaisten Einträge in locale.json', !$stale, implode(' | ', array
 check('englische Quelltexte (Code, Formular) ohne deutsche Wörter/Umlaute', !array_filter($allSources, 'hasGerman'), implode(' | ', array_slice(array_filter($allSources, 'hasGerman'), 0, 3)));
 $badSpec = array_filter(array_keys($de), fn($k) => specs($k) !== specs($de[$k]));
 check('Platzhalter (%s/%d) in Quelltext und deutscher Fassung gleich', !$badSpec, implode(' | ', array_slice($badSpec, 0, 2)));
-check('deutsche Fassungen sind nicht leer und nicht der Quelltext', !array_filter($de, fn($v, $k) => trim($v) === '' || ($v === $k && !in_array($k, ['Garage', 'Carport'], true)), ARRAY_FILTER_USE_BOTH));
+check('deutsche Fassungen sind nicht leer und nicht der Quelltext', !array_filter($de, fn($v, $k) => trim($v) === '' || ($v === $k && !in_array($k, ['Garage', 'Carport', 'IPSView'], true)), ARRAY_FILTER_USE_BOTH));
 check('deutsche Fassungen ohne ASCII-Ersatz für Umlaute (ae/oe/ue/ss) in bekannten Wörtern', !array_filter($de, fn($v) => preg_match('/\b(Aenderung|Raeume|Geraete|fuer|ueber|Groesse|Praefix)\b/u', $v)));
 // kein deutscher Text mehr als Zeichenkette im Code (Kommentare zählen nicht)
 $germanLiterals = [];
@@ -148,7 +149,7 @@ foreach (['de' => ['d.m.Y', '(Stand %s, %s Uhr).'], 'en' => ['Y-m-d', '(as of %s
 }
 check('Aufbau-Panel: Listenzeilen tragen die übersetzten Bereichsnamen', (function () use ($fEn, $fDe) {
     $names = function ($f) { foreach ($f['elements'] as $e) { foreach ($e['items'] ?? [] as $it) { if (($it['name'] ?? '') === 'FormLayout') { return array_column($it['values'], 'Panel'); } } } return []; };
-    return $names($fEn) === ['🔍 Structure read in', '🌡️ Rooms: sensors, window direction, room data', '🔥 Rooms: thermostats and further sensors', '🗂️ Assign devices: room and trade', '🧭 Views: rooms and trades', '🖼️ Logo in the tile', '🏗️ Create structure', '🏛️ Name check'] && $names($fDe) === ['🔍 Eingelesene Struktur', '🌡️ Räume: Fühler, Fensterrichtung, Raumdaten', '🔥 Räume: Thermostate und weitere Fühler', '🗂️ Geräte zuordnen: Raum und Gewerk', '🧭 Ansichten: Räume und Gewerke', '🖼️ Logo in der Kachel', '🏗️ Struktur anlegen', '🏛️ Namensprüfung'];
+    return $names($fEn) === ['🔍 Structure read in', '🌡️ Rooms: sensors, window direction, room data', '🔥 Rooms: thermostats and further sensors', '🗂️ Assign devices: room and trade', '🧭 Views: rooms and trades', '🗄️ Sort the originals', '🖼️ Logo in the tile', '🏗️ Create structure', '🏛️ Name check'] && $names($fDe) === ['🔍 Eingelesene Struktur', '🌡️ Räume: Fühler, Fensterrichtung, Raumdaten', '🔥 Räume: Thermostate und weitere Fühler', '🗂️ Geräte zuordnen: Raum und Gewerk', '🧭 Ansichten: Räume und Gewerke', '🗄️ Originale einsortieren', '🖼️ Logo in der Kachel', '🏗️ Struktur anlegen', '🏛️ Namensprüfung'];
 })());
 
 // ---------------------------------------------------------------------------
