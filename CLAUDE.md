@@ -137,6 +137,10 @@ Attribut `AssistentEntwurf`, Seitenskripte nur mit Feldern der eigenen Seite und
 nur fehlende anlegen, Vorhandene (auch am Ident erkannte, umbenannte) nie ändern. Prüfstand
 `php .tools/pruefstand-assistent.php`.
 
+Eigenes Logo (seit 0.15.0, Panel `PanelLogo`): `SelectFile`-Inhalt aus der Eigenschaft `Logo`, Typ an
+den ersten Bytes erkannt, höchstens 300 KB; geht nur beim Laden der Kachel und beim „Übernehmen“ an
+die Kachel, nicht mit jeder Änderung.
+
 ## Zweisprachigkeit (seit 0.7.0)
 
 Quelltexte im Code und in `form.json` sind Englisch, die deutsche Fassung steht in `locale.json`

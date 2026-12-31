@@ -98,5 +98,33 @@ check('Entfernen gibt die Geräte frei', array_filter($p['trades'], fn($t) => !e
 check('Schlüssel wird nicht wiederverwendet', send($m, ['a' => 'addTrade', 'name' => 'Pool']) && array_column(payload($m)['trades'], 'key', 'label')['Pool'] !== $own[0]['key']);
 check('mitgelieferte Gewerke lassen sich nicht entfernen', str_contains($m->RemoveTrade('light'), '⛔'));
 
+echo "Block 5  Eigenes Logo\n";
+function tileLogo(Raumstruktur $m): array
+{
+    preg_match('#<script>handleMessage\((.*)\);</script>$#s', $m->GetVisualizationTile(), $hit);
+    return json_decode($hit[1], true);
+}
+function warning(Raumstruktur $m): bool
+{
+    foreach (json_decode($m->GetConfigurationForm(), true)['elements'] as $panel) {
+        foreach ($panel['items'] ?? [] as $item) {
+            if (($item['name'] ?? '') === 'LogoWarning') { return $item['visible']; }
+        }
+    }
+    return false;
+}
+check('ohne Auswahl kein Logo und keine Warnung', tileLogo($m)['logo'] === '' && !warning($m));
+foreach (['image/png' => "\x89PNG\r\n\x1a\nxx", 'image/jpeg' => "\xFF\xD8\xFFxx", 'image/gif' => 'GIF89axx', 'image/svg+xml' => "\xEF\xBB\xBF<?xml version=\"1.0\"?>\n<svg></svg>"] as $type => $bytes) {
+    $m->props['Logo'] = base64_encode($bytes);
+    check("Logo $type in der Kachel", tileLogo($m)['logo'] === "data:$type;base64," . base64_encode($bytes) && !warning($m), tileLogo($m)['logo']);
+}
+$m->props['Logo'] = base64_encode('%PDF-1.7 <svg>');
+check('andere Datei: kein Logo, Warnung im Formular', tileLogo($m)['logo'] === '' && warning($m));
+$m->props['Logo'] = base64_encode("\x89PNG\r\n\x1a\n" . str_repeat('x', 307200));
+check('zu große Datei: kein Logo, Warnung im Formular', tileLogo($m)['logo'] === '' && warning($m));
+$m->props['Logo'] = base64_encode('<svg></svg>'); $m->props['LogoPlate'] = false;
+$m->ApplyChanges();
+check('Übernehmen schickt das Logo an offene Kacheln', payload($m) === ['logo' => 'data:image/svg+xml;base64,' . base64_encode('<svg></svg>'), 'logoPlate' => false]);
+
 echo "\n" . ($FAIL === 0 ? "ALLES BESTANDEN ($PASS Prüfungen)" : "$FAIL FEHLGESCHLAGEN, $PASS bestanden") . "\n";
 exit($FAIL === 0 ? 0 : 1);

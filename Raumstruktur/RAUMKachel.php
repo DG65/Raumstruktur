@@ -9,6 +9,8 @@ declare(strict_types=1);
  */
 trait RAUMKachel
 {
+    private const LOGO_MAX_BYTES = 307200; // 300 KB: steckt in jeder geladenen Kachel
+
     public function RequestAction($Ident, $Value)
     {
         if ((string) $Ident !== 'tile') {
@@ -21,7 +23,57 @@ trait RAUMKachel
     {
         $flags = JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS;
         return file_get_contents(__DIR__ . '/module.html')
-            . '<script>handleMessage(' . json_encode($this->tilePayload(), $flags) . ');</script>';
+            . '<script>handleMessage(' . json_encode($this->logoPayload() + $this->tilePayload(), $flags) . ');</script>';
+    }
+
+    /** @return array{logo: string, logoPlate: bool} */
+    private function logoPayload(): array
+    {
+        return ['logo' => $this->logoDataUri(), 'logoPlate' => $this->ReadPropertyBoolean('LogoPlate')];
+    }
+
+    /** Das gewählte Bild als data-URI; leer, wenn keines gewählt oder es unbrauchbar ist */
+    private function logoDataUri(): string
+    {
+        $data = base64_decode((string) $this->ReadPropertyString('Logo'), true);
+        if ($data === false || $data === '' || strlen($data) > self::LOGO_MAX_BYTES) {
+            return '';
+        }
+        $head = ltrim(substr($data, 0, 1000), "\xEF\xBB\xBF \t\r\n");
+        $type = match (true) {
+            str_starts_with($data, "\x89PNG\r\n\x1a\n")                        => 'image/png',
+            str_starts_with($data, "\xFF\xD8\xFF")                              => 'image/jpeg',
+            str_starts_with($data, 'GIF87a'), str_starts_with($data, 'GIF89a')   => 'image/gif',
+            str_starts_with($head, '<') && str_contains($data, '<svg')           => 'image/svg+xml',
+            default                                                             => '',
+        };
+        return $type === '' ? '' : 'data:' . $type . ';base64,' . base64_encode($data);
+    }
+
+    /** Ein geändertes Logo an bereits offene Kacheln schicken */
+    private function pushLogo(): void
+    {
+        if (method_exists($this, 'UpdateVisualizationValue')) {
+            $this->UpdateVisualizationValue((string) json_encode($this->logoPayload()));
+        }
+    }
+
+    private function injectLogoWarning(array &$form): void
+    {
+        if ($this->ReadPropertyString('Logo') === '' || $this->logoDataUri() !== '') {
+            return;
+        }
+        foreach ($form['elements'] as &$panel) {
+            if (($panel['name'] ?? '') !== 'PanelLogo') {
+                continue;
+            }
+            $panel['expanded'] = true;
+            foreach ($panel['items'] as &$item) {
+                if (($item['name'] ?? '') === 'LogoWarning') {
+                    $item['visible'] = true;
+                }
+            }
+        }
     }
 
     private function tileAction(string $json): void

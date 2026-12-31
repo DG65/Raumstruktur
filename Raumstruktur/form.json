@@ -3,10 +3,14 @@
     {
       "type": "ExpansionPanel",
       "name": "NewsPanel",
-      "caption": "🆕 New in version 0.14.1",
+      "caption": "🆕 New in version 0.15.0",
       "expanded": true,
       "visible": true,
       "items": [
+        {
+          "type": "Label",
+          "caption": "🖼️ New: your own logo at the top of the assignment tile, chosen in the section “🖼️ Logo in the tile”."
+        },
         {
           "type": "Label",
           "caption": "🧭 New (Symcon 9.1 and later): a setup assistant in which you simply tick your floors and rooms. It opens by itself on a fresh instance; on an existing one with the button “🧭 Setup assistant”."
@@ -594,6 +598,18 @@
         {"type": "Label", "name": "ViewResult", "caption": ""},
         {"type": "Button", "caption": "✅ Create views", "confirm": "Create the links shown in the preview?", "onClick": "echo RAUM_BuildViews($id, $ViewRooms, $ViewTrades, $TradeRootID);"},
         {"type": "Button", "caption": "↩️ Remove views", "confirm": "Remove all links and empty categories the module has created?", "onClick": "echo RAUM_RemoveViews($id);"}
+      ]
+    },
+    {
+      "type": "ExpansionPanel",
+      "name": "PanelLogo",
+      "caption": "🖼️ Logo in the tile",
+      "expanded": false,
+      "items": [
+        { "type": "SelectFile", "name": "Logo", "caption": "Own logo (optional)", "extensions": ".png,.jpg,.jpeg,.gif,.svg" },
+        { "type": "CheckBox", "name": "LogoPlate", "caption": "Light background behind the logo (for dark logos)" },
+        { "type": "Label", "caption": "PNG, JPEG, GIF or SVG, up to 300 KB. It appears at the top left of the assignment tile after “Apply”." },
+        { "type": "Label", "name": "LogoWarning", "visible": false, "caption": "⚠️ The chosen file is not shown: it is larger than 300 KB or not a PNG, JPEG, GIF or SVG image." }
       ]
     },
     {

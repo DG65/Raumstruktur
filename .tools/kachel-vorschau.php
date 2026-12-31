@@ -26,6 +26,8 @@ $m = new Raumstruktur(1); $m->Create();
 $m->props['RootCategoryID'] = 100;
 $m->props['Levels'] = json_encode([['CategoryID' => 110, 'Name' => 'Erdgeschoss', 'IsLevel' => true], ['CategoryID' => 120, 'Name' => 'Obergeschoss', 'IsLevel' => true]]);
 $GLOBALS['NEXT_ID'] = 2000;
+// erfundenes Beispiel-Logo
+$m->props['Logo'] = base64_encode('<svg xmlns="http://www.w3.org/2000/svg" width="150" height="40"><path d="M4 22 20 6l16 16v14H4z" fill="#0277bd"/><text x="44" y="27" font-family="sans-serif" font-size="18" fill="#222">Haus Muster</text></svg>');
 
 $state = sys_get_temp_dir() . '/raum-kachel-vorschau.json';
 if (isset($_GET['reset'])) { @unlink($state); }

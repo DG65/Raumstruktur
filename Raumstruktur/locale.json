@@ -322,7 +322,6 @@
       "“OK” creates the new categories and fills in the form. Then click “Apply changes”.": "„OK“ legt die neuen Kategorien an und füllt das Formular aus. Danach „Änderungen übernehmen“ klicken.",
       "Afterwards you assign your devices to rooms: in the panel “Assign devices” or, more comfortably, in the tile of this instance.": "Anschließend ordnest du deine Geräte den Räumen zu: im Panel „Geräte zuordnen“ oder bequemer in der Kachel dieser Instanz.",
       "✅ %d categories created. Check that “%s” is selected as root category and the floors are ticked, then click “Apply changes”.": "✅ %d Kategorien angelegt. Prüfe, ob „%s“ als Wurzelkategorie gewählt ist und die Etagen angekreuzt sind, dann „Änderungen übernehmen“ klicken.",
-      "🆕 New in version 0.14.1": "🆕 Neu in Version 0.14.1",
       "🧭 New (Symcon 9.1 and later): a setup assistant in which you simply tick your floors and rooms. It opens by itself on a fresh instance; on an existing one with the button “🧭 Setup assistant”.": "🧭 Neu (ab Symcon 9.1): ein Einrichtungsassistent, in dem du Etagen und Räume einfach ankreuzt. Bei einer frischen Instanz öffnet er sich selbst, sonst über den Knopf „🧭 Einrichtungsassistent“.",
       "🖱️ New (Symcon 9.1 and later): the assignment tile can also be shown full screen.": "🖱️ Neu (ab Symcon 9.1): die Zuordnungs-Kachel lässt sich auch im Vollbild zeigen.",
       "Step 1 of 4 · Your house": "Schritt 1 von 4 · Dein Haus",
@@ -361,7 +360,14 @@
       "Balcony": "Balkon",
       "Garden": "Garten",
       "Meeting room": "Besprechungsraum",
-      "Reception": "Empfang"
+      "Reception": "Empfang",
+      "🆕 New in version 0.15.0": "🆕 Neu in Version 0.15.0",
+      "🖼️ New: your own logo at the top of the assignment tile, chosen in the section “🖼️ Logo in the tile”.": "🖼️ Neu: ein eigenes Logo oben in der Zuordnungs-Kachel, auszuwählen im Abschnitt „🖼️ Logo in der Kachel“.",
+      "🖼️ Logo in the tile": "🖼️ Logo in der Kachel",
+      "Own logo (optional)": "Eigenes Logo (optional)",
+      "Light background behind the logo (for dark logos)": "Heller Hintergrund hinter dem Logo (für dunkle Logos)",
+      "PNG, JPEG, GIF or SVG, up to 300 KB. It appears at the top left of the assignment tile after “Apply”.": "PNG, JPEG, GIF oder SVG, bis 300 KB. Es erscheint nach „Änderungen übernehmen“ links oben in der Zuordnungs-Kachel.",
+      "⚠️ The chosen file is not shown: it is larger than 300 KB or not a PNG, JPEG, GIF or SVG image.": "⚠️ Die gewählte Datei wird nicht angezeigt: Sie ist größer als 300 KB oder kein PNG-, JPEG-, GIF- oder SVG-Bild."
     }
   }
 }

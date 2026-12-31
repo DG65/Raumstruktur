@@ -101,6 +101,10 @@ class Raumstruktur extends IPSModule
         $this->RegisterAttributeString('CustomTrades', '{}'); // eigene Gewerke (0.13)
         $this->RegisterAttributeString('MqttSingle', '');
         $this->RegisterAttributeString('AssistentEntwurf', '{}'); // Einrichtungsassistent (0.14)
+
+        // Eigenes Logo in der Kachel (0.15): SelectFile liefert den Inhalt base64-kodiert
+        $this->RegisterPropertyString('Logo', '');
+        $this->RegisterPropertyBoolean('LogoPlate', true);
         $this->enableTile();
 
         $this->RegisterAttributeInteger('LastRefreshTs', 0);
@@ -131,6 +135,7 @@ class Raumstruktur extends IPSModule
     {
         parent::ApplyChanges();
         $this->enableTile();
+        $this->pushLogo();
 
         if ($this->ReadPropertyInteger('RootCategoryID') <= 0) {
             $this->SetStatus(104);
@@ -687,6 +692,7 @@ class Raumstruktur extends IPSModule
         $this->injectInventory($form);
         $this->injectNamenspruefungValues($form);
         $this->injectAssistant($form);
+        $this->injectLogoWarning($form);
         $this->applyFormLayout($form);
 
         return json_encode($form);
@@ -707,6 +713,7 @@ class Raumstruktur extends IPSModule
         'thermostate'    => 'PanelThermostate',
         'inventur'       => 'PanelInventur',
         'ansichten'      => 'PanelAnsichten',
+        'logo'           => 'PanelLogo',
         'anlegen'        => 'PanelAnlegen',
         'namenspruefung' => 'PanelNamenspruefung',
     ];

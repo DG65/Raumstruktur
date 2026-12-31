@@ -103,6 +103,10 @@ so bestätigt, wie sie auf der Karte stehen. „✓“ am Feld bestätigt alle V
 Ab Symcon 9.1 lässt sie sich auch im Vollbild öffnen (seit 0.14.0); darunter ziehst du sie unter
 „Layout bearbeiten“ groß.
 
+Seit 0.15.0 kann die Kachel oben links dein eigenes Logo zeigen: im Abschnitt „🖼️ Logo in der Kachel“
+ein Bild wählen (PNG, JPEG, GIF oder SVG, bis 300 KB) und „Änderungen übernehmen“. Für dunkle Logos
+liegt ein heller Hintergrund dahinter, den du abschalten kannst.
+
 ## Eigene Räume und Gewerke (seit 0.13.0)
 
 Fehlt etwas, ergänzt du es in der Kachel: „+ Raum“ legt unter der gewählten Etage eine Raum-Kategorie

@@ -3,6 +3,12 @@
 Alle nennenswerten Änderungen an diesem Modul werden hier dokumentiert.
 Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.0.0/).
 
+## [0.15.0] - 2026-12-31
+
+### Added
+- **Eigenes Logo in der Zuordnungs-Kachel:** im Abschnitt „🖼️ Logo in der Kachel“ ein Bild wählen
+  (PNG, JPEG, GIF oder SVG, bis 300 KB), wahlweise mit hellem Hintergrund für dunkle Logos.
+
 ## [0.14.1] - 2026-12-30
 
 ### Changed

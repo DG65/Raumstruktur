@@ -98,6 +98,10 @@ tablet or phone you tap cards and then the field. That confirms room and trade a
 changes nothing on the objects themselves. With Symcon 9.1 and later it can also be opened full screen
 (since 0.14.0); before that, enlarge it in “Edit layout”.
 
+Since 0.15.0 the tile can show your own logo at the top left: choose an image in the section
+“🖼️ Logo in the tile” (PNG, JPEG, GIF or SVG, up to 300 KB) and click “Apply”. Dark logos get a light
+background, which you can switch off.
+
 ## Own rooms and trades (since 0.13.0)
 
 If something is missing, add it in the tile: “+ Room” creates a room category under the chosen floor,
