@@ -125,7 +125,7 @@ The return value is a **JSON STRING** (not a PHP array) — the caller uses
 
 ```json
 {
-  "contractVersion": "1.2",
+  "contractVersion": "1.6",
   "instanceID": 12345,
   "structureChangedAt": 1787900000,
   "levels": [ { "key": "eg", "label": "Erdgeschoss", "categoryID": 23050, "order": 0, "number": null } ],
@@ -153,9 +153,12 @@ The return value is a **JSON STRING** (not a PHP array) — the caller uses
       "temperatureIDs": [41234],
       "humidityIDs": [],
       "outdoorTemperatureIDs": [],
-      "outdoorHumidityIDs": []
+      "outdoorHumidityIDs": [],
+      "tradeDevices": [ { "instanceID": 30131, "trade": "light" } ]
     }
-  ]
+  ],
+  "trades": [ { "key": "light", "label": "Lighting", "own": false } ],
+  "centralDevices": [ { "instanceID": 20001, "trade": "heating" } ]
 }
 ```
 
@@ -183,7 +186,12 @@ labels (`label`) are the names you gave the categories.
   without a separator, and composite floor.room numbers (“1.11”) count as one number. **String, not number** (leading
   zeros are kept), `null` if no number is recognizable. Works for every category, not only those created via
   “Create structure” — intended e.g. for consumers that want to derive device idents from the room number.
-- `structureChangedAt` changes **only** if `levels`/`rooms` have actually changed in content since the last call
+- Since `contractVersion` 1.6 the **trades**, confirmed assignments only (never suggestions): `trades`
+  lists all trades of the instance (`key` is stable, your own are `own<n>`; `label` is English for
+  the built-in ones and your name for your own), each room has `tradeDevices` and devices without a room are in `centralDevices`, each as
+  `{instanceID, trade}`. `tradeDevices` may contain devices that are not (yet) in `deviceInstanceIDs`,
+  which only counts what is linked.
+- `structureChangedAt` changes **only** if `levels`/`rooms`/`trades`/`centralDevices` have actually changed in content since the last call
   (internal hash comparison) — consumers can poll/compare this single value instead of diffing the whole JSON.
   There is **no** push mechanism (no event/message on change).
 - `instanceID` is the ID of this Raumstruktur instance (debugging/logging).

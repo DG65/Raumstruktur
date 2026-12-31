@@ -6,6 +6,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.0.0/).
 ## [0.15.0] - 2026-12-31
 
 ### Added
+- **Gewerke im Vertrag** (`RAUM_GetStructure`, `contractVersion` 1.6, nur ergänzt): `trades`, je
+  Raum `tradeDevices` und `centralDevices` – ausschließlich bestätigte Zuordnungen.
 - **Eigenes Logo in der Zuordnungs-Kachel:** im Abschnitt „🖼️ Logo in der Kachel“ ein Bild wählen
   (PNG, JPEG, GIF oder SVG, bis 300 KB), wahlweise mit hellem Hintergrund für dunkle Logos.
 

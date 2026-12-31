@@ -31,7 +31,7 @@ class Raumstruktur extends IPSModule
     use RAUMEigene;
     use RAUMAssistent;
 
-    private const CONTRACT_VERSION = '1.5';
+    private const CONTRACT_VERSION = '1.6';
 
     // Art eines Eintrags in der Liste „Gefundene Thermostate und weitere Fühler“
     private const KIND_TEMPERATURE = 1;
@@ -156,7 +156,7 @@ class Raumstruktur extends IPSModule
      * aufrufen, niemals is_array() direkt auf das Ergebnis prüfen.
      *
      * {
-     *   "contractVersion": "1.5",
+     *   "contractVersion": "1.6",
      *   "instanceID": 12345,
      *   "structureChangedAt": 1787900000,
      *   "levels": [ {"key":"eg","label":"Erdgeschoss","categoryID":23050,"order":0,"number":null}, ... ],
@@ -167,7 +167,10 @@ class Raumstruktur extends IPSModule
      *                "areaM2":14.5,"heightM":null,"heatingSurface":"floor","heated":true,
      *                "outdoor":false,"outdoorTemperatureID":0,"outdoorHumidityID":0,
      *                "thermostatInstanceIDs":[55157],"temperatureIDs":[41234,41240],
-     *                "humidityIDs":[],"outdoorTemperatureIDs":[],"outdoorHumidityIDs":[]}, ... ]
+     *                "humidityIDs":[],"outdoorTemperatureIDs":[],"outdoorHumidityIDs":[],
+     *                "tradeDevices":[{"instanceID":30131,"trade":"light"}]}, ... ],
+     *   "trades": [ {"key":"light","label":"Lighting","own":false}, {"key":"own1","label":"Aquarium","own":true}, ... ],
+     *   "centralDevices": [ {"instanceID":20001,"trade":"heating"} ]
      * }
      *
      * - "levels" ist leer, wenn keine Etagen-Ebene bestätigt wurde — "rooms[].level"
@@ -239,8 +242,21 @@ class Raumstruktur extends IPSModule
      *       Außenbereiche ("outdoorTemperatureID" = erster Eintrag bzw. 0)
      *     Wie mehrere Fühler verrechnet werden, entscheidet der Konsument.
      *     Sollwert, Batterie und Erreichbarkeit liefert das Gerätemodul.
+     * - Seit contractVersion 1.6 Gewerke, NUR vom Nutzer bestätigte
+     *   Zuordnungen (nie Vorschläge):
+     *     "trades": alle Gewerke der Instanz. "key" ist stabil (mitgelieferte:
+     *       light, heating, shading, sockets, energy, security, climate,
+     *       ventilation, water, appliance, media, vehicle; eigene: own<n>,
+     *       nie wiederverwendet). "label" ist bei mitgelieferten der englische
+     *       Name (der Vertrag übersetzt nichts), bei eigenen der eingegebene -
+     *       Konsumenten benennen nach "key" und hängen keine Logik an "label".
+     *     je Raum "tradeDevices": [{"instanceID","trade"}]. Kann Instanzen
+     *       enthalten, die (noch) nicht in "deviceInstanceIDs" stehen, weil
+     *       dort nur Verknüpftes gezählt wird.
+     *     "centralDevices": dasselbe für Geräte ohne Raum (zentral oder ganzes
+     *       Gebäude).
      * - "structureChangedAt" (Unix-Zeitstempel) ändert sich NUR, wenn sich
-     *   levels/rooms inhaltlich seit dem letzten Aufruf tatsächlich geändert
+     *   levels/rooms/trades/centralDevices inhaltlich seit dem letzten Aufruf tatsächlich geändert
      *   haben (Hash-Vergleich intern) — Konsumenten können das als billigen
      *   Änderungs-Check pollen, statt das komplette JSON zu diffen. Es gibt
      *   KEINEN Push-Mechanismus (kein Event/keine Nachricht bei Änderung).
@@ -1046,6 +1062,8 @@ class Raumstruktur extends IPSModule
                 'structureChangedAt' => 0,
                 'levels'             => [],
                 'rooms'              => [],
+                'trades'             => $this->tradeList(),
+                'centralDevices'     => [],
             ];
         }
 
@@ -1115,13 +1133,55 @@ class Raumstruktur extends IPSModule
 
         $this->pruneAndSaveKeyRegistry($registry);
 
+        $placed = $this->tradeDevices();
+        foreach ($rooms as $i => $room) {
+            $rooms[$i]['tradeDevices'] = $placed[$room['categoryID']] ?? [];
+        }
+        $trades  = $this->tradeList();
+        $central = $placed[-1] ?? [];
+
         return [
             'contractVersion'    => self::CONTRACT_VERSION,
             'instanceID'         => $this->InstanceID,
-            'structureChangedAt' => $this->touchChangeTimestamp($levels, $rooms),
+            'structureChangedAt' => $this->touchChangeTimestamp($levels, $rooms, $trades, $central),
             'levels'             => $levels,
             'rooms'              => $rooms,
+            'trades'             => $trades,
+            'centralDevices'     => $central,
         ];
+    }
+
+    /** @return array<int, array{key: string, label: string, own: bool}> */
+    private function tradeList(): array
+    {
+        $own  = $this->customTrades();
+        $list = [];
+        // ohne tradeLabels(): der Vertrag übersetzt nichts
+        foreach (RAUMInventur::GEWERKE + $own as $key => $label) {
+            $list[] = ['key' => $key, 'label' => $label, 'own' => isset($own[$key])];
+        }
+        return $list;
+    }
+
+    /**
+     * Bestätigte Zuordnungen mit Gewerk, nach Raum (-1 = ohne Raum, zentral). Nur eigene Attribute
+     * und das Vorhandensein der Instanz: Konsumenten dürfen den Vertrag jederzeit abfragen.
+     *
+     * @return array<int, array<int, array{instanceID: int, trade: string}>>
+     */
+    private function tradeDevices(): array
+    {
+        $out = [];
+        $all = $this->assignments();
+        ksort($all);
+        foreach ($all as $id => $entry) {
+            $trade = (string) ($entry['trade'] ?? '');
+            if (!$this->isTrade($trade) || !IPS_InstanceExists((int) $id)) {
+                continue;
+            }
+            $out[(int) ($entry['room'] ?? 0)][] = ['instanceID' => (int) $id, 'trade' => $trade];
+        }
+        return $out;
     }
 
     private function buildRoom(int $categoryID, string $levelKey, array &$registry, array $data, array $extras): array
@@ -2149,9 +2209,9 @@ class Raumstruktur extends IPSModule
     // seit dem letzten Aufruf wirklich geändert haben (Hash-Vergleich) —
     // spart Konsumenten das Diffen des kompletten JSON (MeterHub/EMS-Wunsch
     // 28.08.2026).
-    private function touchChangeTimestamp(array $levels, array $rooms): int
+    private function touchChangeTimestamp(array $levels, array $rooms, array $trades, array $central): int
     {
-        $hash = md5(json_encode(['levels' => $levels, 'rooms' => $rooms], JSON_UNESCAPED_UNICODE));
+        $hash = md5(json_encode([$levels, $rooms, $trades, $central], JSON_UNESCAPED_UNICODE));
         if ($hash !== $this->ReadAttributeString('LastStructureHash')) {
             $this->WriteAttributeString('LastStructureHash', $hash);
             $this->WriteAttributeInteger('StructureChangedAt', time());

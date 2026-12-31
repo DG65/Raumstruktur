@@ -9,6 +9,10 @@
       "items": [
         {
           "type": "Label",
+          "caption": "🔌 New: other modules now learn which trade your confirmed devices belong to, for example all lights of a floor."
+        },
+        {
+          "type": "Label",
           "caption": "🖼️ New: your own logo at the top of the assignment tile, chosen in the section “🖼️ Logo in the tile”."
         },
         {

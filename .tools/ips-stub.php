@@ -88,6 +88,7 @@ function IPS_GetLibrary($g)
 }
 function IPS_GetKernelVersion() { return $GLOBALS['KERNEL'] ?? '9.0'; }
 function IPS_ObjectExists($id) { return isset($GLOBALS['OBJ'][(int) $id]); }
+function IPS_InstanceExists($id) { return isset($GLOBALS['OBJ'][$id]) && $GLOBALS['OBJ'][$id]['type'] === OBJECTTYPE_INSTANCE; }
 function IPS_GetObject($id)
 {
     $o = $GLOBALS['OBJ'][(int) $id] ?? ['type' => -1, 'ident' => '', 'pos' => 0, 'name' => '', 'parent' => 0];

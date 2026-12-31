@@ -131,7 +131,7 @@ Rückgabe ist ein **JSON-STRING** (kein PHP-Array) — beim Aufrufer
 
 ```json
 {
-  "contractVersion": "1.2",
+  "contractVersion": "1.6",
   "instanceID": 12345,
   "structureChangedAt": 1787900000,
   "levels": [ { "key": "eg", "label": "Erdgeschoss", "categoryID": 23050, "order": 0, "number": null } ],
@@ -159,9 +159,12 @@ Rückgabe ist ein **JSON-STRING** (kein PHP-Array) — beim Aufrufer
       "temperatureIDs": [41234],
       "humidityIDs": [],
       "outdoorTemperatureIDs": [],
-      "outdoorHumidityIDs": []
+      "outdoorHumidityIDs": [],
+      "tradeDevices": [ { "instanceID": 30131, "trade": "light" } ]
     }
-  ]
+  ],
+  "trades": [ { "key": "light", "label": "Lighting", "own": false } ],
+  "centralDevices": [ { "instanceID": 20001, "trade": "heating" } ]
 }
 ```
 
@@ -201,7 +204,13 @@ Rückgabe ist ein **JSON-STRING** (kein PHP-Array) — beim Aufrufer
   (Innenraum) oder `null`. Bei `true` sind `temperatureID`/`humidityID` `0`, `heightM` `null`,
   `heatingSurface` `"none"`, die Fühler stehen in `outdoorTemperatureID`/`outdoorHumidityID`
   (sonst `0`). Die Variablen werden nicht auf Aktualität geprüft.
-- `structureChangedAt` ändert sich **nur**, wenn sich `levels`/`rooms` inhaltlich seit dem
+- Seit `contractVersion` 1.6 die **Gewerke**, nur bestätigte Zuordnungen (nie Vorschläge): `trades`
+  nennt alle Gewerke der Instanz (`key` stabil, eigene heißen `own<n>`; `label` ist bei
+  mitgelieferten englisch, bei eigenen dein Name), je Raum `tradeDevices` und für Geräte ohne Raum `centralDevices`, jeweils
+  `{instanceID, trade}`. `tradeDevices` kann Geräte enthalten, die (noch) nicht in
+  `deviceInstanceIDs` stehen, weil dort nur Verknüpftes zählt.
+- `structureChangedAt` ändert sich **nur**, wenn sich `levels`/`rooms`/`trades`/`centralDevices`
+  inhaltlich seit dem
   letzten Aufruf tatsächlich geändert haben (interner Hash-Vergleich) — Konsumenten können
   diesen einen Wert pollen/vergleichen, statt das komplette JSON zu diffen. Es gibt **keinen**
   Push-Mechanismus (kein Event/keine Nachricht bei Änderung).

@@ -107,6 +107,26 @@ $m->ResetInventoryAssignments();
 check('Zurücksetzen leert die Bestätigungen', $m->attrs['Assignments'] === '{}');
 check('der Objektbaum bleibt unverändert', IPS_GetParent(501) === 210 && IPS_GetName(501) === 'Toaster');
 
+echo "Block 3b Gewerke im Vertrag (1.6)\n";
+$contract = fn() => json_decode($m->GetStructure(), true);
+$roomOf = fn(array $s, int $cid) => array_values(array_filter($s['rooms'], fn($r) => $r['categoryID'] === $cid))[0];
+$s = $contract();
+check('ohne Bestätigung keine Gewerke-Geräte, aber alle Gewerke', $roomOf($s, 111)['tradeDevices'] === [] && $s['centralDevices'] === [] && count($s['trades']) === count(RAUMInventur::GEWERKE) && $s['trades'][0]['key'] === 'light' && $s['trades'][0]['own'] === false);
+$m->SetInventoryAssignment(501, 112, 'appliance');
+$m->SetInventoryAssignment(508, -1, 'appliance');
+$m->SetInventoryAssignment(502, 111, 'light');
+$m->SetInventoryAssignment(507, 112, RAUMInventur::KEIN_GEWERK);
+$s = $contract();
+check('Geräte je Raum mit Gewerk, „nicht anzeigen“ fehlt', $roomOf($s, 112)['tradeDevices'] === [['instanceID' => 501, 'trade' => 'appliance']] && $roomOf($s, 111)['tradeDevices'] === [['instanceID' => 502, 'trade' => 'light']]);
+check('zentrale Geräte stehen eigens', $s['centralDevices'] === [['instanceID' => 508, 'trade' => 'appliance']]);
+check('deviceInstanceIDs bleibt wie bisher (nur Verknüpftes)', $roomOf($s, 112)['deviceInstanceIDs'] === [] && $roomOf($s, 111)['deviceInstanceIDs'] === [502]);
+$m->attrs['LastStructureHash'] = ''; $contract(); $hash = $m->attrs['LastStructureHash'];
+$m->SetInventoryAssignment(501, 112, 'sockets'); $contract();
+check('geändertes Gewerk zählt als Änderung', $m->attrs['LastStructureHash'] !== $hash);
+$m->attrs['Assignments'] = json_encode([99999 => ['room' => 111, 'trade' => 'light'], 501 => ['room' => 111, 'trade' => 'own7']]);
+check('gelöschte Geräte und unbekannte Gewerke fehlen', $roomOf($contract(), 111)['tradeDevices'] === []);
+$m->ResetInventoryAssignments();
+
 echo "Block 4  leeres System (Modul als erstes installiert)\n";
 $m = new Raumstruktur(1); $m->Create();
 $rows = $byId($list($m)['values']);

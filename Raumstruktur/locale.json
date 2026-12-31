@@ -367,7 +367,8 @@
       "Own logo (optional)": "Eigenes Logo (optional)",
       "Light background behind the logo (for dark logos)": "Heller Hintergrund hinter dem Logo (für dunkle Logos)",
       "PNG, JPEG, GIF or SVG, up to 300 KB. It appears at the top left of the assignment tile after “Apply”.": "PNG, JPEG, GIF oder SVG, bis 300 KB. Es erscheint nach „Änderungen übernehmen“ links oben in der Zuordnungs-Kachel.",
-      "⚠️ The chosen file is not shown: it is larger than 300 KB or not a PNG, JPEG, GIF or SVG image.": "⚠️ Die gewählte Datei wird nicht angezeigt: Sie ist größer als 300 KB oder kein PNG-, JPEG-, GIF- oder SVG-Bild."
+      "⚠️ The chosen file is not shown: it is larger than 300 KB or not a PNG, JPEG, GIF or SVG image.": "⚠️ Die gewählte Datei wird nicht angezeigt: Sie ist größer als 300 KB oder kein PNG-, JPEG-, GIF- oder SVG-Bild.",
+      "🔌 New: other modules now learn which trade your confirmed devices belong to, for example all lights of a floor.": "🔌 Neu: Andere Module erfahren jetzt, zu welchem Gewerk deine bestätigten Geräte gehören, zum Beispiel alles Licht einer Etage."
     }
   }
 }
