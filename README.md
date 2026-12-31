@@ -140,7 +140,8 @@ Visualisierung      Kacheln · IPSView (Ansichten, Vorlagen) · Diagramme
 3. „✅ Ausführen“ verschiebt genau die simulierte Auswahl. Vorher eine Symcon-Sicherung anlegen.
 4. „↩️ Letzte Einsortierung zurücknehmen“ legt alles aus dem letzten Lauf zurück.
 
-Geprüft werden die losen Objekte der obersten Ebene, weitere Ordner wählst du dazu. Liegen bleiben
+Geprüft werden die losen Objekte der obersten Ebene (abschaltbar) und die Ordner, die du wählst.
+Zum Ausprobieren: oberste Ebene ausschalten und nur einen Testordner wählen. Liegen bleiben
 alles, was zu einer Instanz oder Variable gehört, Anbindungen, Kern- und Dummy-Instanzen, Objekte mit
 Ident sowie Bilder, Töne und Dokumente. Kommt ein Objekt aus einem Raum, bleibt dort eine
 Verknüpfung.

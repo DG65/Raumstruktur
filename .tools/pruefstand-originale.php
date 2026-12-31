@@ -49,7 +49,7 @@ $field = function (Raumstruktur $m, string $name): array {
     return [];
 };
 $byName = fn(array $rows) => array_column($rows, null, 'Name');
-$msg  = $m->SortSuggest(0, '[]');
+$msg  = $m->SortSuggest(0, true, '[]');
 $list = $byName($field($m, 'SortList'));
 check('lose Objekte erkannt, Anbindung, Ident und Foto nicht', array_keys($list) === array_keys($list) && isset($list['Stehlampe'], $list['Zeitmaschine'], $list['Kaffee'], $list['Verbrauch']) && !isset($list['Socket']) && !isset($list['Gemerkt']) && !isset($list['Foto']), implode(',', array_keys($list)));
 check('was zu einer Instanz gehört oder in Ordnern liegt, bleibt außen vor', !isset($list['Aktion']) && !isset($list['Status']) && !isset($list['Pumpe']) && !isset($list['Fühler']));
@@ -70,14 +70,14 @@ $tick = function (array $names) use (&$list): array {
     foreach ($list as $row) { $row['Anwenden'] = in_array($row['Name'], $names, true); $out[] = $row; }
     return $out;
 };
-check('ohne Haken passiert nichts', str_contains($m->SortExecute(0, '[]', $tick([])), 'Nichts'));
-check('andere Auswahl als simuliert wird abgelehnt', str_contains($m->SortExecute(0, '[]', $tick(['Stehlampe'])), '⛔') && IPS_GetParent(501) === 0);
-$m->SortSimulate(0, '[]', $tick(['Stehlampe', 'Kaffee', 'Verbrauch']));
-$msg = $m->SortExecute(0, '[]', $tick(['Stehlampe', 'Kaffee', 'Verbrauch']));
+check('ohne Haken passiert nichts', str_contains($m->SortExecute(0, true, '[]', $tick([])), 'Nichts'));
+check('andere Auswahl als simuliert wird abgelehnt', str_contains($m->SortExecute(0, true, '[]', $tick(['Stehlampe'])), '⛔') && IPS_GetParent(501) === 0);
+$m->SortSimulate(0, true, '[]', $tick(['Stehlampe', 'Kaffee', 'Verbrauch']));
+$msg = $m->SortExecute(0, true, '[]', $tick(['Stehlampe', 'Kaffee', 'Verbrauch']));
 $find = function (string $name, int $parent = 0): int { foreach (IPS_GetChildrenIDs($parent) as $c) { if (IPS_GetName($c) === $name) { return $c; } } return 0; };
 check('in vorhandene Ordner und neue', IPS_GetParent(501) === 410 && IPS_GetParent(505) === $find('Ablaufpläne', $find('Steuerungen')) && IPS_GetParent(509) === $find('Diagramme', $find('Visualisierung')) && str_contains($msg, '3'), $msg);
 check('nur das Angehakte', IPS_GetParent(502) === 0 && IPS_GetParent(506) === 0 && IPS_GetParent(601) === 501 && IPS_GetParent(602) === 501);
-$m->SortSuggest(0, '[]');
+$m->SortSuggest(0, true, '[]');
 $list = $byName($field($m, 'SortList'));
 check('Abgewähltes wird nicht wieder angehakt', $list['Zeitmaschine']['Anwenden'] === false && !isset($list['Stehlampe']));
 
@@ -85,17 +85,17 @@ echo "Block 4  Rückgängig\n";
 $msg = $m->SortUndo();
 check('alles zurück, neue leere Ordner weg, vorhandene bleiben', IPS_GetParent(501) === 0 && IPS_GetParent(505) === 0 && IPS_GetParent(509) === 0 && $find('Steuerungen') === 0 && $find('Visualisierung') === 0 && IPS_ObjectExists(410) && str_contains($msg, '3'), $msg);
 check('ein zweites Mal gibt es nichts', str_contains($m->SortUndo(), 'nichts'));
-$m->SortSuggest(0, '[]');
+$m->SortSuggest(0, true, '[]');
 $list = $byName($field($m, 'SortList'));
 check('Zurückgenommenes ist nicht angehakt', $list['Stehlampe']['Anwenden'] === false);
 
 echo "Block 5  Gewählte Ordner und Räume\n";
 $sources = json_encode([['CategoryID' => 300], ['CategoryID' => 110]]);
-$m->SortSuggest(0, $sources);
+$m->SortSuggest(0, true, $sources);
 $list = $byName($field($m, 'SortList'));
 check('gewählte Ordner werden mit geprüft', isset($list['Pumpe'], $list['Fühler']) && str_contains($list['Fühler']['Hinweis'], 'Raum'));
-$m->SortSimulate(0, $sources, $tick(['Fühler', 'Pumpe']));
-$m->SortExecute(0, $sources, $tick(['Fühler', 'Pumpe']));
+$m->SortSimulate(0, true, $sources, $tick(['Fühler', 'Pumpe']));
+$m->SortExecute(0, true, $sources, $tick(['Fühler', 'Pumpe']));
 $links = array_values(array_filter(IPS_GetChildrenIDs(110), fn($c) => IPS_GetObject($c)['ObjectType'] === OBJECTTYPE_LINK));
 check('im Raum bleibt eine Verknüpfung, sonst nicht', count($links) === 1 && IPS_GetLink($links[0])['TargetID'] === 512 && IPS_GetName($links[0]) === 'Fühler' && IPS_GetChildrenIDs(300) === []);
 check('der Raum kennt das Gerät weiter', json_decode($m->GetStructure(), true)['rooms'][0]['deviceInstanceIDs'] === [512]);
@@ -103,15 +103,19 @@ IPS_SetParent(511, 300);
 $msg = $m->SortUndo();
 check('von Hand Verschobenes bleibt, der Rest kommt samt Verknüpfung zurück', IPS_GetParent(511) === 300 && IPS_GetParent(512) === 110 && !IPS_ObjectExists($links[0]), $msg);
 
+$m->SortSuggest(0, false, $sources);
+$list = $byName($field($m, 'SortList'));
+check('ohne oberste Ebene nur die gewählten Ordner', array_keys($list) !== [] && !isset($list['Zeitmaschine'], $list['Stehlampe']) && !array_diff(array_keys($list), ['Pumpe', 'Fühler']), implode(',', array_keys($list)));
+
 echo "Block 6  Selbstständig\n";
 $m = new Raumstruktur(1); $m->Create(); $m->props['RootCategoryID'] = 100;
 check('ab Werk aus', $m->AutoSort() === '' && $m->timers['AutoSort'] === 0);
 $m->props['AutoSort'] = true; $m->ApplyChanges();
 check('eingeschaltet läuft der Zeitgeber, wartet aber auf eine Ausführung', $m->timers['AutoSort'] === 3600000 && str_contains($m->AutoSort(), 'wartet') && IPS_GetParent(501) === 0);
-$m->SortSuggest(0, '[]');
+$m->SortSuggest(0, true, '[]');
 $list = $byName($field($m, 'SortList'));
-$m->SortSimulate(0, '[]', $tick(['Kaffee']));
-$m->SortExecute(0, '[]', $tick(['Kaffee']));
+$m->SortSimulate(0, true, '[]', $tick(['Kaffee']));
+$m->SortExecute(0, true, '[]', $tick(['Kaffee']));
 mkinst(520, 'Neue Lampe', 0, 'Z-Wave Module');
 mkscript(521, 'Neu und gesucht', 0, 0);
 mkscript(522, 'Sucher 2', 0, 0, 'IPS_GetScriptIDByName("Neu und gesucht", 0);');
@@ -123,9 +127,9 @@ check('früher Abgewähltes und Riskantes bleibt liegen', IPS_GetParent(501) ===
 $m->SortUndo();
 $m->AutoSort(); $m->AutoSort();
 check('Zurückgenommenes wird nicht erneut verschoben', IPS_GetParent(520) === 0);
-check('Ordnung innerhalb der Räume wird abgelehnt', str_contains($m->SortSuggest(110, '[]'), '⛔'));
+check('Ordnung innerhalb der Räume wird abgelehnt', str_contains($m->SortSuggest(110, true, '[]'), '⛔'));
 mkscript(530, 'Plan', 0, 1, json_encode(['code' => 'IPS_GetObjectIDByName("Verbrauch", 0);']));
-$m->SortSuggest(0, '[]');
+$m->SortSuggest(0, true, '[]');
 check('Namenssuche auch in Ablaufplänen erkannt', $byName($field($m, 'SortList'))['Verbrauch']['Anwenden'] === false);
 $m->props['SortRootID'] = 300;
 check('andere Einstellungen: wartet wieder', str_contains($m->AutoSort(), 'wartet'));

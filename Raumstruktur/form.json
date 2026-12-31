@@ -623,10 +623,11 @@
           "name": "SortRootID",
           "caption": "Category for the structure (empty = top level)"
         },
+        { "type": "CheckBox", "name": "SortTopLevel", "caption": "Sort the loose objects on the top level" },
         {
           "type": "List",
           "name": "SortSources",
-          "caption": "Also sort these folders (loose objects on the top level are always checked)",
+          "caption": "Also sort these folders",
           "rowCount": 3,
           "add": true,
           "delete": true,
@@ -645,7 +646,7 @@
         {
           "type": "Button",
           "caption": "🔍 Suggest and simulate",
-          "onClick": "echo RAUM_SortSuggest($id, $SortRootID, $SortSources);"
+          "onClick": "echo RAUM_SortSuggest($id, $SortRootID, $SortTopLevel, $SortSources);"
         },
         {
           "type": "List",
@@ -700,7 +701,7 @@
         {
           "type": "Button",
           "caption": "🌳 Simulate my selection",
-          "onClick": "echo RAUM_SortSimulate($id, $SortRootID, $SortSources, $SortList);"
+          "onClick": "echo RAUM_SortSimulate($id, $SortRootID, $SortTopLevel, $SortSources, $SortList);"
         },
         {
           "type": "Tree",
@@ -729,7 +730,7 @@
           "type": "Button",
           "caption": "✅ Execute",
           "confirm": "Move the ticked objects as shown in the simulation? Please create a Symcon backup before the first time.",
-          "onClick": "echo RAUM_SortExecute($id, $SortRootID, $SortSources, $SortList);"
+          "onClick": "echo RAUM_SortExecute($id, $SortRootID, $SortTopLevel, $SortSources, $SortList);"
         },
         {
           "type": "Button",

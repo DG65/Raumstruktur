@@ -224,7 +224,8 @@ Visualization         tiles · IPSView (views, templates) · charts
 3. “✅ Execute” moves exactly the simulated selection. Create a Symcon backup first.
 4. “↩️ Undo last sorting” puts everything from the last run back.
 
-Loose objects on the top level are checked, further folders can be added. Left alone: everything that
+Loose objects on the top level (can be switched off) and the folders you choose are checked. To try it
+out, switch off the top level and choose only a test folder. Left alone: everything that
 belongs to an instance or variable, connections, core and dummy instances, objects with an identifier,
 images, sounds and documents. An object taken from a room leaves a link there.
 

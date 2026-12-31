@@ -19,6 +19,7 @@ trait RAUMOriginale
     private function registerSort(): void
     {
         $this->RegisterPropertyInteger('SortRootID', 0);
+        $this->RegisterPropertyBoolean('SortTopLevel', true); // Loses der obersten Ebene mit einsortieren
         $this->RegisterPropertyString('SortSources', '[]'); // [{CategoryID}]
         $this->RegisterPropertyBoolean('AutoSort', false);
         $this->RegisterAttributeString('SortJournal', '{}');
@@ -36,13 +37,14 @@ trait RAUMOriginale
 
     // ----- Bedienung --------------------------------------------------------
 
-    /** RAUM_SortSuggest($id, $Root, $Sources): Vorschlag samt Simulation, ändert nichts */
-    public function SortSuggest(int $Root, mixed $Sources): string
+    /** RAUM_SortSuggest($id, $Root, $TopLevel, $Sources): Vorschlag samt Simulation, ändert nichts */
+    public function SortSuggest(int $Root, bool $TopLevel, mixed $Sources): string
     {
         if (($error = $this->sortRootError($Root)) !== '') {
             return $error;
         }
-        $plan   = $this->sortPlan($Root, $this->sortSources($Sources));
+        $sources = $this->sortSources($Sources, $TopLevel);
+        $plan    = $this->sortPlan($Root, $sources);
         $ticked = [];
         $rows   = [];
         foreach ($plan['items'] as $id => $item) {
@@ -59,30 +61,30 @@ trait RAUMOriginale
             ];
         }
         $this->UpdateFormField('SortList', 'values', json_encode($rows, JSON_UNESCAPED_UNICODE));
-        $this->showSimulation($plan, $ticked, $Root, $this->sortSources($Sources));
+        $this->showSimulation($plan, $ticked, $Root, $sources);
         return $this->t('%d objects recognized, %d of them ticked. The tree below shows the result. Nothing has been moved yet.', count($rows), count($ticked));
     }
 
-    /** RAUM_SortSimulate($id, $Root, $Sources, $List): Ergebnisbaum für die eigene Auswahl */
-    public function SortSimulate(int $Root, mixed $Sources, mixed $List): string
+    /** RAUM_SortSimulate($id, $Root, $TopLevel, $Sources, $List): Ergebnisbaum für die eigene Auswahl */
+    public function SortSimulate(int $Root, bool $TopLevel, mixed $Sources, mixed $List): string
     {
         if (($error = $this->sortRootError($Root)) !== '') {
             return $error;
         }
-        $sources = $this->sortSources($Sources);
+        $sources = $this->sortSources($Sources, $TopLevel);
         $plan    = $this->sortPlan($Root, $sources);
         $ticked  = array_intersect_key($this->tickedIds($List), $plan['items']);
         $this->showSimulation($plan, $ticked, $Root, $sources);
         return $this->t('The tree shows the result with %d moved object(s). Nothing has been moved yet.', count($ticked));
     }
 
-    /** RAUM_SortExecute($id, $Root, $Sources, $List): verschiebt genau die simulierte Auswahl */
-    public function SortExecute(int $Root, mixed $Sources, mixed $List): string
+    /** RAUM_SortExecute($id, $Root, $TopLevel, $Sources, $List): verschiebt genau die simulierte Auswahl */
+    public function SortExecute(int $Root, bool $TopLevel, mixed $Sources, mixed $List): string
     {
         if (($error = $this->sortRootError($Root)) !== '') {
             return $error;
         }
-        $sources = $this->sortSources($Sources);
+        $sources = $this->sortSources($Sources, $TopLevel);
         $plan    = $this->sortPlan($Root, $sources);
         $listed  = $this->tickedIds($List);
         $ticked  = array_intersect_key($listed, $plan['items']);
@@ -163,7 +165,7 @@ trait RAUMOriginale
         if (($error = $this->sortRootError($root)) !== '') {
             return $error;
         }
-        $sources = $this->sortSources($this->ReadPropertyString('SortSources'));
+        $sources = $this->sortSources($this->ReadPropertyString('SortSources'), $this->ReadPropertyBoolean('SortTopLevel'));
         if ($this->ReadAttributeString('SortApproved') !== $this->sortSettings($root, $sources)) {
             return $this->autoSortState($root, $sources);
         }
@@ -194,10 +196,10 @@ trait RAUMOriginale
         return $rooms > 0 && $this->isWithin($root, $rooms) ? $this->t('⛔ The category for the structure must not lie inside the room structure.') : '';
     }
 
-    /** @return int[] */
-    private function sortSources(mixed $rows): array
+    /** @return int[] zu prüfende Orte; 0 steht für die losen Objekte der obersten Ebene */
+    private function sortSources(mixed $rows, bool $topLevel): array
     {
-        $out = [];
+        $out = $topLevel ? [0 => 0] : [];
         foreach ($this->normalizeFormList($rows) as $row) {
             $id = (int) ($row['CategoryID'] ?? 0);
             if ($id > 0 && $this->isCategory($id)) {
@@ -266,7 +268,7 @@ trait RAUMOriginale
     }
 
     /**
-     * Lose Objekte der obersten Ebene, dazu alles in den gewählten Ordnern (nicht unterhalb von
+     * Lose Objekte der obersten Ebene (abschaltbar) und alles in den gewählten Ordnern (nicht unterhalb von
      * Instanzen und Variablen, nicht in den Zielordnern).
      *
      * @return int[]
@@ -286,9 +288,10 @@ trait RAUMOriginale
                 }
             }
         };
-        $walk(0, false);
         foreach ($sources as $source) {
-            if (!isset($targets[$source])) {
+            if ($source === 0) {
+                $walk(0, false); // nur das Lose, ohne in Kategorien zu gehen
+            } elseif (!isset($targets[$source])) {
                 $walk($source, true);
             }
         }
@@ -562,7 +565,7 @@ trait RAUMOriginale
     {
         $label = &$this->findFormElementByName($form['elements'], 'AutoSortState');
         if ($label !== null) {
-            $label['caption'] = $this->autoSortState($this->ReadPropertyInteger('SortRootID'), $this->sortSources($this->ReadPropertyString('SortSources')));
+            $label['caption'] = $this->autoSortState($this->ReadPropertyInteger('SortRootID'), $this->sortSources($this->ReadPropertyString('SortSources'), $this->ReadPropertyBoolean('SortTopLevel')));
         }
     }
 }
