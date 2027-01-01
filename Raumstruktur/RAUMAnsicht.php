@@ -162,9 +162,15 @@ trait RAUMAnsicht
                 $present[$d['room']] ??= array_flip($this->presentWithoutViews($d['room'], $journal['links'], $ownGroups));
             }
             if ($trades && $d['trade'] !== '') {
-                $label = $tradeNames[$d['trade']];
-                $path  = [['key' => 'T|' . $d['trade'], 'name' => $label, 'pos' => (int) array_search($d['trade'], array_keys($tradeNames), true)]];
-                $place = $label;
+                [$main, $second] = RAUMInventur::teile($d['trade']);
+                $path  = [['key' => 'T|' . $main, 'name' => $tradeNames[$main], 'pos' => (int) array_search($main, array_keys($tradeNames), true)]];
+                $place = $tradeNames[$main];
+                if ($second !== '') {
+                    // Untergewerke stehen im Ordner des Gewerks vor den Räumen
+                    $name   = $this->t(RAUMInventur::UNTERGEWERKE[$main][$second]);
+                    $path[] = ['key' => 'T|' . $d['trade'], 'name' => $name, 'pos' => -10 + (int) array_search($second, array_keys(RAUMInventur::UNTERGEWERKE[$main]), true)];
+                    $place .= ' › ' . $name;
+                }
                 if ($d['room'] > 0) {
                     $path[] = ['key' => 'T|' . $d['trade'] . '|' . $d['room'], 'name' => $title($d['room']), 'pos' => isset($floors[$d['room']]) ? -1 : (int) array_search($d['room'], array_keys($roomInfo), true)];
                     $place .= ' › ' . $title($d['room']);

@@ -33,6 +33,54 @@ class RAUMInventur
     ];
     public const KEIN_GEWERK = 'none';
 
+    // Zweite Ebene nur dort, wo sie etwas ordnet; ein Gerät darf auch direkt im Gewerk bleiben.
+    // Gespeichert wird „Gewerk.Untergewerk“, der Vertrag trennt beides.
+    public const UNTERGEWERKE = [
+        'heating'  => ['source' => 'Heat generator', 'room' => 'Room control'],
+        'energy'   => ['grid' => 'Grid and tariff', 'generation' => 'Generation', 'storage' => 'Storage', 'metering' => 'Meters and measurement'],
+        'security' => ['alarm' => 'Alarm and smoke detectors', 'cameras' => 'Cameras', 'access' => 'Access'],
+    ];
+
+    // Gewerk => Untergewerk => [Muster auf den Gerätenamen (normalisiert), Muster auf den Modulnamen]
+    private const UNTER_REGELN = [
+        'heating'  => [
+            'room'   => ['/thermostat|heizkoerper|radiator|stellantrieb|raumregler/', '/thermostat|cometwifi|heating control/'],
+            'source' => ['/waermepumpe|heat pump|kessel|therme|brenner|boiler|brauchwasser|warmwasser/', '/heishamon|wphub|wpbsb|wpmodbus|arbeitszahl|brauchwasser/'],
+        ],
+        'energy'   => [
+            'storage'    => ['/batterie|\bakku\b|speicher|battery/', '/batter/'],
+            'grid'       => ['/\bnetz(bezug|einspeisung|zaehler|anschluss)?\b|hausanschluss|\bgrid\b|tarif|strompreis/', '/tibber|powerprice|awattar|boersenpreis|stromgedacht|steuerbox/'],
+            'generation' => ['/\bpv\b|photovoltaik|solar|wechselrichter|\binverter\b/', '/inverter|goodwe|pvprognose/'],
+            'metering'   => ['/zaehler|\bmeter\b|verbrauch|messung/', '/meterhub|discovergy/'],
+        ],
+        'security' => [
+            'alarm'   => ['/rauch|smoke|alarm|sirene|wassermelder|leckage|\bleak/', '/homealarm/'],
+            'cameras' => ['/kamera|camera|\bcam\b/', '/onvif|frigate/'],
+            'access'  => ['/schloss|haustuer|klingel|doorbell|\block\b|garagentor|zutritt/', ''],
+        ],
+    ];
+
+    /** @return array{0: string, 1: string} Gewerk und Untergewerk ('' = keines) eines Schlüssels */
+    public static function teile(string $key): array
+    {
+        $teile = explode('.', $key, 2);
+        return [$teile[0], $teile[1] ?? ''];
+    }
+
+    /** Vorschlag für die zweite Ebene: der Gerätename zählt mehr als der Gerätetyp, '' = keiner */
+    public static function untergewerk(string $gewerk, string $modul, string $name): string
+    {
+        $regeln = self::UNTER_REGELN[$gewerk] ?? [];
+        foreach ([self::normal($name), mb_strtolower($modul)] as $i => $text) {
+            foreach ($regeln as $unter => $muster) {
+                if ($muster[$i] !== '' && preg_match($muster[$i], $text)) {
+                    return $unter;
+                }
+            }
+        }
+        return '';
+    }
+
     // Modulname => Gewerk; erste passende Regel gewinnt
     private const MODUL_REGELN = [
         '/airplayklima/'                                                                   => 'climate',
@@ -73,6 +121,7 @@ class RAUMInventur
         '/jalousie|rollo|rolllad|markise|\bblinds?\b|awning/'                    => 'shading',
         '/rauch|leckage|wassermelder|fenster|tuer|kontakt|bewegung|anwesenheit|alarm|kamera|\bcam\b|smoke|\bleak|window|\bdoor|motion|camera/' => 'security',
         '/licht|lampe|leuchte|\bspots?\b|\blights?\b|\blamp\b/'                  => 'light',
+        '/batteriespeicher|stromspeicher|hausspeicher|hausbatterie|photovoltaik|solaranlage|wechselrichter|\binverter\b|stromzaehler|netzzaehler/' => 'energy',
         '/luefter|lueftung|klimaanlage|ventilator|\bfan\b|air condition/'        => 'ventilation',
         '/bewaesserung|beregnung|gartenschlauch|rasen|wasserpumpe|brunnen|irrigation|sprinkler/' => 'water',
         '/fernseher|\btv\b|lautsprecher|stereo|receiver|speaker|television/'     => 'media',

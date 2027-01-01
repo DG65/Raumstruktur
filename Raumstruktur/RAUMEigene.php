@@ -26,8 +26,25 @@ trait RAUMEigene
         return $labels + $this->customTrades();
     }
 
+    /** @return array<string, string> wie tradeLabels(), dazu „Gewerk.Untergewerk“ => „Gewerk › Untergewerk“ */
+    private function allTradeLabels(): array
+    {
+        $labels = [];
+        foreach ($this->tradeLabels() as $key => $label) {
+            $labels[$key] = $label;
+            foreach (RAUMInventur::UNTERGEWERKE[$key] ?? [] as $sub => $name) {
+                $labels[$key . '.' . $sub] = $label . ' › ' . $this->t($name);
+            }
+        }
+        return $labels;
+    }
+
     private function isTrade(string $key): bool
     {
+        [$trade, $sub] = RAUMInventur::teile($key);
+        if ($sub !== '') {
+            return isset(RAUMInventur::UNTERGEWERKE[$trade][$sub]);
+        }
         return isset(RAUMInventur::GEWERKE[$key]) || isset($this->customTrades()[$key]);
     }
 

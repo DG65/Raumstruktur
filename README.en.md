@@ -93,6 +93,17 @@ are not listed. Demo and test objects get no suggestion.
 maintenance or installation documentation. They are listed even without variables and are suggested
 without a room.
 
+**Sub-trades** (since 0.18.0) exist where they bring order:
+
+| Trade | Sub-trades |
+|---|---|
+| Heating | heat generator, room control |
+| Energy | grid and tariff, generation, storage, meters and measurement |
+| Security | alarm and smoke detectors, cameras, access |
+
+They are optional: a device may stay directly in its trade (the field “general” in the tile). The trade view
+then reads trade › sub-trade › room. A device with two jobs, such as a hybrid inverter, gets one of them.
+
 Other modules get a device only once it has a **trade and a room** – for devices that belong to the
 whole house that is “no room (central or whole building)”; “do not show” needs no room. That is why
 A device that belongs to a whole floor (central switch, heating manifold) is assigned to the **floor**
@@ -139,7 +150,7 @@ The return value is a **JSON STRING** (not a PHP array) — the caller uses
 
 ```json
 {
-  "contractVersion": "1.8",
+  "contractVersion": "1.9",
   "instanceID": 12345,
   "structureChangedAt": 1787900000,
   "levels": [ { "key": "eg", "label": "Erdgeschoss", "categoryID": 23050, "order": 0, "number": null,
@@ -210,6 +221,10 @@ labels (`label`) are the names you gave the categories.
   whole floor. They are neither listed with rooms nor in `centralDevices`.
 - Since `contractVersion` 1.8 there is the built-in trade `system` (system and administration).
   Consumers that operate or switch devices by trade should be able to skip it.
+- Since `contractVersion` 1.9 **sub-trades**: every trade in `trades` has `subTrades` (`{key, label}`,
+  mostly empty; `heating`: `source`, `room`; `energy`: `grid`, `generation`, `storage`, `metering`;
+  `security`: `alarm`, `cameras`, `access`), and every entry in `tradeDevices` and `centralDevices` has
+  `subTrade` (empty = directly in the trade). `trade` stays the main trade.
 - `structureChangedAt` changes **only** if `levels`/`rooms`/`trades`/`centralDevices` have actually changed in content since the last call
   (internal hash comparison) — consumers can poll/compare this single value instead of diffing the whole JSON.
   There is **no** push mechanism (no event/message on change).

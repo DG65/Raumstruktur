@@ -156,5 +156,13 @@ $m->props['Logo'] = base64_encode('<svg></svg>'); $m->props['LogoPlate'] = false
 $m->ApplyChanges();
 check('Übernehmen schickt das Logo an offene Kacheln', payload($m) === ['logo' => 'data:image/svg+xml;base64,' . base64_encode('<svg></svg>'), 'logoPlate' => false]);
 
+echo "Block Untergewerke\n";
+$p = send($m, ['a' => 'refresh']);
+$energy = array_values(array_filter($p['trades'], fn($t) => $t['key'] === 'energy'))[0];
+check('Kachel kennt die Untergewerke', array_column($energy['subs'], 'key') === ['energy.grid', 'energy.generation', 'energy.storage', 'energy.metering'] && !isset($p['trades'][0]['subs']));
+$p = send($m, ['a' => 'trade', 'ids' => [501], 'v' => 'energy.storage']);
+$unknown = send($m, ['a' => 'trade', 'ids' => [501], 'v' => 'light.storage']);
+check('Ziehen auf ein Untergewerk speichert beides, Unbekanntes nicht', device($p, 501)['t'] === 'energy.storage' && device($unknown, 501)['t'] === 'energy.storage', device($p, 501)['t'] . ' / ' . device($unknown, 501)['t']);
+
 echo "\n" . ($FAIL === 0 ? "ALLES BESTANDEN ($PASS Prüfungen)" : "$FAIL FEHLGESCHLAGEN, $PASS bestanden") . "\n";
 exit($FAIL === 0 ? 0 : 1);

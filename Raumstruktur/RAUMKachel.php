@@ -257,7 +257,11 @@ trait RAUMKachel
         $trades = [];
         $own    = $this->customTrades();
         foreach ($this->tradeLabels() as $key => $label) {
-            $trades[] = ['key' => $key, 'label' => $label] + (isset($own[$key]) ? ['own' => true] : []);
+            $trade = ['key' => $key, 'label' => $label] + (isset($own[$key]) ? ['own' => true] : []);
+            foreach (RAUMInventur::UNTERGEWERKE[$key] ?? [] as $second => $name) {
+                $trade['subs'][] = ['key' => $key . '.' . $second, 'label' => $this->t($name)];
+            }
+            $trades[] = $trade;
         }
         $levels = [];
         foreach ($this->buildStructure()['levels'] as $level) {
@@ -301,6 +305,7 @@ trait RAUMKachel
                 'tradeName' => $this->t('Name of the new trade'),
                 'noLevel'   => $this->t('without floor'),
                 'wholeFloor' => $this->t('whole floor'),
+                'general'   => $this->t('general'),
                 'create'    => $this->t('Add'),
                 'remove'    => $this->t('Remove trade'),
                 'really'    => $this->t('Remove?'),

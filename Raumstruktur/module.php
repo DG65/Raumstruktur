@@ -34,7 +34,7 @@ class Raumstruktur extends IPSModule
     use RAUMAssistent;
     use RAUMOriginale;
 
-    private const CONTRACT_VERSION = '1.8';
+    private const CONTRACT_VERSION = '1.9';
 
     // Art eines Eintrags in der Liste „Gefundene Thermostate und weitere Fühler“
     private const KIND_TEMPERATURE = 1;
@@ -161,7 +161,7 @@ class Raumstruktur extends IPSModule
      * aufrufen, niemals is_array() direkt auf das Ergebnis prüfen.
      *
      * {
-     *   "contractVersion": "1.8",
+     *   "contractVersion": "1.9",
      *   "instanceID": 12345,
      *   "structureChangedAt": 1787900000,
      *   "levels": [ {"key":"eg","label":"Erdgeschoss","categoryID":23050,"order":0,"number":null}, ... ],
@@ -265,6 +265,12 @@ class Raumstruktur extends IPSModule
      *   "trade"}] - Geräte, die zum ganzen Geschoss gehören (z. B. ein
      *   Zentraltaster). Sie stehen weder in "rooms[]" noch in
      *   "centralDevices"; ein Geschoss ist kein Raum.
+     * - Seit contractVersion 1.9 Untergewerke: jedes Gewerk in "trades" hat
+     *   "subTrades": [{"key","label"}] (meist leer; heating: source, room;
+     *   energy: grid, generation, storage, metering; security: alarm,
+     *   cameras, access), und jeder Eintrag in "tradeDevices" und
+     *   "centralDevices" hat "subTrade" ('' = direkt im Gewerk). "trade" bleibt
+     *   das Hauptgewerk - wer Untergewerke nicht kennt, sieht dasselbe wie bisher.
      * - "structureChangedAt" (Unix-Zeitstempel) ändert sich NUR, wenn sich
      *   levels/rooms/trades/centralDevices inhaltlich seit dem letzten Aufruf tatsächlich geändert
      *   haben (Hash-Vergleich intern) — Konsumenten können das als billigen
@@ -1166,14 +1172,18 @@ class Raumstruktur extends IPSModule
         ];
     }
 
-    /** @return array<int, array{key: string, label: string, own: bool}> */
+    /** @return array<int, array{key: string, label: string, own: bool, subTrades: array}> */
     private function tradeList(): array
     {
         $own  = $this->customTrades();
         $list = [];
         // ohne tradeLabels(): der Vertrag übersetzt nichts
         foreach (RAUMInventur::GEWERKE + $own as $key => $label) {
-            $list[] = ['key' => $key, 'label' => $label, 'own' => isset($own[$key])];
+            $subs = [];
+            foreach (RAUMInventur::UNTERGEWERKE[$key] ?? [] as $sub => $name) {
+                $subs[] = ['key' => $sub, 'label' => $name];
+            }
+            $list[] = ['key' => $key, 'label' => $label, 'own' => isset($own[$key]), 'subTrades' => $subs];
         }
         return $list;
     }
@@ -1182,7 +1192,7 @@ class Raumstruktur extends IPSModule
      * Bestätigte Zuordnungen mit Gewerk, nach Raum oder Etage (-1 = ohne Raum, zentral). Nur eigene Attribute
      * und das Vorhandensein der Instanz: Konsumenten dürfen den Vertrag jederzeit abfragen.
      *
-     * @return array<int, array<int, array{instanceID: int, trade: string}>>
+     * @return array<int, array<int, array{instanceID: int, trade: string, subTrade: string}>>
      */
     private function tradeDevices(): array
     {
@@ -1194,7 +1204,8 @@ class Raumstruktur extends IPSModule
             if (!$this->isTrade($trade) || !IPS_InstanceExists((int) $id)) {
                 continue;
             }
-            $out[(int) ($entry['room'] ?? 0)][] = ['instanceID' => (int) $id, 'trade' => $trade];
+            [$main, $sub] = RAUMInventur::teile($trade);
+            $out[(int) ($entry['room'] ?? 0)][] = ['instanceID' => (int) $id, 'trade' => $main, 'subTrade' => $sub];
         }
         return $out;
     }
@@ -1975,6 +1986,10 @@ class Raumstruktur extends IPSModule
             }
         }
         $device['trade'] = $this->customTradeOf($name, $parents) ?: RAUMInventur::gewerk($module, $name, $parents);
+        $second = RAUMInventur::untergewerk($device['trade'], $module, $name);
+        if ($second !== '') {
+            $device['trade'] .= '.' . $second;
+        }
         // ein Verwaltungswerkzeug gehört zu keinem Raum, solange nichts anderes darauf hinweist
         if ($device['trade'] === 'system' && $device['room'] === 0 && $device['reason'] === '') {
             $device['room']   = -1;
@@ -2049,6 +2064,10 @@ class Raumstruktur extends IPSModule
         $tradeOptions = [['caption' => '– open –', 'value' => ''], ['caption' => 'do not show', 'value' => RAUMInventur::KEIN_GEWERK]];
         foreach (RAUMInventur::GEWERKE as $key => $label) {
             $tradeOptions[] = ['caption' => $label, 'value' => $key];
+            foreach (RAUMInventur::UNTERGEWERKE[$key] ?? [] as $second => $name) {
+                // zusammengesetzt, darum hier selbst übersetzt
+                $tradeOptions[] = ['caption' => $this->t($label) . ' › ' . $this->t($name), 'value' => $key . '.' . $second];
+            }
         }
         foreach ($this->customTrades() as $key => $label) {
             $tradeOptions[] = ['caption' => $label, 'value' => $key];

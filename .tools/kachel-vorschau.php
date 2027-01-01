@@ -17,7 +17,7 @@ foreach ([111 => 'Wohnen', 112 => 'Küche', 113 => 'Flur', 114 => 'HWR'] as $id 
 foreach ([121 => 'Schlafen', 122 => 'Bad', 123 => 'Büro', 124 => 'Kind'] as $id => $name) { mkcat($id, $name, 120); }
 mkcat(200, 'Geräte');
 $i = 500;
-foreach (['Stehlampe', 'Stehlampe Büro', 'Deckenlicht Küche', 'Waschmaschine', 'Geschirrspüler', 'Geschirrspüler', 'Fernseher', 'Thermostat Bad', 'Thermostat Wohnen', 'Rollladen Schlafen', 'Fensterkontakt Kind', 'Toaster Küche', 'Kasten A', 'Kasten B', 'Sensor Flur', 'Drucker Büro'] as $name) {
+foreach (['Stehlampe', 'Stehlampe Büro', 'Deckenlicht Küche', 'Waschmaschine', 'Geschirrspüler', 'Geschirrspüler', 'Fernseher', 'Thermostat Bad', 'Thermostat Wohnen', 'Rollladen Schlafen', 'Fensterkontakt Kind', 'Toaster Küche', 'Kasten A', 'Kasten B', 'Sensor Flur', 'Drucker Büro', 'Batteriespeicher', 'Kamera Hof'] as $name) {
     $module = $name === 'Geschirrspüler' ? ($i % 2 ? 'Zigbee2MQTT Device' : 'MieleAtHomeDevice') : 'Z-Wave Module';
     mkinst(++$i, $name, 200, $module); mkvar($i + 100, 'Status', $i, 0);
 }

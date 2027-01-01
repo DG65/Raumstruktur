@@ -3,10 +3,14 @@
     {
       "type": "ExpansionPanel",
       "name": "NewsPanel",
-      "caption": "🆕 New in version 0.17.0",
+      "caption": "🆕 New in version 0.18.0",
       "expanded": true,
       "visible": true,
       "items": [
+        {
+          "type": "Label",
+          "caption": "🗃️ New: a second level for heating, energy and security, for example storage or cameras. It is optional: a device may stay directly in its trade."
+        },
         {
           "type": "Label",
           "caption": "🧰 New: trade “System and administration” for tools such as this module. They are suggested for it, without a room, and now have a place in the views."

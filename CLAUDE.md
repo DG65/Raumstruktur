@@ -149,6 +149,8 @@ nur aus dem Attribut `Assignments` (Bestätigtes); beim Abfragen keine anderen I
 Seit 0.17.0 (Vertrag 1.8) mitgeliefertes Gewerk `system` für Verwaltungswerkzeuge, dieses Modul
 eingeschlossen (Dietmar 01.01.2027: es soll sich selbst einsortieren): ohne Variablen gelistet, Raum
 -1 vorgeschlagen.
+Untergewerke (seit 0.18.0, Vertrag 1.9, `RAUMInventur::UNTERGEWERKE`): gespeichert als
+„Gewerk.Untergewerk“ im selben Feld, der Vertrag trennt in `trade` und `subTrade`. Nur zwei Ebenen.
 
 Ganzes Geschoss (seit 0.16.0, Vertrag 1.7, `levels[].tradeDevices`): Im Attribut `Assignments` steht
 dann die Kategorie-ID der Etage unter `room`; gültige Ziele sind `inventoryPlaces()` (Räume + Etagen),

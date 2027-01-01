@@ -97,6 +97,18 @@ Instanzen ohne Variablen. Demo- und Testobjekte bekommen keinen Vorschlag.
 Archivpflege oder eine Anlagendokumentation. Sie stehen auch ohne Variablen in der Liste und werden
 ohne Raum vorgeschlagen.
 
+**Untergewerke** (seit 0.18.0) gibt es dort, wo sie etwas ordnen:
+
+| Gewerk | Untergewerke |
+|---|---|
+| Heizung | Wärmeerzeuger, Raumregelung |
+| Energie | Netz und Tarif, Erzeugung, Speicher, Zähler und Messung |
+| Sicherheit | Alarm und Rauchmelder, Kameras, Zutritt |
+
+Sie sind freiwillig: Ein Gerät darf direkt im Gewerk bleiben (in der Kachel das Feld „allgemein“). In der
+Gewerkeansicht wird daraus Gewerk › Untergewerk › Raum. Ein Gerät, das zwei Aufgaben hat, etwa ein
+Hybridwechselrichter, bekommt eine davon.
+
 Andere Module bekommen ein Gerät erst, wenn es **Gewerk und Raum** hat – für Geräte des ganzen
 Hauses ist das „kein Raum (zentral oder ganzes Gebäude)“; „nicht anzeigen“ braucht keinen Raum.
 Deshalb übernehmen „Alle Vorschläge bestätigen“ und das „✓“ in der Kachel nur vollständige
@@ -177,7 +189,7 @@ Rückgabe ist ein **JSON-STRING** (kein PHP-Array) — beim Aufrufer
 
 ```json
 {
-  "contractVersion": "1.8",
+  "contractVersion": "1.9",
   "instanceID": 12345,
   "structureChangedAt": 1787900000,
   "levels": [ { "key": "eg", "label": "Erdgeschoss", "categoryID": 23050, "order": 0, "number": null,
@@ -260,6 +272,10 @@ Rückgabe ist ein **JSON-STRING** (kein PHP-Array) — beim Aufrufer
   ganzen Geschoss gehören. Sie stehen weder bei Räumen noch in `centralDevices`.
 - Seit `contractVersion` 1.8 gibt es das mitgelieferte Gewerk `system` (System und Verwaltung). Wer
   Geräte nach Gewerk bedient oder schaltet, sollte es wie `none` übergehen können.
+- Seit `contractVersion` 1.9 **Untergewerke**: Jedes Gewerk in `trades` hat `subTrades` (`{key, label}`,
+  meist leer; `heating`: `source`, `room`; `energy`: `grid`, `generation`, `storage`, `metering`;
+  `security`: `alarm`, `cameras`, `access`), und jeder Eintrag in `tradeDevices` und `centralDevices` hat
+  `subTrade` (leer = direkt im Gewerk). `trade` bleibt das Hauptgewerk.
 - `structureChangedAt` ändert sich **nur**, wenn sich `levels`/`rooms`/`trades`/`centralDevices`
   inhaltlich seit dem
   letzten Aufruf tatsächlich geändert haben (interner Hash-Vergleich) — Konsumenten können

@@ -120,5 +120,20 @@ check('dadurch entsteht kein neuer Raum', array_column(json_decode($m->GetStruct
 $light = childByName(childByName(0, $m->Translate('Trades')), $m->Translate('Lighting'));
 check('Gewerkeansicht: Gewerk › Erdgeschoss', $light > 0 && childByName($light, 'Erdgeschoss') > 0, implode(',', childNames($light)));
 
+echo "Block 10  Untergewerke\n";
+$m->RemoveViews();
+$m->ResetInventoryAssignments();
+$m->SetInventoryAssignment(590, 111, 'energy.storage');
+$m->SetInventoryAssignment(591, 111, 'energy');
+$m->PreviewViews(false, true, 0);
+$m->BuildViews(false, true, 0);
+$energy = childByName(childByName(0, $m->Translate('Trades')), $m->Translate('Energy'));
+$storage = childByName($energy, $m->Translate('Storage'));
+check('Gewerk › Untergewerk › Raum, ohne Untergewerk direkt Gewerk › Raum', $storage > 0 && count(IPS_GetChildrenIDs(childByName($storage, 'Wohnen'))) === 1 && count(IPS_GetChildrenIDs(childByName($energy, 'Wohnen'))) === 1, implode(',', childNames($energy)) . ' / ' . implode(',', childNames($storage)));
+$m->SetInventoryAssignment(590, 111, 'energy');
+$m->PreviewViews(false, true, 0);
+$m->BuildViews(false, true, 0);
+check('zurück ins Gewerk: der leere Unterordner verschwindet', childByName($energy, $m->Translate('Storage')) === 0);
+
 echo "\n" . ($FAIL === 0 ? "ALLES BESTANDEN ($PASS Prüfungen)" : "$FAIL FEHLGESCHLAGEN, $PASS bestanden") . "\n";
 exit($FAIL === 0 ? 0 : 1);

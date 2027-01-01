@@ -64,7 +64,8 @@ $formTextsList = []; formTexts($form, $formTextsList);
 // Beschriftungen, die das Modul selbst als englischen Quelltext in Formularteile schreibt (ohne t())
 preg_match_all("/'caption'\\s*=>\\s*'((?:[^'\\\\]|\\\\.)*)'/u", $src, $capMatches);
 foreach ($capMatches[1] as $c) { $formTextsList[] = str_replace(["\\'", '\\\\'], ["'", '\\'], $c); }
-foreach (RAUMInventur::GEWERKE as $gewerk) { $formTextsList[] = $gewerk; }   // Auswahl „Trade“, wird ins Formular eingesetzt
+foreach (RAUMInventur::GEWERKE as $gewerk) { $formTextsList[] = $gewerk; }
+foreach (RAUMInventur::UNTERGEWERKE as $teile) { foreach ($teile as $name) { $formTextsList[] = $name; } }   // Auswahl „Trade“, wird ins Formular eingesetzt
 foreach (RAUMOrdnung::ORDNER as [$ordner]) { $formTextsList[] = $ordner; }   // Ordnernamen, übersetzt beim Anlegen
 $IDENTICAL = ['Status', 'Position', 'Thermostat', 'Multimedia', '✅ %s: %s.'];   // in beiden Sprachen gleich, brauchen keinen Eintrag
 $allSources = array_values(array_unique(array_merge($codeTexts, $formTextsList)));

@@ -237,7 +237,10 @@
         Z.rooms.forEach(function (r) { roomName[r.id] = r.label; });
         roomName[-1] = zT('central');
         Z.levels.forEach(function (l) { roomName[l.id] = l.title; });
-        Z.trades.forEach(function (t) { tradeName[t.key] = t.label; });
+        Z.trades.forEach(function (t) {
+            tradeName[t.key] = t.label;
+            (t.subs || []).forEach(function (s) { tradeName[s.key] = t.label + ' › ' + s.label; });
+        });
         var subOf = zView === 'room'
             ? function (d) { return tradeName[d.t] || zT('noTrade'); }
             : function (d) { return roomName[d.r] || zT('noRoom'); };
@@ -270,8 +273,16 @@
             grid.appendChild(zEl('div', 'z-level', ''));
             grid.appendChild(zBox(zT('central'), -1, group[-1] || [], subOf));
         } else {
-            Z.trades.forEach(function (t) { grid.appendChild(zBox(t.label, t.key, group[t.key] || [], subOf)); });
+            var addTrade = function (t, title) { grid.appendChild(zBox(title || t.label, t.key, group[t.key] || [], subOf)); };
+            // Trades without a second level first, then each of the others like a floor: heading, general, parts
+            Z.trades.forEach(function (t) { if (!t.subs) { addTrade(t); } });
             grid.appendChild(zBox(zT('hidden'), 'none', group.none || [], subOf));
+            Z.trades.forEach(function (t) {
+                if (!t.subs) { return; }
+                grid.appendChild(zEl('div', 'z-level', t.label));
+                addTrade(t, zT('general'));
+                t.subs.forEach(function (s) { addTrade(s); });
+            });
         }
         main.appendChild(grid);
         root.appendChild(main);

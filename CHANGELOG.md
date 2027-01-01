@@ -3,6 +3,17 @@
 Alle nennenswerten Änderungen an diesem Modul werden hier dokumentiert.
 Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.0.0/).
 
+## [0.18.0] - 2027-01-01
+
+### Added
+- **Untergewerke** für Heizung (Wärmeerzeuger, Raumregelung), Energie (Netz und Tarif, Erzeugung,
+  Speicher, Zähler und Messung) und Sicherheit (Alarm und Rauchmelder, Kameras, Zutritt), freiwillig,
+  mit Vorschlag aus Gerätename und -typ. Batteriespeicher, Wechselrichter und Stromzähler werden auch am
+  Gerätenamen als Energie erkannt. Kachel: Überschrift je Gewerk mit den Feldern „allgemein“ und den
+  Untergewerken. Gewerkeansicht: Gewerk › Untergewerk › Raum. Bereits Bestätigtes bleibt.
+- **Vertrag 1.9:** `trades[].subTrades` und `subTrade` in `tradeDevices`/`centralDevices`; `trade` bleibt
+  das Hauptgewerk.
+
 ## [0.17.0] - 2027-01-01
 
 ### Added

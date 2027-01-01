@@ -74,7 +74,7 @@ $mod = function (array $data = [], array $levels = [101]) {
 $room = function (Raumstruktur $m, int $cid): array { foreach (json_decode($m->GetStructure(), true)['rooms'] as $r) { if ($r['categoryID'] === $cid) { return $r; } } return []; };
 $tree();
 $s = json_decode($mod()->GetStructure(), true);
-check('contractVersion 1.8', $s['contractVersion'] === '1.8');
+check('contractVersion 1.9', $s['contractVersion'] === '1.9');
 check('ohne Angaben: 0, 0, [], null, null, null – nie ein Vorschlag im Vertrag', (function () use ($room, $mod) { $r = $room($mod(), 110); return $r['temperatureID'] === 0 && $r['humidityID'] === 0 && $r['orientationDeg'] === [] && $r['areaM2'] === null && $r['heightM'] === null && $r['heated'] === null && $r['heatingSurface'] === '' && $r['outdoor'] === null && $r['outdoorTemperatureID'] === 0 && $r['outdoorHumidityID'] === 0 && array_key_exists('areaM2', $r); })());
 check('bisherige Felder bleiben', !array_diff(['key', 'label', 'level', 'categoryID', 'order', 'roomType', 'number', 'deviceInstanceIDs'], array_keys($room($mod(), 110))));
 $saved = [['CategoryID' => 110, 'TemperatureID' => 211, 'HumidityID' => 212, 'Orientation' => 'S, W', 'Area' => 14.5, 'Height' => 2.5, 'HeatingSurface' => 1],
