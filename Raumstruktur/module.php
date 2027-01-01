@@ -34,7 +34,7 @@ class Raumstruktur extends IPSModule
     use RAUMAssistent;
     use RAUMOriginale;
 
-    private const CONTRACT_VERSION = '1.7';
+    private const CONTRACT_VERSION = '1.8';
 
     // Art eines Eintrags in der Liste „Gefundene Thermostate und weitere Fühler“
     private const KIND_TEMPERATURE = 1;
@@ -161,7 +161,7 @@ class Raumstruktur extends IPSModule
      * aufrufen, niemals is_array() direkt auf das Ergebnis prüfen.
      *
      * {
-     *   "contractVersion": "1.7",
+     *   "contractVersion": "1.8",
      *   "instanceID": 12345,
      *   "structureChangedAt": 1787900000,
      *   "levels": [ {"key":"eg","label":"Erdgeschoss","categoryID":23050,"order":0,"number":null}, ... ],
@@ -252,8 +252,8 @@ class Raumstruktur extends IPSModule
      *   Zuordnungen (nie Vorschläge):
      *     "trades": alle Gewerke der Instanz. "key" ist stabil (mitgelieferte:
      *       light, heating, shading, sockets, energy, security, climate,
-     *       ventilation, water, appliance, media, vehicle; eigene: own<n>,
-     *       nie wiederverwendet). "label" ist bei mitgelieferten der englische
+     *       ventilation, water, appliance, media, vehicle, seit 1.8 system
+     *       = Verwaltungswerkzeuge; eigene: own<n>, nie wiederverwendet). "label" ist bei mitgelieferten der englische
      *       Name (der Vertrag übersetzt nichts), bei eigenen der eingegebene -
      *       Konsumenten benennen nach "key" und hängen keine Logik an "label".
      *     je Raum "tradeDevices": [{"instanceID","trade"}]. Kann Instanzen
@@ -1851,7 +1851,8 @@ class Raumstruktur extends IPSModule
                 $skipped[$kind]++;
                 continue;
             }
-            if (!$isKnown && !$this->hasVariables($iid)) {
+            // Verwaltungswerkzeuge zeigen auch ohne Variablen etwas (ihr Formular), dieses Modul eingeschlossen
+            if (!$isKnown && !$this->hasVariables($iid) && RAUMInventur::gewerk($module, '', []) !== 'system') {
                 $skipped['empty']++;
                 continue;
             }
@@ -1974,7 +1975,12 @@ class Raumstruktur extends IPSModule
             }
         }
         $device['trade'] = $this->customTradeOf($name, $parents) ?: RAUMInventur::gewerk($module, $name, $parents);
-        if ($device['room'] > 0 || $device['trade'] !== '') {
+        // ein Verwaltungswerkzeug gehört zu keinem Raum, solange nichts anderes darauf hinweist
+        if ($device['trade'] === 'system' && $device['room'] === 0 && $device['reason'] === '') {
+            $device['room']   = -1;
+            $device['reason'] = $this->t('administration tool: belongs to no room');
+        }
+        if ($device['room'] !== 0 || $device['trade'] !== '') {
             $device['state']   = 'suggestion';
             $device['missing'] = $this->missingPart($device['room'], $device['trade'], $rooms + $floors);
         }

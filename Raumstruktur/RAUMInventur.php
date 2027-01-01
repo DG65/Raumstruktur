@@ -29,13 +29,16 @@ class RAUMInventur
         'appliance'   => 'Household appliances',
         'media'       => 'Multimedia',
         'vehicle'     => 'Vehicles and charging',
+        'system'      => 'System and administration',
     ];
     public const KEIN_GEWERK = 'none';
 
     // Modulname => Gewerk; erste passende Regel gewinnt
     private const MODUL_REGELN = [
         '/airplayklima/'                                                                   => 'climate',
-        '/batteriewaechter|^automat$|anlagendoku|archivdoktor|zeitmaschine|secretsmanager|integrity|diagnose|bridge|^smtp$/' => 'none',
+        // Werkzeuge, die das System selbst betreffen (auch dieses Modul)
+        '/batteriewaechter|^automat$|anlagendoku|archivdoktor|zeitmaschine|secretsmanager|integrity|diagnose|^raumstruktur$/' => 'system',
+        '/bridge|^smtp$/'                                                                  => 'none',
         '/tessie|goecharger|chargerhub|ocpp|fahrtenbuch|ladestrom/'                         => 'vehicle',
         '/thermostat|cometwifi|heating control|heishamon|wphub|wpbsb|wpmodbus|arbeitszahl|brauchwasser/' => 'heating',
         '/verschattung|rollo|shutter/'                                                     => 'shading',
@@ -110,7 +113,7 @@ class RAUMInventur
         if (preg_match('/tile|kachel|nrgdashboard|popup module|hide control|user map|symconjslive/', $m)) {
             return self::ANZEIGE;
         }
-        if (preg_match('/^(dummy module|group control|converter|csvzipexport|raumstruktur)$|rollingaverage|countdown|almanac|consumption within/', $m)) {
+        if (preg_match('/^(dummy module|group control|converter|csvzipexport)$|rollingaverage|countdown|almanac|consumption within/', $m)) {
             return self::HILFE;
         }
         return self::GERAET;

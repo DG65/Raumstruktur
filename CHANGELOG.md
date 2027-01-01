@@ -3,6 +3,15 @@
 Alle nennenswerten Änderungen an diesem Modul werden hier dokumentiert.
 Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.0.0/).
 
+## [0.17.0] - 2027-01-01
+
+### Added
+- **Gewerk „System und Verwaltung“** (`system`) für Werkzeuge, die das System selbst betreffen, darunter
+  dieses Modul, ArchivDoktor, Zeitmaschine und AnlagenDoku (bisher Vorschlag „nicht anzeigen“). Sie
+  stehen auch ohne Variablen in der Liste und werden ohne Raum vorgeschlagen. Bereits Bestätigtes
+  bleibt.
+- **Vertrag 1.8:** neues mitgeliefertes Gewerk `system`.
+
 ## [0.16.1] - 2027-01-01
 
 ### Changed

@@ -146,6 +146,9 @@ Ausführung). Was zu Instanzen/Variablen gehört oder einen Ident hat, nie anfas
 
 Gewerke im Vertrag (seit 0.15.0, Vertrag 1.6): `trades`, `rooms[].tradeDevices`, `centralDevices` –
 nur aus dem Attribut `Assignments` (Bestätigtes); beim Abfragen keine anderen Instanzen befragen.
+Seit 0.17.0 (Vertrag 1.8) mitgeliefertes Gewerk `system` für Verwaltungswerkzeuge, dieses Modul
+eingeschlossen (Dietmar 01.01.2027: es soll sich selbst einsortieren): ohne Variablen gelistet, Raum
+-1 vorgeschlagen.
 
 Ganzes Geschoss (seit 0.16.0, Vertrag 1.7, `levels[].tradeDevices`): Im Attribut `Assignments` steht
 dann die Kategorie-ID der Etage unter `room`; gültige Ziele sind `inventoryPlaces()` (Räume + Etagen),

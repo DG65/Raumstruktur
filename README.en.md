@@ -77,7 +77,7 @@ for outdoor areas.
 
 The section “🗂️ Assign devices” lists every device with a suggested **room** and **trade** (lighting,
 heating, shading, sockets, energy, security, room climate, ventilation and cooling, water and garden,
-household appliances, multimedia, vehicles and charging). The room comes from an existing link, the
+household appliances, multimedia, vehicles and charging, since 0.17.0 system and administration). The room comes from an existing link, the
 name or the category; the trade from the device type, the category or the name. Suggestions only count
 once you confirm them. Assignments are saved immediately; nothing in the object tree is moved, renamed
 or created.
@@ -88,6 +88,10 @@ the plug.
 
 Single data points (MQTT values sharing a topic branch with others, and Modbus addresses), tiles, helper instances and instances without variables
 are not listed. Demo and test objects get no suggestion.
+
+**System and administration** is for tools that concern the system itself, such as this module, archive
+maintenance or installation documentation. They are listed even without variables and are suggested
+without a room.
 
 Other modules get a device only once it has a **trade and a room** – for devices that belong to the
 whole house that is “no room (central or whole building)”; “do not show” needs no room. That is why
@@ -135,7 +139,7 @@ The return value is a **JSON STRING** (not a PHP array) — the caller uses
 
 ```json
 {
-  "contractVersion": "1.7",
+  "contractVersion": "1.8",
   "instanceID": 12345,
   "structureChangedAt": 1787900000,
   "levels": [ { "key": "eg", "label": "Erdgeschoss", "categoryID": 23050, "order": 0, "number": null,
@@ -204,6 +208,8 @@ labels (`label`) are the names you gave the categories.
   which only counts what is linked.
 - Since `contractVersion` 1.7 every floor in `levels` has `tradeDevices` too: devices that belong to the
   whole floor. They are neither listed with rooms nor in `centralDevices`.
+- Since `contractVersion` 1.8 there is the built-in trade `system` (system and administration).
+  Consumers that operate or switch devices by trade should be able to skip it.
 - `structureChangedAt` changes **only** if `levels`/`rooms`/`trades`/`centralDevices` have actually changed in content since the last call
   (internal hash comparison) — consumers can poll/compare this single value instead of diffing the whole JSON.
   There is **no** push mechanism (no event/message on change).

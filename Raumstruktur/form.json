@@ -3,10 +3,14 @@
     {
       "type": "ExpansionPanel",
       "name": "NewsPanel",
-      "caption": "🆕 New in version 0.16.1",
+      "caption": "🆕 New in version 0.17.0",
       "expanded": true,
       "visible": true,
       "items": [
+        {
+          "type": "Label",
+          "caption": "🧰 New: trade “System and administration” for tools such as this module. They are suggested for it, without a room, and now have a place in the views."
+        },
         {
           "type": "Label",
           "caption": "🗂️ Changed: when you sort the originals, the module now treats its own instance like every other module."

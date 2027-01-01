@@ -46,7 +46,7 @@ check('englische Namen und Kategorien', $g('X', 'Dishwasher', ['Sockets']) === '
 check('„Hauswirtschaft“ meint den Raum HWR', RAUMInventur::raeumeImText('TRV Hauswirtschaft', [1 => ['label' => 'HWR', 'level' => '']]) === [1]);
 check('nächste Kategorie zuerst', $g('Z-Wave Module', 'x', ['Licht', 'Sensoren']) === 'light');
 check('Name, wenn die Ablage nichts sagt', $g('Matter Composite Device', 'WC Fenster', ['Sonstiges']) === 'security' && $g('ShellyDevice', 'Temperatur Esszimmer', ['Sensoren']) === 'climate');
-check('Werkzeugmodule: nicht anzeigen', $g('Zeitmaschine', 'Zeitmaschine', []) === 'none');
+check('Werkzeugmodule: System und Verwaltung, Brücken und Versand: nicht anzeigen', $g('Zeitmaschine', 'Zeitmaschine', []) === 'system' && $g('Raumstruktur', 'x', []) === 'system' && $g('SMTP', 'Mail', []) === 'none');
 check('nichts erkennbar: kein Vorschlag', $g('Unbekannt', 'Kasten', []) === '');
 check('jeder vorgeschlagene Schlüssel hat eine Beschriftung', array_reduce(['Licht', 'Steckdosen', 'Jalousie', 'Kontakte', 'Heizung', 'Zähler', 'Haushalt', 'Garten', 'Stereo', 'Wallbox', 'Klima'], fn($c, $k) => $c && isset(RAUMInventur::GEWERKE[RAUMInventur::gewerk('Unbekannt', 'x', [$k])]), true));
 
@@ -153,6 +153,16 @@ $s = $contract();
 $level = array_values(array_filter($s['levels'], fn($l) => $l['categoryID'] === 110))[0];
 check('Vertrag: Gerät steht bei der Etage, nicht bei Räumen oder zentral', $level['tradeDevices'] === [['instanceID' => 590, 'trade' => 'light']] && $s['centralDevices'] === [] && array_sum(array_map(fn($r) => count($r['tradeDevices']), $s['rooms'])) === 0, json_encode($level));
 $m->ResetInventoryAssignments();
+$GLOBALS['OBJ'] = $keep;
+
+echo "Block 3c Gewerk System und Verwaltung\n";
+$keep = $GLOBALS['OBJ'];
+mkinst(1, 'DG65-Toolkit Raumstruktur', 200, 'Raumstruktur');
+mkinst(592, 'Zeitmaschine', 200, 'Zeitmaschine');
+$rows = $byId($list($m)['values']);
+check('Werkzeuge und das Modul selbst: System und Verwaltung, ohne Raum, auch ohne Variablen', ($rows[1]['Trade'] ?? '') === 'system' && $rows[1]['Room'] === -1 && ($rows[592]['Trade'] ?? '') === 'system' && $rows[592]['Room'] === -1 && $rows[1]['Status'] === '💡 Vorschlag', json_encode([$rows[1] ?? null, $rows[592] ?? null], JSON_UNESCAPED_UNICODE));
+mklink(792, 'Kachel', 110, 1);
+check('eine Ablage in der Etage geht vor', $byId($list($m)['values'])[1]['Room'] === 110);
 $GLOBALS['OBJ'] = $keep;
 
 echo "Block 4  leeres System (Modul als erstes installiert)\n";
