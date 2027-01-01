@@ -117,7 +117,7 @@ trait RAUMKachel
         $devices   = array_column($inventory['devices'], null, 'id');
         if ($action === 'room') {
             $value = (int) $value;
-            if ($value !== -1 && !isset($inventory['rooms'][$value])) {
+            if ($value !== -1 && !isset($inventory['rooms'][$value]) && !isset($inventory['floors'][$value])) {
                 return '';
             }
         } elseif ($action === 'trade') {
@@ -155,7 +155,7 @@ trait RAUMKachel
                 $entry           = ['room' => $device['room'], 'trade' => $device['trade']];
                 $entry[$action]  = $value;
                 $all[$id]        = $entry;
-                $gaps += $this->missingPart((int) $entry['room'], (string) $entry['trade'], $inventory['rooms']) !== '' ? 1 : 0;
+                $gaps += $this->missingPart((int) $entry['room'], (string) $entry['trade'], $inventory['rooms'] + $inventory['floors']) !== '' ? 1 : 0;
             }
             if (($all[$id] ?? null) !== $before) {
                 $undo[$id] = $before;
@@ -261,7 +261,7 @@ trait RAUMKachel
         }
         $levels = [];
         foreach ($this->buildStructure()['levels'] as $level) {
-            $levels[] = ['id' => $level['categoryID'], 'label' => $level['label']];
+            $levels[] = ['id' => $level['categoryID'], 'label' => $level['label'], 'title' => $this->t('%s (whole floor)', $level['label'])];
         }
         $root = $this->ReadPropertyInteger('RootCategoryID');
         $undo = json_decode((string) $this->ReadAttributeString('TileUndo'), true);
@@ -300,6 +300,7 @@ trait RAUMKachel
                 'roomName'  => $this->t('Name of the new room'),
                 'tradeName' => $this->t('Name of the new trade'),
                 'noLevel'   => $this->t('without floor'),
+                'wholeFloor' => $this->t('whole floor'),
                 'create'    => $this->t('Add'),
                 'remove'    => $this->t('Remove trade'),
                 'really'    => $this->t('Remove?'),

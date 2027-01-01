@@ -34,7 +34,7 @@ class Raumstruktur extends IPSModule
     use RAUMAssistent;
     use RAUMOriginale;
 
-    private const CONTRACT_VERSION = '1.6';
+    private const CONTRACT_VERSION = '1.7';
 
     // Art eines Eintrags in der Liste „Gefundene Thermostate und weitere Fühler“
     private const KIND_TEMPERATURE = 1;
@@ -161,7 +161,7 @@ class Raumstruktur extends IPSModule
      * aufrufen, niemals is_array() direkt auf das Ergebnis prüfen.
      *
      * {
-     *   "contractVersion": "1.6",
+     *   "contractVersion": "1.7",
      *   "instanceID": 12345,
      *   "structureChangedAt": 1787900000,
      *   "levels": [ {"key":"eg","label":"Erdgeschoss","categoryID":23050,"order":0,"number":null}, ... ],
@@ -176,6 +176,7 @@ class Raumstruktur extends IPSModule
      *                "tradeDevices":[{"instanceID":30131,"trade":"light"}]}, ... ],
      *   "trades": [ {"key":"light","label":"Lighting","own":false}, {"key":"own1","label":"Aquarium","own":true}, ... ],
      *   "centralDevices": [ {"instanceID":20001,"trade":"heating"} ]
+     *   (seit 1.7 hat jeder Eintrag in "levels" außerdem "tradeDevices")
      * }
      *
      * - "levels" ist leer, wenn keine Etagen-Ebene bestätigt wurde — "rooms[].level"
@@ -260,6 +261,10 @@ class Raumstruktur extends IPSModule
      *       dort nur Verknüpftes gezählt wird.
      *     "centralDevices": dasselbe für Geräte ohne Raum (zentral oder ganzes
      *       Gebäude).
+     * - Seit contractVersion 1.7 je Etage "tradeDevices": [{"instanceID",
+     *   "trade"}] - Geräte, die zum ganzen Geschoss gehören (z. B. ein
+     *   Zentraltaster). Sie stehen weder in "rooms[]" noch in
+     *   "centralDevices"; ein Geschoss ist kein Raum.
      * - "structureChangedAt" (Unix-Zeitstempel) ändert sich NUR, wenn sich
      *   levels/rooms/trades/centralDevices inhaltlich seit dem letzten Aufruf tatsächlich geändert
      *   haben (Hash-Vergleich intern) — Konsumenten können das als billigen
@@ -1141,6 +1146,9 @@ class Raumstruktur extends IPSModule
         $this->pruneAndSaveKeyRegistry($registry);
 
         $placed = $this->tradeDevices();
+        foreach ($levels as $i => $level) {
+            $levels[$i]['tradeDevices'] = $placed[$level['categoryID']] ?? [];
+        }
         foreach ($rooms as $i => $room) {
             $rooms[$i]['tradeDevices'] = $placed[$room['categoryID']] ?? [];
         }
@@ -1171,7 +1179,7 @@ class Raumstruktur extends IPSModule
     }
 
     /**
-     * Bestätigte Zuordnungen mit Gewerk, nach Raum (-1 = ohne Raum, zentral). Nur eigene Attribute
+     * Bestätigte Zuordnungen mit Gewerk, nach Raum oder Etage (-1 = ohne Raum, zentral). Nur eigene Attribute
      * und das Vorhandensein der Instanz: Konsumenten dürfen den Vertrag jederzeit abfragen.
      *
      * @return array<int, array<int, array{instanceID: int, trade: string}>>
@@ -1614,8 +1622,8 @@ class Raumstruktur extends IPSModule
 
     /**
      * RAUM_SetInventoryAssignment($id, $ObjectID, $Room, $Trade): void
-     * Speichert die Zuordnung eines Geräts. $Room: Kategorie-ID eines Raums,
-     * -1 = keinem Raum zugeordnet (z. B. zentral), 0 = offen. $Trade: Schlüssel
+     * Speichert die Zuordnung eines Geräts. $Room: Kategorie-ID eines Raums oder
+     * einer Etage (ganzes Geschoss), -1 = keinem Raum zugeordnet (z. B. zentral), 0 = offen. $Trade: Schlüssel
      * aus RAUMInventur::GEWERKE, 'none' oder ''. Beides offen entfernt die
      * Bestätigung wieder.
      */
@@ -1636,7 +1644,7 @@ class Raumstruktur extends IPSModule
         }
         $this->WriteAttributeString('Assignments', (string) json_encode($all));
         $text = $this->t('✅ Saved: %s', IPS_GetName($ObjectID));
-        if (isset($all[$ObjectID]) && $this->missingPart($Room, $Trade, $this->inventoryRooms($this->buildStructure())) !== '') {
+        if (isset($all[$ObjectID]) && $this->missingPart($Room, $Trade, $this->inventoryPlaces($this->buildStructure())) !== '') {
             $text = $this->t('⚠️ Saved, but “%s” lacks a room or a trade: other modules do not get it.', IPS_GetName($ObjectID));
         }
         $this->UpdateFormField('InventoryResult', 'caption', $text);
@@ -1646,14 +1654,14 @@ class Raumstruktur extends IPSModule
      * Was einer Zuordnung fehlt, damit andere Module das Gerät bekommen: 'r' Raum (oder „zentral“),
      * 't' Gewerk, '' nichts. „Nicht anzeigen“ braucht keinen Raum.
      *
-     * @param array<int, mixed> $rooms Räume je Kategorie-ID
+     * @param array<int, mixed> $places Räume und Etagen je Kategorie-ID
      */
-    private function missingPart(int $room, string $trade, array $rooms): string
+    private function missingPart(int $room, string $trade, array $places): string
     {
         if ($trade === RAUMInventur::KEIN_GEWERK) {
             return '';
         }
-        if ($room !== -1 && !isset($rooms[$room])) {
+        if ($room !== -1 && !isset($places[$room])) {
             return 'r';
         }
         return $this->isTrade($trade) ? '' : 't';
@@ -1716,6 +1724,18 @@ class Raumstruktur extends IPSModule
         return $rooms;
     }
 
+    /** @return array<int, string> Etagen der Struktur, Kategorie-ID => Name */
+    private function inventoryFloors(array $structure): array
+    {
+        return array_column($structure['levels'], 'label', 'categoryID');
+    }
+
+    /** @return array<int, mixed> alles, wohin ein Gerät gehören kann: Räume und ganze Etagen */
+    private function inventoryPlaces(array $structure): array
+    {
+        return $this->inventoryRooms($structure) + $this->inventoryFloors($structure);
+    }
+
     /** @return array<int, bool> MQTT-Instanzen, die nur einzelne Werte sind (RAUMInventur::mqttEinzelwerte) */
     private function mqttSingleValues(): array
     {
@@ -1759,7 +1779,7 @@ class Raumstruktur extends IPSModule
     /**
      * Wo ein Gerät heute schon einem Raum zugewiesen ist.
      *
-     * @return array{placed: array<int, int[]>, confirmed: array<int, int[]>} Instanz-ID => Raum-IDs
+     * @return array{placed: array<int, int[]>, confirmed: array<int, int[]>, floors: array<int, int[]>} Instanz-ID => Raum- bzw. Etagen-IDs
      */
     private function knownRooms(array $structure): array
     {
@@ -1788,7 +1808,14 @@ class Raumstruktur extends IPSModule
                 }
             }
         }
-        return ['placed' => $placed, 'confirmed' => $confirmed];
+        // direkt in der Etage abgelegt oder verlinkt: ganzes Geschoss
+        $floors = [];
+        foreach ($structure['levels'] as $level) {
+            foreach ($this->resolveRoomDevices($level['categoryID']) as $iid) {
+                $add($floors, $iid, $level['categoryID']);
+            }
+        }
+        return ['placed' => $placed, 'confirmed' => $confirmed, 'floors' => $floors];
     }
 
     /**
@@ -1800,6 +1827,7 @@ class Raumstruktur extends IPSModule
         // (SUITE.md, Instanzen blockieren sich)
         $structure = $this->buildStructure();
         $rooms     = $this->inventoryRooms($structure);
+        $floors    = $this->inventoryFloors($structure);
         $known     = $this->knownRooms($structure);
         $saved     = $this->assignments();
         $skipped   = [RAUMInventur::DATENPUNKT => 0, RAUMInventur::ANZEIGE => 0, RAUMInventur::HILFE => 0, 'empty' => 0];
@@ -1818,7 +1846,7 @@ class Raumstruktur extends IPSModule
             }
             $module  = (string) ($info['ModuleName'] ?? '');
             $kind    = RAUMInventur::art($module, isset($singleValues[$iid]));
-            $isKnown = isset($known['placed'][$iid]) || isset($known['confirmed'][$iid]) || isset($saved[$iid]);
+            $isKnown = isset($known['placed'][$iid]) || isset($known['confirmed'][$iid]) || isset($known['floors'][$iid]) || isset($saved[$iid]);
             if ($kind === RAUMInventur::ANZEIGE || ($kind !== RAUMInventur::GERAET && !$isKnown)) {
                 $skipped[$kind]++;
                 continue;
@@ -1827,13 +1855,14 @@ class Raumstruktur extends IPSModule
                 $skipped['empty']++;
                 continue;
             }
-            $devices[] = $this->inventoryDevice($iid, $module, $rooms, $known, $saved[$iid] ?? null);
+            $devices[] = $this->inventoryDevice($iid, $module, $rooms, $floors, $known, $saved[$iid] ?? null);
         }
         $this->noteSameNames($devices);
         $order = ['suggestion' => 0, 'open' => 1, 'confirmed' => 2];
         usort($devices, fn($a, $b) => [$order[$a['state']], mb_strtolower($a['name']), $a['id']] <=> [$order[$b['state']], mb_strtolower($b['name']), $b['id']]);
         return [
             'rooms'   => $rooms,
+            'floors'  => $floors,
             'devices' => $devices,
             'skipped' => $skipped,
             'other'   => ['connections' => $connections, 'scripts' => count(IPS_GetScriptList()), 'events' => count(IPS_GetEventList())],
@@ -1879,7 +1908,7 @@ class Raumstruktur extends IPSModule
         return $last;
     }
 
-    private function inventoryDevice(int $iid, string $module, array $rooms, array $known, ?array $saved): array
+    private function inventoryDevice(int $iid, string $module, array $rooms, array $floors, array $known, ?array $saved): array
     {
         $name    = IPS_GetName($iid);
         $parents = $this->parentNames($iid);
@@ -1888,12 +1917,13 @@ class Raumstruktur extends IPSModule
 
         if ($saved !== null) {
             $room = (int) ($saved['room'] ?? 0);
-            if ($room > 0 && !isset($rooms[$room])) {
+            $places = $rooms + $floors;
+            if ($room > 0 && !isset($places[$room])) {
                 $device['reason'] = $this->t('⚠️ the confirmed room no longer exists');
                 $room = 0;
             }
             $trade = (string) ($saved['trade'] ?? '');
-            return ['room' => $room, 'trade' => $trade, 'state' => 'confirmed', 'missing' => $this->missingPart($room, $trade, $rooms)] + $device;
+            return ['room' => $room, 'trade' => $trade, 'state' => 'confirmed', 'missing' => $this->missingPart($room, $trade, $places)] + $device;
         }
 
         // Demo- und Testobjekte bekommen keinen Vorschlag
@@ -1923,10 +1953,30 @@ class Raumstruktur extends IPSModule
                 break;
             }
         }
+        // Kein Raum erkannt: gehört es zum ganzen Geschoss?
+        if ($device['room'] === 0 && $device['reason'] === '') {
+            $sources = [
+                [$known['floors'][$iid] ?? [], $this->t('linked or placed on this floor')],
+                [RAUMInventur::etagenImText($name, $floors), $this->t('floor from the name')],
+            ];
+            foreach ($parents as $parent) {
+                $sources[] = [RAUMInventur::etagenImText($parent, $floors), $this->t('floor from the category')];
+            }
+            foreach ($sources as [$hits, $why]) {
+                if (count($hits) === 1) {
+                    $device['room']   = $hits[0];
+                    $device['reason'] = $why;
+                    break;
+                }
+                if (count($hits) > 1) {
+                    break;
+                }
+            }
+        }
         $device['trade'] = $this->customTradeOf($name, $parents) ?: RAUMInventur::gewerk($module, $name, $parents);
         if ($device['room'] > 0 || $device['trade'] !== '') {
             $device['state']   = 'suggestion';
-            $device['missing'] = $this->missingPart($device['room'], $device['trade'], $rooms);
+            $device['missing'] = $this->missingPart($device['room'], $device['trade'], $rooms + $floors);
         }
         return $device;
     }
@@ -1984,6 +2034,9 @@ class Raumstruktur extends IPSModule
         }
         // Auswahlen: Spalte (Anzeige) und Bearbeiten-Fenster bekommen dieselben Einträge
         $roomOptions = [['caption' => '– open –', 'value' => 0], ['caption' => 'no room (central or whole building)', 'value' => -1]];
+        foreach ($inventory['floors'] as $cid => $label) {
+            $roomOptions[] = ['caption' => $this->t('%s (whole floor)', $label), 'value' => $cid];
+        }
         foreach ($inventory['rooms'] as $cid => $room) {
             $roomOptions[] = ['caption' => $this->inventoryRoomTitle($room), 'value' => $cid];
         }

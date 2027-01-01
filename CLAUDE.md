@@ -147,6 +147,11 @@ Ausführung). Was zu Instanzen/Variablen gehört oder einen Ident hat, nie anfas
 Gewerke im Vertrag (seit 0.15.0, Vertrag 1.6): `trades`, `rooms[].tradeDevices`, `centralDevices` –
 nur aus dem Attribut `Assignments` (Bestätigtes); beim Abfragen keine anderen Instanzen befragen.
 
+Ganzes Geschoss (seit 0.16.0, Vertrag 1.7, `levels[].tradeDevices`): Im Attribut `Assignments` steht
+dann die Kategorie-ID der Etage unter `room`; gültige Ziele sind `inventoryPlaces()` (Räume + Etagen),
+`inventoryRooms()` bleibt nur für echte Räume. Unter einer Etage legen die Ansichten nie eine Kategorie
+an (sie würde als Raum gelten).
+
 Eigenes Logo (seit 0.15.0, Panel `PanelLogo`): `SelectFile`-Inhalt aus der Eigenschaft `Logo`, Typ an
 den ersten Bytes erkannt, höchstens 300 KB; geht nur beim Laden der Kachel und beim „Übernehmen“ an
 die Kachel, nicht mit jeder Änderung.

@@ -236,6 +236,7 @@
         var roomName = {}, tradeName = { none: zT('hidden') };
         Z.rooms.forEach(function (r) { roomName[r.id] = r.label; });
         roomName[-1] = zT('central');
+        Z.levels.forEach(function (l) { roomName[l.id] = l.title; });
         Z.trades.forEach(function (t) { tradeName[t.key] = t.label; });
         var subOf = zView === 'room'
             ? function (d) { return tradeName[d.t] || zT('noTrade'); }
@@ -252,14 +253,20 @@
         main.appendChild(side);
         var grid = zEl('div', 'z-grid z-scroll');
         if (zView === 'room') {
-            var level = null;
-            Z.rooms.forEach(function (r) {
-                if (r.level !== level) {
-                    level = r.level;
-                    if (level) { grid.appendChild(zEl('div', 'z-level', level)); }
-                }
+            var shownRooms = {};
+            var addRoom = function (r) {
+                shownRooms[r.id] = true;
                 grid.appendChild(zBox(r.label, r.id, group[r.id] || [], subOf));
+            };
+            // Per floor: heading, the field for the whole floor, then its rooms
+            Z.levels.forEach(function (l) {
+                grid.appendChild(zEl('div', 'z-level', l.label));
+                grid.appendChild(zBox(zT('wholeFloor'), l.id, group[l.id] || [], subOf));
+                Z.rooms.forEach(function (r) { if (!shownRooms[r.id] && r.level === l.label) { addRoom(r); } });
             });
+            var rest = Z.rooms.filter(function (r) { return !shownRooms[r.id]; });
+            if (rest.length && Z.levels.length) { grid.appendChild(zEl('div', 'z-level', '')); }
+            rest.forEach(addRoom);
             grid.appendChild(zEl('div', 'z-level', ''));
             grid.appendChild(zBox(zT('central'), -1, group[-1] || [], subOf));
         } else {

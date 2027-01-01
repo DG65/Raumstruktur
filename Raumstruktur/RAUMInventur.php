@@ -216,6 +216,46 @@ class RAUMInventur
         return array_keys($treffer);
     }
 
+    private const ETAGEN_KURZ = ['erdgeschoss' => 'eg', 'obergeschoss' => 'og', 'dachgeschoss' => 'dg', 'untergeschoss' => 'ug', 'kellergeschoss' => 'kg'];
+
+    /**
+     * Etagen, deren Name oder Kurzform (EG, OG, DG, UG, KG) im Text vorkommt.
+     *
+     * @param array<int, string> $etagen Kategorie-ID => Name
+     * @return int[] leer = keine, mehr als eine = mehrdeutig
+     */
+    public static function etagenImText(string $text, array $etagen): array
+    {
+        $t       = ' ' . self::normal($text) . ' ';
+        $treffer = [];
+        foreach ($etagen as $id => $name) {
+            $label = self::normal($name);
+            if ($label === '') {
+                continue;
+            }
+            $formen = [$label];
+            foreach (self::ETAGEN_KURZ as $lang => $kurz) {
+                // „1. Obergeschoss“ auch als „1 OG“, und umgekehrt
+                $formen[] = (string) preg_replace('/\b' . $lang . '\b/', $kurz, $label);
+                $formen[] = (string) preg_replace('/\b' . $kurz . '\b/', $lang, $label);
+            }
+            foreach ($formen as $form) {
+                if (str_contains($t, ' ' . $form . ' ') && strlen($form) > strlen($treffer[$id] ?? '')) {
+                    $treffer[$id] = $form;
+                }
+            }
+        }
+        foreach ($treffer as $id => $form) {
+            foreach ($treffer as $andere) {
+                if ($andere !== $form && str_contains(' ' . $andere . ' ', ' ' . $form . ' ')) {
+                    unset($treffer[$id]);
+                    break;
+                }
+            }
+        }
+        return array_keys($treffer);
+    }
+
     private static function etagePasst(string $text, string $etage): bool
     {
         $e = self::normal($etage);
@@ -223,7 +263,7 @@ class RAUMInventur
             return false;
         }
         $formen = [$e];
-        foreach (['erdgeschoss' => 'eg', 'obergeschoss' => 'og', 'dachgeschoss' => 'dg', 'untergeschoss' => 'ug', 'kellergeschoss' => 'kg'] as $lang => $kurz) {
+        foreach (self::ETAGEN_KURZ as $lang => $kurz) {
             if ($e === $lang) {
                 $formen[] = $kurz;
             }

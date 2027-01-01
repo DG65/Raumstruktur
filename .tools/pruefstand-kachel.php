@@ -121,6 +121,13 @@ check('gleicher Name: der Ordner steht dabei', device($p, 520)['f'] === 'oberste
 check('gleicher Ordner: die Objekt-ID trennt, gemeinsame Oberordner fallen weg', device($p, 522)['f'] === 'Test Kacheln · #522' && device($p, 523)['f'] === 'Test Kacheln · #523', json_encode([device($p, 522), device($p, 523)]));
 check('eindeutiger Name bekommt keinen Ordner', !isset(device($p, 524)['f']));
 
+echo "Block 4c ganzes Geschoss\n";
+$m->attrs['Assignments'] = '{}';
+$p = send($m, ['a' => 'room', 'ids' => [501], 'v' => 110]);
+check('Karte auf das Geschoss: bestätigt und vollständig', saved($m)[501]['room'] === 110 && device($p, 501)['s'] === 'c' && !isset(device($p, 501)['x']) && $p['message'] === '');
+check('die Kachel kennt den Namen des Geschossfelds', $p['levels'][0]['title'] === 'Erdgeschoss (ganzes Geschoss)' && $p['text']['wholeFloor'] === 'ganzes Geschoss', json_encode($p['levels']));
+$m->attrs['Assignments'] = '{}';
+
 echo "Block 5  Eigenes Logo\n";
 function tileLogo(Raumstruktur $m): array
 {

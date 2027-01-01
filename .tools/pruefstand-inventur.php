@@ -136,6 +136,25 @@ $m->attrs['Assignments'] = json_encode([99999 => ['room' => 111, 'trade' => 'lig
 check('gelöschte Geräte und unbekannte Gewerke fehlen', $roomOf($contract(), 111)['tradeDevices'] === []);
 $m->ResetInventoryAssignments();
 
+echo "Block 3b ganzes Geschoss\n";
+$floors = [110 => 'Erdgeschoss', 120 => '1. Obergeschoss'];
+$f = fn(string $t) => RAUMInventur::etagenImText($t, $floors);
+check('Etage aus Name und Kurzform', $f('Jalousien EG') === [110] && $f('Rauchmelder 1. OG') === [120] && $f('Zentraltaster Erdgeschoss') === [110] && $f('Toaster') === [] && count($f('EG / 1 OG')) === 2);
+$keep = $GLOBALS['OBJ'];
+mkinst(590, 'Zentraltaster EG', 200, 'ShellyDevice'); mkvar(690, 'Status', 590, 0);
+mkinst(591, 'Hauptschalter', 200, 'ShellyDevice'); mkvar(691, 'Status', 591, 0);
+mklink(790, 'Hauptschalter', 110, 591);
+$rows = $byId($list($m)['values']);
+check('Vorschlag „ganzes Geschoss“ aus dem Namen und aus der Ablage in der Etage', $rows[590]['Room'] === 110 && $rows[591]['Room'] === 110, json_encode([$rows[590], $rows[591]]));
+$m->SetInventoryAssignment(590, 110, 'light');
+$rows = $byId($list($m)['values']);
+check('Zuordnung zum Geschoss ist vollständig', $rows[590]['Status'] === $byId($list($m)['values'])[590]['Status'] && !str_contains($rows[590]['Status'], '⚠️'), $rows[590]['Status']);
+$s = $contract();
+$level = array_values(array_filter($s['levels'], fn($l) => $l['categoryID'] === 110))[0];
+check('Vertrag: Gerät steht bei der Etage, nicht bei Räumen oder zentral', $level['tradeDevices'] === [['instanceID' => 590, 'trade' => 'light']] && $s['centralDevices'] === [] && array_sum(array_map(fn($r) => count($r['tradeDevices']), $s['rooms'])) === 0, json_encode($level));
+$m->ResetInventoryAssignments();
+$GLOBALS['OBJ'] = $keep;
+
 echo "Block 4  leeres System (Modul als erstes installiert)\n";
 $m = new Raumstruktur(1); $m->Create();
 $rows = $byId($list($m)['values']);

@@ -126,6 +126,7 @@ trait RAUMAnsicht
 
         // Bestätigte Geräte, die gezeigt werden sollen
         $roomInfo = $this->inventoryRooms($structure);
+        $floors   = $this->inventoryFloors($structure);
         $labels   = array_count_values(array_column($roomInfo, 'label'));
         $devices  = [];
         foreach ($this->assignments() as $iid => $a) {
@@ -141,14 +142,14 @@ trait RAUMAnsicht
                 'name'   => $name,
                 'norm'   => RAUMInventur::normal($name),
                 'module' => (string) (IPS_GetInstance($iid)['ModuleInfo']['ModuleName'] ?? ''),
-                'room'   => isset($roomInfo[$room]) ? $room : 0,
+                'room'   => isset($roomInfo[$room]) || isset($floors[$room]) ? $room : 0,
                 'trade'  => $this->isTrade($trade) ? $trade : '',
             ];
         }
         $sameName = array_count_values(array_filter(array_column($devices, 'norm')));
-        $title    = fn(int $room): string => ($labels[$roomInfo[$room]['label']] ?? 0) > 1 && $roomInfo[$room]['level'] !== ''
+        $title    = fn(int $room): string => isset($floors[$room]) ? $floors[$room] : (($labels[$roomInfo[$room]['label']] ?? 0) > 1 && $roomInfo[$room]['level'] !== ''
             ? $roomInfo[$room]['label'] . ' (' . $roomInfo[$room]['level'] . ')'
-            : $roomInfo[$room]['label'];
+            : $roomInfo[$room]['label']);
 
         $tradeNames = $this->tradeLabels();
 
@@ -165,7 +166,7 @@ trait RAUMAnsicht
                 $path  = [['key' => 'T|' . $d['trade'], 'name' => $label, 'pos' => (int) array_search($d['trade'], array_keys($tradeNames), true)]];
                 $place = $label;
                 if ($d['room'] > 0) {
-                    $path[] = ['key' => 'T|' . $d['trade'] . '|' . $d['room'], 'name' => $title($d['room']), 'pos' => (int) array_search($d['room'], array_keys($roomInfo), true)];
+                    $path[] = ['key' => 'T|' . $d['trade'] . '|' . $d['room'], 'name' => $title($d['room']), 'pos' => isset($floors[$d['room']]) ? -1 : (int) array_search($d['room'], array_keys($roomInfo), true)];
                     $place .= ' › ' . $title($d['room']);
                 }
                 $wanted['T|' . $d['trade'] . '|' . $d['room'] . '|' . $iid] = ['view' => 'trade', 'iid' => $iid, 'root' => 0, 'path' => $path, 'place' => $place];
@@ -211,7 +212,9 @@ trait RAUMAnsicht
             $d       = $devices[$entries[0]['iid']];
             $groupID = 'G|' . $groupKey;
             // Sammelkategorie nur, wenn dort noch keiner der Zugänge vorhanden ist (sonst stünde er doppelt)
-            $group = $d['norm'] !== '' && $atPlace[$groupKey] > 1 && (count($entries) === $atPlace[$groupKey] || isset($journal['cats'][$groupID]));
+            // Unter einer Etage wäre eine Sammelkategorie ein neuer „Raum“: dort keine
+            $onFloor = $entries[0]['view'] === 'room' && isset($floors[$entries[0]['root']]);
+            $group = !$onFloor && $d['norm'] !== '' && $atPlace[$groupKey] > 1 && (count($entries) === $atPlace[$groupKey] || isset($journal['cats'][$groupID]));
             foreach ($entries as $w) {
                 $dev = $devices[$w['iid']];
                 if ($group) {

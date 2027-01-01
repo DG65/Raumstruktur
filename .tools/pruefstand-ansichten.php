@@ -104,5 +104,21 @@ $m->PreviewViews(false, true, $other);
 $m->BuildViews(false, true, $other);
 check('ohne Bestätigungen wird wieder alles Eigene entfernt', childNames($other) === ['MieleAtHomeDevice']);
 
+echo "Block 9  ganzes Geschoss\n";
+$m->RemoveViews();
+mkinst(590, 'Taster', 200, 'ShellyDevice'); mkvar(690, 'Status', 590, 0);
+mkinst(591, 'Taster', 200, 'Z-Wave Module'); mkvar(691, 'Status', 591, 0);
+$m->ResetInventoryAssignments();
+$m->SetInventoryAssignment(590, 110, 'light');
+$m->SetInventoryAssignment(591, 110, 'light');
+$roomsBefore = array_column(json_decode($m->GetStructure(), true)['rooms'], 'categoryID');
+$m->PreviewViews(true, true, 0);
+$m->BuildViews(true, true, 0);
+$onFloor = array_filter(ofType(OBJECTTYPE_LINK), fn($o) => $o['parent'] === 110);
+check('Verknüpfungen liegen direkt in der Etage, ohne Sammelkategorie', count($onFloor) === 2, json_encode(array_column($onFloor, 'name')));
+check('dadurch entsteht kein neuer Raum', array_column(json_decode($m->GetStructure(), true)['rooms'], 'categoryID') === $roomsBefore);
+$light = childByName(childByName(0, $m->Translate('Trades')), $m->Translate('Lighting'));
+check('Gewerkeansicht: Gewerk › Erdgeschoss', $light > 0 && childByName($light, 'Erdgeschoss') > 0, implode(',', childNames($light)));
+
 echo "\n" . ($FAIL === 0 ? "ALLES BESTANDEN ($PASS Prüfungen)" : "$FAIL FEHLGESCHLAGEN, $PASS bestanden") . "\n";
 exit($FAIL === 0 ? 0 : 1);

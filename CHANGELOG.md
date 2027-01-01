@@ -3,6 +3,15 @@
 Alle nennenswerten Änderungen an diesem Modul werden hier dokumentiert.
 Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.0.0/).
 
+## [0.16.0] - 2027-01-01
+
+### Added
+- **Ganzes Geschoss als Ziel.** Geräte lassen sich statt einem Raum der Etage zuordnen (Kachel: Feld
+  „ganzes Geschoss“, Liste: „… (ganzes Geschoss)“), mit Vorschlag aus „EG“, „OG“, dem Etagennamen oder
+  der Ablage direkt in der Etage. Ansichten legen die Verknüpfung direkt in die Etage.
+- **Vertrag 1.7:** jede Etage in `levels` hat `tradeDevices`. `rooms` und `centralDevices` sind
+  unverändert.
+
 ## [0.15.2] - 2027-01-01
 
 ### Added

@@ -3,10 +3,14 @@
     {
       "type": "ExpansionPanel",
       "name": "NewsPanel",
-      "caption": "🆕 New in version 0.15.2",
+      "caption": "🆕 New in version 0.16.0",
       "expanded": true,
       "visible": true,
       "items": [
+        {
+          "type": "Label",
+          "caption": "🏢 New: devices that belong to a whole floor, such as a central switch, can now be assigned to that floor."
+        },
         {
           "type": "Label",
           "caption": "📁 New: cards with the same name now show their folder in the tile, so you can tell them apart."

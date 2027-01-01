@@ -91,6 +91,10 @@ are not listed. Demo and test objects get no suggestion.
 
 Other modules get a device only once it has a **trade and a room** – for devices that belong to the
 whole house that is “no room (central or whole building)”; “do not show” needs no room. That is why
+A device that belongs to a whole floor (central switch, heating manifold) is assigned to the **floor**
+instead of a room (since 0.16.0): drag it onto the field “whole floor” below the floor in the tile, or
+choose “Ground floor (whole floor)” in the list. A floor does not become a room that way.
+
 “Confirm all suggestions” and “✓” in the tile take complete suggestions only (since 0.15.1). Anything
 saved incompletely is marked with ⚠️.
 
@@ -131,10 +135,11 @@ The return value is a **JSON STRING** (not a PHP array) — the caller uses
 
 ```json
 {
-  "contractVersion": "1.6",
+  "contractVersion": "1.7",
   "instanceID": 12345,
   "structureChangedAt": 1787900000,
-  "levels": [ { "key": "eg", "label": "Erdgeschoss", "categoryID": 23050, "order": 0, "number": null } ],
+  "levels": [ { "key": "eg", "label": "Erdgeschoss", "categoryID": 23050, "order": 0, "number": null,
+                "tradeDevices": [ { "instanceID": 30200, "trade": "shading" } ] } ],
   "rooms": [
     {
       "key": "kueche",
@@ -197,6 +202,8 @@ labels (`label`) are the names you gave the categories.
   the built-in ones and your name for your own), each room has `tradeDevices` and devices without a room are in `centralDevices`, each as
   `{instanceID, trade}`. `tradeDevices` may contain devices that are not (yet) in `deviceInstanceIDs`,
   which only counts what is linked.
+- Since `contractVersion` 1.7 every floor in `levels` has `tradeDevices` too: devices that belong to the
+  whole floor. They are neither listed with rooms nor in `centralDevices`.
 - `structureChangedAt` changes **only** if `levels`/`rooms`/`trades`/`centralDevices` have actually changed in content since the last call
   (internal hash comparison) — consumers can poll/compare this single value instead of diffing the whole JSON.
   There is **no** push mechanism (no event/message on change).

@@ -98,6 +98,11 @@ Hauses ist das „kein Raum (zentral oder ganzes Gebäude)“; „nicht anzeigen
 Deshalb übernehmen „Alle Vorschläge bestätigen“ und das „✓“ in der Kachel nur vollständige
 Vorschläge (seit 0.15.1). Unvollständig Gespeichertes ist mit ⚠️ markiert.
 
+Gehört ein Gerät zum ganzen Geschoss (Zentraltaster, Heizkreisverteiler), ordnest du es statt eines
+Raums der **Etage** zu (seit 0.16.0): in der Kachel auf das Feld „ganzes Geschoss“ unter der Etage, in
+der Liste „Erdgeschoss (ganzes Geschoss)“. Steht „EG“, „OG“ oder der Etagenname im Gerätenamen und kein
+Raum, schlägt das Modul die Etage vor. Ein Geschoss wird dadurch nicht zum Raum.
+
 ## Zuordnen per Ziehen (seit 0.12.0)
 
 Die Instanz hat eine eigene Kachel in der Kachel-Visualisierung (ab Symcon 7.1). Jeder Raum – oder
@@ -168,10 +173,11 @@ Rückgabe ist ein **JSON-STRING** (kein PHP-Array) — beim Aufrufer
 
 ```json
 {
-  "contractVersion": "1.6",
+  "contractVersion": "1.7",
   "instanceID": 12345,
   "structureChangedAt": 1787900000,
-  "levels": [ { "key": "eg", "label": "Erdgeschoss", "categoryID": 23050, "order": 0, "number": null } ],
+  "levels": [ { "key": "eg", "label": "Erdgeschoss", "categoryID": 23050, "order": 0, "number": null,
+                "tradeDevices": [ { "instanceID": 30200, "trade": "shading" } ] } ],
   "rooms": [
     {
       "key": "kueche",
@@ -246,6 +252,8 @@ Rückgabe ist ein **JSON-STRING** (kein PHP-Array) — beim Aufrufer
   mitgelieferten englisch, bei eigenen dein Name), je Raum `tradeDevices` und für Geräte ohne Raum `centralDevices`, jeweils
   `{instanceID, trade}`. `tradeDevices` kann Geräte enthalten, die (noch) nicht in
   `deviceInstanceIDs` stehen, weil dort nur Verknüpftes zählt.
+- Seit `contractVersion` 1.7 hat jede Etage in `levels` ebenfalls `tradeDevices`: Geräte, die zum
+  ganzen Geschoss gehören. Sie stehen weder bei Räumen noch in `centralDevices`.
 - `structureChangedAt` ändert sich **nur**, wenn sich `levels`/`rooms`/`trades`/`centralDevices`
   inhaltlich seit dem
   letzten Aufruf tatsächlich geändert haben (interner Hash-Vergleich) — Konsumenten können
