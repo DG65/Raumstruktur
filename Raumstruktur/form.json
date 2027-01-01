@@ -3,10 +3,14 @@
     {
       "type": "ExpansionPanel",
       "name": "NewsPanel",
-      "caption": "🆕 New in version 0.15.1",
+      "caption": "🆕 New in version 0.15.2",
       "expanded": true,
       "visible": true,
       "items": [
+        {
+          "type": "Label",
+          "caption": "📁 New: cards with the same name now show their folder in the tile, so you can tell them apart."
+        },
         {
           "type": "Label",
           "caption": "⚠️ Fixed: confirming all suggestions no longer accepts devices without a room or a trade. Devices that were saved like that are now marked, because other modules do not get them."

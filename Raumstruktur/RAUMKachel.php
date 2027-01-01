@@ -198,6 +198,33 @@ trait RAUMKachel
         return '';
     }
 
+    /**
+     * Gleichnamige Geräte: je ID der Ordner, an dem man sie unterscheidet. Gemeinsame Oberordner fallen weg,
+     * liegen sie im selben Ordner, hilft nur noch die Objekt-ID.
+     */
+    private function tileFolders(array $devices): array
+    {
+        $groups = [];
+        foreach ($devices as $d) {
+            $groups[RAUMInventur::normal($d['name'])][$d['id']] = $d['path'] === '' ? [] : explode(' \\ ', $d['path']);
+        }
+        $out = [];
+        foreach ($groups as $paths) {
+            if (count($paths) < 2) {
+                continue;
+            }
+            while (min(array_map('count', $paths)) > 1 && count(array_unique(array_column($paths, 0))) === 1) {
+                $paths = array_map(static fn($p) => array_slice($p, 1), $paths);
+            }
+            $labels = array_map(fn($p) => $p === [] ? $this->t('top level') : implode(' \\ ', $p), $paths);
+            $twice  = array_count_values($labels);
+            foreach ($labels as $id => $label) {
+                $out[$id] = $twice[$label] > 1 ? $label . ' · #' . $id : $label;
+            }
+        }
+        return $out;
+    }
+
     private function tilePayload(): array
     {
         $inventory = $this->inventory(true);
@@ -214,6 +241,13 @@ trait RAUMKachel
             }
             $devices[] = $device;
         }
+        $folders = $this->tileFolders($inventory['devices']);
+        foreach ($devices as &$device) {
+            if (isset($folders[$device['i']])) {
+                $device['f'] = $folders[$device['i']];
+            }
+        }
+        unset($device);
         usort($devices, static fn($a, $b) => [mb_strtolower($a['n']), $a['i']] <=> [mb_strtolower($b['n']), $b['i']]);
 
         $rooms = [];

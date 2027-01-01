@@ -103,7 +103,8 @@ Vorschläge (seit 0.15.1). Unvollständig Gespeichertes ist mit ⚠️ markiert.
 Die Instanz hat eine eigene Kachel in der Kachel-Visualisierung (ab Symcon 7.1). Jeder Raum – oder
 jedes Gewerk – ist ein Feld, die Geräte sind Karten darin. Mit der Maus ziehst du eine Karte in ein
 anderes Feld; am Tablet oder Handy tippst du Karten an und dann das Feld. Damit sind Raum und Gewerk
-so bestätigt, wie sie auf der Karte stehen. „✓“ am Feld bestätigt alle vollständigen Vorschläge darin, „Letzte
+so bestätigt, wie sie auf der Karte stehen. Gleichnamige Karten zeigen zusätzlich ihren Ordner
+(seit 0.15.2). „✓“ am Feld bestätigt alle vollständigen Vorschläge darin, „Letzte
 Änderung zurück“ nimmt den letzten Schritt zurück. An den Objekten selbst ändert die Kachel nichts.
 Ab Symcon 9.1 lässt sie sich auch im Vollbild öffnen (seit 0.14.0); darunter ziehst du sie unter
 „Layout bearbeiten“ groß.

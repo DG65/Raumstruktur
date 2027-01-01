@@ -3,6 +3,13 @@
 Alle nennenswerten Änderungen an diesem Modul werden hier dokumentiert.
 Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.0.0/).
 
+## [0.15.2] - 2027-01-01
+
+### Added
+- **Gleichnamige Geräte in der Kachel unterscheiden.** Karten mit demselben Namen zeigen jetzt ihren
+  Ordner („📁 …“); gemeinsame Oberordner werden weggelassen, liegen beide im selben Ordner, steht die
+  Objekt-ID dabei. Der Vertrag ist unverändert.
+
 ## [0.15.1] - 2027-01-01
 
 ### Fixed

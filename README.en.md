@@ -99,6 +99,7 @@ saved incompletely is marked with ⚠️.
 The instance has its own tile in the tile visualization (Symcon 7.1 and later). Every room – or every
 trade – is a field, the devices are cards in it. With the mouse you drag a card to another field; on a
 tablet or phone you tap cards and then the field. That confirms room and trade as shown on the card.
+Cards with the same name also show their folder (since 0.15.2).
 “✓” on a field confirms all complete suggestions in it, “Undo last change” takes back the last step. The tile
 changes nothing on the objects themselves. With Symcon 9.1 and later it can also be opened full screen
 (since 0.14.0); before that, enlarge it in “Edit layout”.

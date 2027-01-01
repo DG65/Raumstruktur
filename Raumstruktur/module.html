@@ -97,6 +97,7 @@
             sub = zView === (d.x === 'r' ? 'trade' : 'room') ? gap : sub + ' · ' + gap;
         }
         c.appendChild(zEl('div', 'z-sub', d.m ? sub + ' · ' + d.m : sub));
+        if (d.f) { c.appendChild(zEl('div', 'z-sub', '📁 ' + d.f)); }
         c.onclick = function (ev) {
             ev.stopPropagation();
             if (zSkipClick) { return; }

@@ -109,6 +109,18 @@ check('Entfernen gibt die Geräte frei', array_filter($p['trades'], fn($t) => !e
 check('Schlüssel wird nicht wiederverwendet', send($m, ['a' => 'addTrade', 'name' => 'Pool']) && array_column(payload($m)['trades'], 'key', 'label')['Pool'] !== $own[0]['key']);
 check('mitgelieferte Gewerke lassen sich nicht entfernen', str_contains($m->RemoveTrade('light'), '⛔'));
 
+echo "Block 4b Gleichnamige Karten\n";
+mkcat(210, 'Test Kacheln', 200);
+mkinst(520, 'Alarm', 0, 'OpenHomeAlarm'); mkvar(620, 'Status', 520, 0);
+mkinst(521, 'Alarm', 210, 'OpenHomeAlarm'); mkvar(621, 'Status', 521, 0);
+mkinst(522, 'Bewegung', 210, 'ShellyDevice'); mkvar(622, 'Status', 522, 0);
+mkinst(523, 'Bewegung', 210, 'ShellyDevice'); mkvar(623, 'Status', 523, 0);
+mkinst(524, 'Einzeln', 210, 'ShellyDevice'); mkvar(624, 'Status', 524, 0);
+$p = send($m, ['a' => 'refresh']);
+check('gleicher Name: der Ordner steht dabei', device($p, 520)['f'] === 'oberste Ebene' && device($p, 521)['f'] === 'Geräte \\ Test Kacheln', json_encode([device($p, 520), device($p, 521)]));
+check('gleicher Ordner: die Objekt-ID trennt, gemeinsame Oberordner fallen weg', device($p, 522)['f'] === 'Test Kacheln · #522' && device($p, 523)['f'] === 'Test Kacheln · #523', json_encode([device($p, 522), device($p, 523)]));
+check('eindeutiger Name bekommt keinen Ordner', !isset(device($p, 524)['f']));
+
 echo "Block 5  Eigenes Logo\n";
 function tileLogo(Raumstruktur $m): array
 {
