@@ -1635,16 +1635,42 @@ class Raumstruktur extends IPSModule
             $all[$ObjectID] = ['room' => $Room, 'trade' => $Trade];
         }
         $this->WriteAttributeString('Assignments', (string) json_encode($all));
-        $this->UpdateFormField('InventoryResult', 'caption', $this->t('✅ Saved: %s', IPS_GetName($ObjectID)));
+        $text = $this->t('✅ Saved: %s', IPS_GetName($ObjectID));
+        if (isset($all[$ObjectID]) && $this->missingPart($Room, $Trade, $this->inventoryRooms($this->buildStructure())) !== '') {
+            $text = $this->t('⚠️ Saved, but “%s” lacks a room or a trade: other modules do not get it.', IPS_GetName($ObjectID));
+        }
+        $this->UpdateFormField('InventoryResult', 'caption', $text);
+    }
+
+    /**
+     * Was einer Zuordnung fehlt, damit andere Module das Gerät bekommen: 'r' Raum (oder „zentral“),
+     * 't' Gewerk, '' nichts. „Nicht anzeigen“ braucht keinen Raum.
+     *
+     * @param array<int, mixed> $rooms Räume je Kategorie-ID
+     */
+    private function missingPart(int $room, string $trade, array $rooms): string
+    {
+        if ($trade === RAUMInventur::KEIN_GEWERK) {
+            return '';
+        }
+        if ($room !== -1 && !isset($rooms[$room])) {
+            return 'r';
+        }
+        return $this->isTrade($trade) ? '' : 't';
     }
 
     /** RAUM_ConfirmInventorySuggestions($id): string — alle offenen Vorschläge bestätigen */
     public function ConfirmInventorySuggestions(): string
     {
-        $all = $this->assignments();
-        $n   = 0;
+        $all  = $this->assignments();
+        $n    = 0;
+        $left = 0;
         foreach ($this->inventory()['devices'] as $d) {
             if ($d['state'] !== 'suggestion') {
+                continue;
+            }
+            if ($d['missing'] !== '') {
+                $left++; // sonst sähe es erledigt aus, käme aber bei keinem anderen Modul an
                 continue;
             }
             $all[$d['id']] = ['room' => $d['room'], 'trade' => $d['trade']];
@@ -1652,7 +1678,8 @@ class Raumstruktur extends IPSModule
         }
         $this->WriteAttributeString('Assignments', (string) json_encode($all));
         $this->refreshInventoryFields();
-        return $this->t('✅ %d suggestion(s) confirmed.', $n);
+        $text = $this->t('✅ %d suggestion(s) confirmed.', $n);
+        return $left === 0 ? $text : $text . "\n" . $this->t('⚠️ %d without room or trade stay suggestions.', $left);
     }
 
     /** RAUM_ResetInventoryAssignments($id): string — alle Bestätigungen verwerfen */
@@ -1857,7 +1884,7 @@ class Raumstruktur extends IPSModule
         $name    = IPS_GetName($iid);
         $parents = $this->parentNames($iid);
         $path    = implode(' \\ ', array_reverse($parents));
-        $device  = ['id' => $iid, 'name' => $name, 'module' => $module, 'path' => $path, 'room' => 0, 'trade' => '', 'state' => 'open', 'reason' => ''];
+        $device  = ['id' => $iid, 'name' => $name, 'module' => $module, 'path' => $path, 'room' => 0, 'trade' => '', 'state' => 'open', 'reason' => '', 'missing' => ''];
 
         if ($saved !== null) {
             $room = (int) ($saved['room'] ?? 0);
@@ -1865,7 +1892,8 @@ class Raumstruktur extends IPSModule
                 $device['reason'] = $this->t('⚠️ the confirmed room no longer exists');
                 $room = 0;
             }
-            return ['room' => $room, 'trade' => (string) ($saved['trade'] ?? ''), 'state' => 'confirmed'] + $device;
+            $trade = (string) ($saved['trade'] ?? '');
+            return ['room' => $room, 'trade' => $trade, 'state' => 'confirmed', 'missing' => $this->missingPart($room, $trade, $rooms)] + $device;
         }
 
         // Demo- und Testobjekte bekommen keinen Vorschlag
@@ -1897,7 +1925,8 @@ class Raumstruktur extends IPSModule
         }
         $device['trade'] = $this->customTradeOf($name, $parents) ?: RAUMInventur::gewerk($module, $name, $parents);
         if ($device['room'] > 0 || $device['trade'] !== '') {
-            $device['state'] = 'suggestion';
+            $device['state']   = 'suggestion';
+            $device['missing'] = $this->missingPart($device['room'], $device['trade'], $rooms);
         }
         return $device;
     }
@@ -1905,10 +1934,14 @@ class Raumstruktur extends IPSModule
     private function inventoryRows(array $inventory): array
     {
         $states = ['suggestion' => $this->t('💡 suggestion'), 'open' => $this->t('❔ open'), 'confirmed' => $this->t('✅ confirmed')];
+        $gaps   = [
+            'suggestion' => ['r' => $this->t('💡 without room'), 't' => $this->t('💡 without trade')],
+            'confirmed'  => ['r' => $this->t('⚠️ room missing'), 't' => $this->t('⚠️ trade missing')],
+        ];
         $rows   = [];
         foreach ($inventory['devices'] as $d) {
             $rows[] = [
-                'Status'   => $states[$d['state']],
+                'Status'   => $gaps[$d['state']][$d['missing']] ?? $states[$d['state']],
                 'Name'     => $d['name'],
                 'Art'      => $d['module'],
                 'Ort'      => $d['path'],
@@ -1924,12 +1957,15 @@ class Raumstruktur extends IPSModule
 
     private function inventorySummary(array $inventory): string
     {
-        $n = ['suggestion' => 0, 'open' => 0, 'confirmed' => 0];
+        $n    = ['suggestion' => 0, 'open' => 0, 'confirmed' => 0];
+        $gaps = 0;
         foreach ($inventory['devices'] as $d) {
             $n[$d['state']]++;
+            $gaps += $d['state'] === 'confirmed' && $d['missing'] !== '' ? 1 : 0;
         }
         $s = $inventory['skipped'];
         return $this->t('%d device(s): %d confirmed, %d with a suggestion, %d open.', count($inventory['devices']), $n['confirmed'], $n['suggestion'], $n['open'])
+            . ($gaps === 0 ? '' : "\n" . $this->t('⚠️ %d confirmed device(s) lack a room or a trade. Other modules do not get them. Choose a room, “no room (central or whole building)” or “do not show”.', $gaps))
             . "\n" . $this->t('Not in the list: %d data point(s), %d tile(s) and view(s), %d helper instance(s), %d instance(s) without variables.', $s[RAUMInventur::DATENPUNKT], $s[RAUMInventur::ANZEIGE], $s[RAUMInventur::HILFE], $s['empty'])
             . "\n" . $this->t('Also in your object tree: %d connection instance(s) (I/O, gateway, configurator, discovery), %d script(s), %d event(s).', $inventory['other']['connections'], $inventory['other']['scripts'], $inventory['other']['events']);
     }

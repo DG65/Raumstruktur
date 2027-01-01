@@ -51,6 +51,17 @@ send($m, ['a' => 'reset', 'ids' => [501]]);
 check('Bestätigung aufheben', saved($m) === []);
 send($m, ['a' => 'confirm', 'ids' => [501, 502]]);
 check('Bestätigen nimmt nur echte Vorschläge', array_keys(saved($m)) === [501]);
+send($m, ['a' => 'reset', 'ids' => [501]]);
+mkinst(505, 'Deckenlampe', 200, 'ShellyDevice'); mkvar(605, 'Status', 505, 0);
+$p = send($m, ['a' => 'confirm', 'ids' => [501, 505]]);
+check('Vorschlag ohne Raum bleibt stehen und wird gemeldet', array_keys(saved($m)) === [501] && device($p, 505)['s'] === 's' && device($p, 505)['x'] === 'r' && str_contains($p['message'], '1 ohne Raum oder Gewerk'), $p['message']);
+$p = send($m, ['a' => 'trade', 'ids' => [505], 'v' => 'light']);
+check('Ziehen ohne Raum speichert, markiert und warnt', saved($m)[505]['room'] === 0 && device($p, 505)['x'] === 'r' && str_contains($p['message'], 'fehlt ein Raum'), $p['message']);
+$p = send($m, ['a' => 'room', 'ids' => [505], 'v' => -1]);
+check('„kein Raum (zentral)“ ist vollständig', !isset(device($p, 505)['x']) && $p['message'] === '');
+unset($GLOBALS['OBJ'][505], $GLOBALS['OBJ'][605]);
+send($m, ['a' => 'reset', 'ids' => [505]]);
+$m->attrs['Assignments'] = json_encode([501 => ['room' => 112, 'trade' => 'light']]);
 
 echo "Block 3  Ungültiges\n";
 $before = saved($m);

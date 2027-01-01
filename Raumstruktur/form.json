@@ -3,10 +3,14 @@
     {
       "type": "ExpansionPanel",
       "name": "NewsPanel",
-      "caption": "🆕 New in version 0.15.0",
+      "caption": "🆕 New in version 0.15.1",
       "expanded": true,
       "visible": true,
       "items": [
+        {
+          "type": "Label",
+          "caption": "⚠️ Fixed: confirming all suggestions no longer accepts devices without a room or a trade. Devices that were saved like that are now marked, because other modules do not get them."
+        },
         {
           "type": "Label",
           "caption": "🔌 New: other modules now learn which trade your confirmed devices belong to, for example all lights of a floor."
@@ -523,7 +527,7 @@
         {
           "type": "Button",
           "caption": "✅ Confirm all suggestions",
-          "confirm": "Confirm all suggestions that are still open? You can change single entries afterwards.",
+          "confirm": "Confirm all suggestions that are still open? Suggestions without room or trade stay suggestions. You can change single entries afterwards.",
           "onClick": "echo RAUM_ConfirmInventorySuggestions($id);"
         },
         {
@@ -561,7 +565,7 @@
             {"type": "Select", "name": "Trade", "caption": "Trade", "options": []}
           ],
           "columns": [
-            {"caption": "State", "name": "Status", "width": "130px", "add": ""},
+            {"caption": "State", "name": "Status", "width": "200px", "add": ""},
             {"caption": "Device", "name": "Name", "width": "260px", "add": ""},
             {"caption": "Type", "name": "Art", "width": "170px", "add": ""},
             {"caption": "Current place", "name": "Ort", "width": "auto", "add": ""},

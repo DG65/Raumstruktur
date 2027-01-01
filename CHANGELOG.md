@@ -3,6 +3,15 @@
 Alle nennenswerten Änderungen an diesem Modul werden hier dokumentiert.
 Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.0.0/).
 
+## [0.15.1] - 2027-01-01
+
+### Fixed
+- **Bestätigen ohne Raum ging ins Leere.** Ein Gerät, das ohne Raum oder ohne Gewerk bestätigt wurde,
+  sah erledigt aus, stand aber nicht in `RAUM_GetStructure`. „Alle Vorschläge bestätigen“ und das „✓“
+  am Feld der Kachel lassen solche Vorschläge jetzt stehen und sagen, wie viele es sind. Bereits so
+  gespeicherte Geräte sind in Kachel und Formular mit ⚠️ markiert; beim Ziehen oder Ändern kommt ein
+  Hinweis. „Nicht anzeigen“ braucht weiterhin keinen Raum. Der Vertrag ist unverändert.
+
 ## [0.15.0] - 2026-12-31
 
 ### Added

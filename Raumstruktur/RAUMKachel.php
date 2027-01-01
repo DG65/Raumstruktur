@@ -103,7 +103,7 @@ trait RAUMKachel
             $message = $this->RemoveTrade((string) ($d['key'] ?? ''));
             $this->WriteAttributeString('TileUndo', '{}'); // sonst nähme „zurück“ etwas Älteres zurück
         } else {
-            $this->tileChange($action, (array) ($d['ids'] ?? []), $d['v'] ?? null);
+            $message = $this->tileChange($action, (array) ($d['ids'] ?? []), $d['v'] ?? null);
         }
         $payload = ['message' => $message, 'done' => $done] + $this->tilePayload();
         $this->UpdateVisualizationValue((string) json_encode($payload, JSON_UNESCAPED_UNICODE));
@@ -111,26 +111,28 @@ trait RAUMKachel
     }
 
     /** @param array<int, mixed> $ids */
-    private function tileChange(string $action, array $ids, mixed $value): void
+    private function tileChange(string $action, array $ids, mixed $value): string
     {
         $inventory = $this->inventory(true);
         $devices   = array_column($inventory['devices'], null, 'id');
         if ($action === 'room') {
             $value = (int) $value;
             if ($value !== -1 && !isset($inventory['rooms'][$value])) {
-                return;
+                return '';
             }
         } elseif ($action === 'trade') {
             $value = (string) $value;
             if ($value !== RAUMInventur::KEIN_GEWERK && !$this->isTrade($value)) {
-                return;
+                return '';
             }
         } elseif ($action !== 'confirm' && $action !== 'reset') {
-            return;
+            return '';
         }
 
         $all  = $this->assignments();
         $undo = [];
+        $left = 0; // Vorschläge, denen noch etwas fehlt
+        $gaps = 0; // gespeichert, aber unvollständig
         foreach ($ids as $id) {
             $id = (int) $id;
             if (!isset($devices[$id])) {
@@ -144,21 +146,29 @@ trait RAUMKachel
                 if ($device['state'] !== 'suggestion') {
                     continue;
                 }
+                if ($device['missing'] !== '') {
+                    $left++;
+                    continue;
+                }
                 $all[$id] = ['room' => $device['room'], 'trade' => $device['trade']];
             } else {
                 $entry           = ['room' => $device['room'], 'trade' => $device['trade']];
                 $entry[$action]  = $value;
                 $all[$id]        = $entry;
+                $gaps += $this->missingPart((int) $entry['room'], (string) $entry['trade'], $inventory['rooms']) !== '' ? 1 : 0;
             }
             if (($all[$id] ?? null) !== $before) {
                 $undo[$id] = $before;
             }
         }
-        if (!$undo) {
-            return;
+        if ($undo) {
+            $this->WriteAttributeString('Assignments', (string) json_encode($all));
+            $this->WriteAttributeString('TileUndo', (string) json_encode(['assign' => $undo]));
         }
-        $this->WriteAttributeString('Assignments', (string) json_encode($all));
-        $this->WriteAttributeString('TileUndo', (string) json_encode(['assign' => $undo]));
+        if ($left > 0) {
+            return $this->t('⚠️ %d without room or trade stay suggestions.', $left);
+        }
+        return $gaps > 0 ? $this->t('⚠️ %d device(s) lack a room or a trade. Other modules do not get them yet.', $gaps) : '';
     }
 
     /** Stellt den Stand vor der letzten Änderung aus der Kachel wieder her */
@@ -196,6 +206,9 @@ trait RAUMKachel
         $devices   = [];
         foreach ($inventory['devices'] as $d) {
             $device = ['i' => $d['id'], 'n' => $d['name'], 'r' => $d['room'], 't' => $d['trade'], 's' => $states[$d['state']]];
+            if ($d['missing'] !== '') {
+                $device['x'] = $d['missing'];
+            }
             if (($names[RAUMInventur::normal($d['name'])] ?? 0) > 1) {
                 $device['m'] = $d['module'];
             }
@@ -245,7 +258,9 @@ trait RAUMKachel
                 'refresh'   => $this->t('🔄 Refresh'),
                 'selected'  => $this->t('%d selected'),
                 'confirmAll' => $this->t('Confirm all suggestions in this field'),
-                'hint'      => $this->t('Drag a card onto a field, or tap cards and then the field. That confirms room and trade as shown on the card. Dashed: suggestion, ✓: confirmed.'),
+                'missRoom'  => $this->t('⚠️ room missing'),
+                'missTrade' => $this->t('⚠️ trade missing'),
+                'hint'      => $this->t('Drag a card onto a field, or tap cards and then the field. That confirms room and trade as shown on the card. Dashed: suggestion, ✓: confirmed, ⚠️: room or trade missing – other modules do not get such a device.'),
                 'addRoom'   => $this->t('+ Room'),
                 'addTrade'  => $this->t('+ Trade'),
                 'roomName'  => $this->t('Name of the new room'),

@@ -89,12 +89,17 @@ the plug.
 Single data points (MQTT values sharing a topic branch with others, and Modbus addresses), tiles, helper instances and instances without variables
 are not listed. Demo and test objects get no suggestion.
 
+Other modules get a device only once it has a **trade and a room** – for devices that belong to the
+whole house that is “no room (central or whole building)”; “do not show” needs no room. That is why
+“Confirm all suggestions” and “✓” in the tile take complete suggestions only (since 0.15.1). Anything
+saved incompletely is marked with ⚠️.
+
 ## Assigning by drag and drop (since 0.12.0)
 
 The instance has its own tile in the tile visualization (Symcon 7.1 and later). Every room – or every
 trade – is a field, the devices are cards in it. With the mouse you drag a card to another field; on a
 tablet or phone you tap cards and then the field. That confirms room and trade as shown on the card.
-“✓” on a field confirms all suggestions in it, “Undo last change” takes back the last step. The tile
+“✓” on a field confirms all complete suggestions in it, “Undo last change” takes back the last step. The tile
 changes nothing on the objects themselves. With Symcon 9.1 and later it can also be opened full screen
 (since 0.14.0); before that, enlarge it in “Edit layout”.
 

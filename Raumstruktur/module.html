@@ -42,6 +42,7 @@
     .z-card { border: 1px dashed var(--z-line); border-radius: 7px; padding: 3px 7px; margin-top: 3px; cursor: grab; line-height: 1.3; overflow-wrap: anywhere; }
     .z-card.c { border-style: solid; border-color: var(--z-ok); }
     .z-card.o { border-style: solid; }
+    .z-card.miss { border-style: dashed; border-color: #e8a33d; }
     .z-card.sel { outline: 2px solid var(--z-accent); background: var(--z-el2); }
     .z-sub { opacity: .6; font-size: .82em; }
     .z-ghost { position: fixed; z-index: 9; pointer-events: none; background: var(--z-accent); color: #000; border-radius: 7px; padding: 4px 9px; font: 13px -apple-system, "Segoe UI", sans-serif; box-shadow: 0 4px 14px rgba(0,0,0,.4); }
@@ -88,8 +89,13 @@
     }
 
     function zCard(d, sub) {
-        var c = zEl('div', 'z-card ' + d.s + (zSel[d.i] ? ' sel' : ''));
-        c.appendChild(zEl('div', null, (d.s === 'c' ? '✓ ' : '') + d.n));
+        var c = zEl('div', 'z-card ' + d.s + (d.x ? ' miss' : '') + (zSel[d.i] ? ' sel' : ''));
+        c.appendChild(zEl('div', null, (d.s === 'c' && !d.x ? '✓ ' : '') + d.n));
+        if (d.x) {
+            // The card already says "no room yet" or "no trade yet" in the matching view: replace that.
+            var gap = zT(d.x === 'r' ? 'missRoom' : 'missTrade');
+            sub = zView === (d.x === 'r' ? 'trade' : 'room') ? gap : sub + ' · ' + gap;
+        }
         c.appendChild(zEl('div', 'z-sub', d.m ? sub + ' · ' + d.m : sub));
         c.onclick = function (ev) {
             ev.stopPropagation();
@@ -118,7 +124,7 @@
         var own = zView === 'trade' && Z.trades.some(function (t) { return t.own && t.key === drop; });
         name.appendChild(zEl('span', 'n', String(list.length)));
         head.appendChild(name);
-        var open = list.filter(function (d) { return d.s === 's'; }).map(function (d) { return d.i; });
+        var open = list.filter(function (d) { return d.s === 's' && !d.x; }).map(function (d) { return d.i; });
         if (drop !== null && open.length) {
             var all = zButton('✓ ' + open.length, false, function () { zSend({ a: 'confirm', ids: open }); }, 'z-all');
             all.title = zT('confirmAll');
