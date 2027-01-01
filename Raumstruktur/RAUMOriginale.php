@@ -302,9 +302,6 @@ trait RAUMOriginale
     private function sortTarget(int $id): array|string
     {
         $object = IPS_GetObject($id);
-        if ($id === $this->InstanceID) {
-            return $this->t('This instance itself');
-        }
         if ($object['ObjectIdent'] !== '') {
             return $this->t('Belongs to a module (has an identifier)');
         }

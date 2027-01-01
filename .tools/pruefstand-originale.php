@@ -135,5 +135,12 @@ $m->props['SortRootID'] = 300;
 check('andere Einstellungen: wartet wieder', str_contains($m->AutoSort(), 'wartet'));
 check('das Formular öffnet mit Zustand', str_contains($m->GetConfigurationForm(), 'PanelOriginale'));
 
+echo "Block 7  die eigene Instanz\n";
+mkinst(1, 'DG65-Toolkit Raumstruktur', 0, 'Raumstruktur');
+$m = new Raumstruktur(1); $m->Create(); $m->props['RootCategoryID'] = 100;
+$m->SortSuggest(0, true, '[]');
+$own = $byName($field($m, 'SortList'))['DG65-Toolkit Raumstruktur'] ?? null;
+check('das Modul sortiert sich selbst ein wie jedes andere', $own !== null && $own['Nach'] === 'Module und Dienste', json_encode($own, JSON_UNESCAPED_UNICODE));
+
 echo "\n" . ($FAIL === 0 ? "ALLES BESTANDEN ($PASS Prüfungen)\n" : "$FAIL FEHLSCHLÄGE, $PASS bestanden\n");
 exit($FAIL === 0 ? 0 : 1);

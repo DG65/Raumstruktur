@@ -3,6 +3,12 @@
 Alle nennenswerten Änderungen an diesem Modul werden hier dokumentiert.
 Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.0.0/).
 
+## [0.16.1] - 2027-01-01
+
+### Changed
+- Beim Einsortieren der Originale wird die eigene Instanz wie jedes andere Modul behandelt (Ziel
+  „Module und Dienste“); bisher blieb sie ausdrücklich liegen.
+
 ## [0.16.0] - 2027-01-01
 
 ### Added
